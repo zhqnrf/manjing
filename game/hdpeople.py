@@ -310,3 +310,135 @@ def person(lk, pose="idle", frame=0, facing=1):
             img = render(lk, pose, frame)
         _cache[key] = img
     return img
+
+
+# ====================================================================== tampak depan & belakang
+def render_fb(lk, view="front", frame=0, walking=False):
+    """Tokoh menghadap kamera (front) atau membelakangi (back). Kaki di (32, 102)."""
+    c = Canvas(CW, CH)
+    skin = lk["skin"]
+    hat = lk.get("hat")
+    top = lk.get("top", "kaos")
+    mats = {"skin": ramp(skin), "hand": ramp(skin), "ear": ramp(skin), "neck": ramp(skin),
+            "hair": ramp(lk["hair"]), "shirt": ramp(lk["shirt"]), "sleeve": ramp(lk["shirt"]),
+            "pants": ramp(lk["pants"]), "shoe": ramp(lk.get("shoe", (40, 36, 40))),
+            "hat": ramp(lk.get("hatc", (40, 150, 80))), "apron": ramp((242, 242, 236)),
+            "black": ramp((40, 40, 46)), "visor": ramp((50, 60, 84))}
+    long_sleeve = top in ("jaket", "seragam", "batik") or hat == "hijab"
+    sw = [0, 1, 0, -1][frame % 4] if walking else 0
+    bob = -1 if sw else (1 if (not walking and frame % 2) else 0)
+    back = view == "back"
+    for side, x in ((-1, 27), (1, 37)):
+        lift = 3 if (sw == side) else 0
+        c.capsule(x, 71, x, 84 - lift, 5.4, "pants", 2, "thigh%d" % side, r2=5.0)
+        c.capsule(x, 84 - lift, x + side * 0.5, 96 - lift, 5.0, "pants", 2.1, "shin%d" % side, r2=4.4)
+        c.ellipse(x + side * 0.5, 99 - lift, 5.6, 3.6, "shoe", 2.3, "shoe%d" % side)
+    if lk.get("skirt"):
+        bot = 99 if hat == "hijab" else 88
+        c.poly([(20, 64 + bob), (44, 64 + bob), (48, bot), (16, bot)], "pants", 3.6, "skirt", n=(0, 0.1, 0.99))
+    c.rbox(32, 73 + bob, 12, 5, "pants", 3.5, "hip")
+    c.rbox(32, 57 + bob, 14.5, 15, "shirt", 4, "torso", p=3.0)
+    if lk.get("apron") and not back:
+        c.rbox(32, 66 + bob, 10, 12, "apron", 4.3, "apron", p=4)
+    for side, sx in ((-1, 18), (1, 46)):
+        swing = -sw * side * 3
+        el = (sx + side * 1.5, 59 + bob)
+        hd = (sx + side * 1.0, 71 + bob + swing)
+        c.capsule(sx, 46 + bob, el[0], el[1], 5.0, "sleeve", 4.5, "uarm%d" % side, r2=4.4)
+        c.capsule(el[0], el[1], hd[0], hd[1], 4.0, "sleeve" if long_sleeve else "skin", 4.6, "farm%d" % side,
+                  r2=3.6)
+        c.ellipse(hd[0], hd[1] + 1, 4.4, 4.6, "hand", 4.7, "hand%d" % side)
+    c.capsule(32, 35 + bob, 32, 43 + bob, 4.2, "neck", 4.8, "neck")
+    hx, hy = 32, 21 + bob
+    if hat == "hijab":
+        c.ellipse(hx, hy, 17, 18, "hat", 5.5, "hijab")
+        c.rbox(32, 44 + bob, 18, 8, "hat", 6.5, "drape", p=2.4)
+        if not back:
+            c.ellipse(hx, hy + 2, 10.5, 12, "skin", 6, "head", clip=lambda x, y: y > hy - 9)
+    else:
+        c.ellipse(hx - 14, hy + 2, 3.2, 4.4, "ear", 5.8, "earL")
+        c.ellipse(hx + 14, hy + 2, 3.2, 4.4, "ear", 5.8, "earR")
+        c.ellipse(hx, hy, 14, 15, "skin", 6, "head")
+        if hat != "botak":
+            style = lk.get("style", "pendek")
+            if back:
+                c.ellipse(hx, hy - 2, 15.5, 15, "hair", 7, "hair", clip=lambda x, y: y < hy + 8)
+                if style in ("gondrong", "kuncir"):
+                    c.rbox(hx, hy + 12, 11, 12, "hair", 7.1, "hair", p=2.4)
+            else:
+                c.ellipse(hx, hy - 7, 15.5, 10.5, "hair", 7, "hair", clip=lambda x, y: y < hy - 3)
+                c.rbox(hx - 13, hy - 1, 3, 7, "hair", 6.9, "hair", p=3)
+                c.rbox(hx + 13, hy - 1, 3, 7, "hair", 6.9, "hair", p=3)
+                if style in ("gondrong", "kuncir"):
+                    c.rbox(hx - 14, hy + 8, 3.5, 12, "hair", 5.9, "hairL", p=2.4)
+                    c.rbox(hx + 14, hy + 8, 3.5, 12, "hair", 5.9, "hairR", p=2.4)
+                for px, tip in ((hx - 10, 5), (hx - 4, 7), (hx + 2, 6), (hx + 8, 5)):
+                    c.poly([(px - 3, hy - 9), (px + 6, hy - 9), (px + 2, hy - 9 + tip)], "hair", 7.3, "hair",
+                           n=(0, -0.5, 0.86))
+            if style == "jabrik":
+                for i, px in enumerate(range(hx - 12, hx + 14, 6)):
+                    c.poly([(px - 3, hy - 13), (px + 4, hy - 13), (px, hy - 22 - (i % 2) * 3)], "hair", 7.2,
+                           "hair", n=(0, -0.7, 0.7))
+    if hat == "peci":
+        c.rbox(hx, hy - 14, 13, 5, "black", 7.6, "peci", p=6)
+    elif hat == "topi":
+        c.ellipse(hx, hy - 9, 15.5, 9, "hat", 7.6, "cap", clip=lambda x, y: y < hy - 6)
+        if not back:
+            c.rbox(hx, hy - 5, 13, 2.5, "hat", 7.8, "brim", p=3)
+    elif hat == "helm":
+        c.ellipse(hx, hy - 4, 17.5, 15, "hat", 7.6, "helm", clip=lambda x, y: y < hy + 2)
+        if not back:
+            c.rbox(hx, hy - 1, 11, 3.5, "visor", 7.9, "visor", p=3)
+    if not back:
+        D = (34, 22, 26)
+        ey = hy + 1
+        iris = (84, 54, 38)
+        blink = (not walking) and frame % 4 == 3
+        for ex in (hx - 8, hx + 4):
+            if blink:
+                c.line([(ex, ey + 1), (ex + 4, ey + 1)], D)
+                continue
+            for i in range(5):
+                for j in range(3):
+                    c.dot(ex + i, ey - 1 + j, (250, 250, 246))
+            for i in (1, 2, 3):
+                for j in range(3):
+                    c.dot(ex + i, ey - 1 + j, iris)
+            c.dot(ex + 2, ey, (20, 12, 14))
+            c.dot(ex + 2, ey + 1, (20, 12, 14))
+            c.dot(ex + 1, ey - 1, (255, 255, 255))
+            c.line([(ex - 1, ey - 2), (ex + 5, ey - 2)], D)
+            brow = ramp(lk["hair"])[1] if hat != "botak" else mats["skin"][0]
+            for k in range(2):
+                c.line([(ex - 1, ey - 5 + k), (ex + 5, ey - 5 + k)], brow)
+        sk = mats["skin"]
+        c.dot(hx, ey + 4, sk[1])
+        c.dot(hx, ey + 5, sk[1])
+        c.dot(hx + 1, ey + 5, sk[0])
+        c.line([(hx - 3, ey + 8), (hx - 2, ey + 9), (hx + 2, ey + 9), (hx + 3, ey + 8)], (120, 50, 52))
+        for bx in (hx - 9, hx + 7):
+            c.dot(bx, ey + 5, (232, 148, 122))
+            c.dot(bx + 1, ey + 5, (232, 148, 122))
+        if lk.get("mustache"):
+            c.line([(hx - 4, ey + 7), (hx + 4, ey + 7)], mats["hair"][1])
+        if lk.get("glasses"):
+            g = (36, 36, 44)
+            for ex in (hx - 8, hx + 4):
+                c.line([(ex - 1, ey - 2), (ex + 5, ey - 2), (ex + 5, ey + 2), (ex - 1, ey + 2), (ex - 1, ey - 2)], g)
+        _clothes(c, lk, mats, 32, bob, top)
+    from portrait import cel_render
+    return cel_render(c, mats)
+
+
+def person_view(lk, direction, frame, walking):
+    """direction: atas/bawah/kiri/kanan (untuk dunia terbuka)."""
+    if direction in ("kiri", "kanan"):
+        return person(lk, "walk" if walking else "idle", frame, 1 if direction == "kanan" else -1)
+    view = "back" if direction == "atas" else "front"
+    f = frame % 4
+    key = (_key(lk), "fb", view, f, walking)
+    img = _cache.get(key)
+    if img is None:
+        img = render_fb(lk, view, f, walking)
+        _cache[key] = img
+    return img

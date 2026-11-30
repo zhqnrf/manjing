@@ -1,0 +1,448 @@
+"""Penggambar Pulau Manjing bergaya HD 3/4 (buatan sendiri, bentuk membulat).
+
+Satuan logika pulau: 16 px per tile (island.T). Di sini 1 tile = TS px dunia HD,
+dunia HD digambar ke permukaan 640x360 lalu dibesarkan 2x ke layar.
+"""
+import math
+import random
+import pygame
+
+import island as I
+
+TS = 40
+F = TS / I.T                 # faktor logika -> dunia HD
+VW, VH = 640, 360
+CH = 8                       # tile per chunk
+OUT = (30, 22, 28)
+
+
+def sh(c, d):
+    return tuple(max(0, min(255, v + d)) for v in c)
+
+
+def mix(a, b, k):
+    return tuple(int(a[i] + (b[i] - a[i]) * k) for i in range(3))
+
+
+GRASS = [(108, 178, 86), (100, 170, 80), (114, 184, 92), (96, 164, 78)]
+SAND = (232, 214, 160)
+WATER = (64, 148, 206)
+ASPHALT = (74, 74, 84)
+PAVE = [(178, 168, 156), (170, 160, 148), (186, 176, 162), (164, 154, 144)]
+DIRT = (176, 134, 92)
+
+
+class HDWorld:
+    def __init__(self, isl):
+        self.isl = isl
+        self.chunks = {}
+        self.bsurf = {}
+        self.sprites = self.collect_sprites()
+
+    # ------------------------------------------------------------ tanah (chunk)
+    def chunk(self, cx, cy):
+        key = (cx, cy)
+        s = self.chunks.get(key)
+        if s is None:
+            s = pygame.Surface((CH * TS, CH * TS))
+            for ty in range(CH):
+                for tx in range(CH):
+                    self.ground(s, cx * CH + tx, cy * CH + ty, tx * TS, ty * TS)
+            if len(self.chunks) > 90:
+                self.chunks.clear()
+            self.chunks[key] = s
+        return s
+
+    def kind(self, x, y):
+        if 0 <= x < I.MW and 0 <= y < I.MH:
+            return self.isl.g[y][x]
+        return I.WATER
+
+    def ground(self, s, x, y, px, py):
+        k = self.kind(x, y)
+        rng = random.Random(x * 7919 + y * 104729)
+        if k == I.WATER:
+            self.water(s, x, y, px, py, rng)
+        elif k in (I.LAND, I.PARK):
+            self.grass(s, x, y, px, py, rng, park=(k == I.PARK))
+        elif k == I.ROAD:
+            self.road(s, x, y, px, py, rng)
+        elif k == I.WALK:
+            self.pave(s, x, y, px, py, rng)
+        elif k == I.DIRT:
+            self.dirt(s, px, py, rng)
+        elif k == I.FIELD:
+            self.field(s, px, py, rng)
+        elif k == I.DOCK:
+            self.dock(s, px, py, rng)
+        elif k == I.ALLEY:
+            pygame.draw.rect(s, (58, 52, 60), (px, py, TS, TS))
+            for _ in range(5):
+                pygame.draw.circle(s, (70, 64, 72), (px + rng.randint(3, TS - 3), py + rng.randint(3, TS - 3)), 3)
+
+    def water(self, s, x, y, px, py, rng):
+        pygame.draw.rect(s, WATER, (px, py, TS, TS))
+        for _ in range(2):
+            wx, wy = px + rng.randint(4, TS - 14), py + rng.randint(6, TS - 6)
+            pygame.draw.arc(s, (120, 190, 230), (wx, wy, 10, 6), 0, math.pi, 2)
+        # air dangkal & garis buih tipis di dekat daratan
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            if self.kind(x + dx, y + dy) != I.WATER:
+                if dy:
+                    band = pygame.Rect(px - 2, py + (0 if dy < 0 else TS - 12), TS + 4, 12)
+                    wave = [(px + i * 4, band.centery + (2 if dy > 0 else -2) + int(math.sin((x * TS + i * 4) * 0.25) * 2))
+                            for i in range(TS // 4 + 1)]
+                else:
+                    band = pygame.Rect(px + (0 if dx < 0 else TS - 12), py - 2, 12, TS + 4)
+                    wave = [(band.centerx + (2 if dx > 0 else -2) + int(math.sin((y * TS + i * 4) * 0.25) * 2), py + i * 4)
+                            for i in range(TS // 4 + 1)]
+                pygame.draw.rect(s, (104, 180, 222), band, border_radius=6)
+                pygame.draw.lines(s, (226, 244, 252), False, wave, 2)
+
+    def grass(self, s, x, y, px, py, rng, park=False):
+        base = GRASS[0] if not park else (96, 176, 90)
+        pygame.draw.rect(s, base, (px, py, TS, TS))
+        # bercak halus dari "noise" dunia (bersambung antar tile, tidak kotak-kotak)
+        for k in range(4):
+            wx, wy = x * TS + rng.randint(0, TS), y * TS + rng.randint(0, TS)
+            v = math.sin(wx * 0.021) + math.cos(wy * 0.027) + math.sin((wx + wy) * 0.013)
+            pygame.draw.circle(s, sh(base, int(v * 5)), (wx - x * TS + px, wy - y * TS + py), rng.randint(6, 11))
+        for _ in range(5):
+            gx, gy = px + rng.randint(2, TS - 3), py + rng.randint(4, TS - 2)
+            pygame.draw.line(s, sh(base, -30), (gx, gy), (gx - 2, gy - 5), 2)
+            pygame.draw.line(s, sh(base, -22), (gx + 2, gy), (gx + 4, gy - 4), 2)
+        if rng.random() < 0.14:
+            fx, fy = px + rng.randint(6, TS - 6), py + rng.randint(6, TS - 6)
+            col = rng.choice([(250, 230, 110), (250, 150, 170), (255, 255, 255), (190, 140, 240)])
+            for a in range(5):
+                pygame.draw.circle(s, col, (fx + int(math.cos(a * 1.26) * 3), fy + int(math.sin(a * 1.26) * 3)), 2)
+            pygame.draw.circle(s, (250, 200, 60), (fx, fy), 1)
+        # pantai pasir melengkung
+        for dx, dy in ((0, -1), (0, 1), (-1, 0), (1, 0)):
+            if self.kind(x + dx, y + dy) == I.WATER:
+                cx, cy = px + TS // 2 + dx * TS // 2, py + TS // 2 + dy * TS // 2
+                pygame.draw.circle(s, SAND, (cx, cy), TS // 2 - 2)
+                pygame.draw.circle(s, sh(SAND, -18), (cx, cy), TS // 2 - 2, 2)
+
+    def road(self, s, x, y, px, py, rng):
+        pygame.draw.rect(s, ASPHALT, (px, py, TS, TS))
+        for _ in range(10):
+            s.set_at((px + rng.randrange(TS), py + rng.randrange(TS)), sh(ASPHALT, rng.choice((-10, 12))))
+        n, so, w, e = (self.kind(x, y - 1) == I.ROAD, self.kind(x, y + 1) == I.ROAD,
+                       self.kind(x - 1, y) == I.ROAD, self.kind(x + 1, y) == I.ROAD)
+        curb = (200, 196, 186)
+        if not n:
+            pygame.draw.rect(s, curb, (px, py, TS, 4))
+        if not so:
+            pygame.draw.rect(s, sh(curb, -40), (px, py + TS - 4, TS, 4))
+        if not w:
+            pygame.draw.rect(s, curb, (px, py, 4, TS))
+        if not e:
+            pygame.draw.rect(s, curb, (px + TS - 4, py, 4, TS))
+        # garis tengah
+        if so and not n and x % 2 == 0:
+            pygame.draw.rect(s, (240, 226, 130), (px + 8, py + TS - 2, 20, 4), border_radius=2)
+        if e and not w and y % 2 == 0:
+            pygame.draw.rect(s, (240, 226, 130), (px + TS - 2, py + 8, 4, 20), border_radius=2)
+
+    def pave(self, s, x, y, px, py, rng):
+        pygame.draw.rect(s, (130, 122, 114), (px, py, TS, TS))
+        bh = 10
+        for r in range(TS // bh):
+            off = (10 if (y * 4 + r) % 2 else 0)
+            for c in range(-1, TS // 20 + 1):
+                bx = px + c * 20 + off
+                col = PAVE[(x * 13 + y * 7 + r * 3 + c) % 4]
+                rect = pygame.Rect(bx + 1, py + r * bh + 1, 18, bh - 2)
+                rect = rect.clip(pygame.Rect(px, py, TS, TS))
+                if rect.w > 0:
+                    pygame.draw.rect(s, col, rect, border_radius=2)
+                    pygame.draw.line(s, sh(col, 16), rect.topleft, (rect.right - 1, rect.top))
+
+    def dirt(self, s, px, py, rng):
+        pygame.draw.rect(s, DIRT, (px, py, TS, TS))
+        for _ in range(6):
+            pygame.draw.circle(s, sh(DIRT, rng.choice((-16, 14))), (px + rng.randint(2, TS - 2),
+                                                                     py + rng.randint(2, TS - 2)), rng.randint(1, 3))
+
+    def field(self, s, px, py, rng):
+        pygame.draw.rect(s, (126, 110, 70), (px, py, TS, TS))
+        for r in range(4):
+            for c in range(5):
+                bx, by = px + 4 + c * 8, py + 8 + r * 10
+                pygame.draw.line(s, (90, 160, 70), (bx, by), (bx - 2, by - 8), 2)
+                pygame.draw.line(s, (110, 176, 80), (bx, by), (bx + 2, by - 7), 2)
+                pygame.draw.circle(s, (232, 206, 96), (bx - 2, by - 8), 2)
+
+    def dock(self, s, px, py, rng):
+        for r in range(4):
+            col = (150, 104, 66) if r % 2 else (140, 96, 60)
+            pygame.draw.rect(s, col, (px, py + r * 10, TS, 9))
+            pygame.draw.line(s, sh(col, 20), (px, py + r * 10), (px + TS, py + r * 10))
+            pygame.draw.line(s, (90, 60, 40), (px, py + r * 10 + 9), (px + TS, py + r * 10 + 9))
+
+    # ------------------------------------------------------------ objek berdiri (diurutkan y)
+    def collect_sprites(self):
+        out = []
+        for b in self.isl.buildings + self.isl.fillers:
+            bx0, bx1 = b["x"] * TS - 20, (b["x"] + b["w"]) * TS + 20
+            if b["type"] in ("sawah", "taman", "pelabuhan"):
+                if b["type"] == "taman":
+                    out.append(((b["y"] + 3) * TS, "fountain", b, bx0, bx1))
+                if b["type"] == "pelabuhan":
+                    out.append(((b["y"] + b["h"] + 2) * TS, "boat", b, bx0, bx1 + 120))
+                continue
+            out.append(((b["y"] + b["h"]) * TS, "building", b, bx0, bx1))
+        for kind, x, y in self.isl.deco:
+            if kind == "tree":
+                out.append(((y + 2) * TS - 6, "tree", (x, y), x * TS - 30, (x + 1) * TS + 30))
+            else:
+                out.append(((y + 1) * TS - 4, kind, (x, y), x * TS, (x + 1) * TS))
+        for lx, ly in self.isl.lamps:
+            out.append(((ly + 1) * TS - 6, "lamp", (lx, ly), lx * TS, (lx + 1) * TS))
+        for cx, cy, _ in self.isl.cars_parked:
+            out.append(((cy + 1) * TS, "car", (cx, cy), cx * TS, (cx + 2) * TS))
+        return out
+
+    def building_img(self, b):
+        key = id(b)
+        got = self.bsurf.get(key)
+        if got is None:
+            got = draw_building(b)
+            self.bsurf[key] = got
+        return got
+
+    def draw_sprite(self, view, kind, obj, cx, cy, t):
+        if kind == "building":
+            img, ox, oy, _ = self.building_img(obj)
+            view.blit(img, (obj["x"] * TS - ox - cx, obj["y"] * TS - oy - cy))
+        elif kind == "tree":
+            x, y = obj
+            view.blit(tree_img((x * 31 + y) % 3), (x * TS + TS // 2 - 34 - cx, (y + 2) * TS - 96 - cy))
+        elif kind == "lamp":
+            x, y = obj
+            view.blit(lamp_img(), (x * TS + TS // 2 - 10 - cx, (y + 1) * TS - 86 - cy))
+        elif kind == "car":
+            x, y = obj
+            view.blit(car_img((x + y) % 4), (x * TS - cx, y * TS - 14 - cy))
+        elif kind in ("bench", "trash", "flower", "hydrant", "crate"):
+            x, y = obj
+            view.blit(prop_img(kind), (x * TS - cx, y * TS - 8 - cy))
+        elif kind == "fountain":
+            b = obj
+            fx, fy = (b["x"] + b["w"] / 2) * TS - cx, (b["y"] + 2.4) * TS - cy
+            pygame.draw.ellipse(view, OUT, (fx - 46, fy - 22, 92, 44))
+            pygame.draw.ellipse(view, (196, 196, 206), (fx - 44, fy - 21, 88, 40))
+            pygame.draw.ellipse(view, (90, 170, 226), (fx - 36, fy - 16, 72, 28))
+            for k in range(5):
+                a = t / 8 + k * 1.25
+                pygame.draw.circle(view, (210, 240, 255), (int(fx + math.cos(a) * 10), int(fy - 18 + math.sin(a) * 4)), 3)
+            pygame.draw.rect(view, (180, 180, 192), (fx - 5, fy - 30, 10, 20), border_radius=4)
+        elif kind == "boat":
+            b = obj
+            bx, by = (b["x"] + 1) * TS - cx, (b["y"] + b["h"] + 1) * TS - cy
+            pygame.draw.ellipse(view, OUT, (bx - 2, by + 18, 244, 44))
+            pygame.draw.polygon(view, (196, 60, 60), [(bx, by + 20), (bx + 240, by + 20), (bx + 220, by + 56),
+                                                      (bx + 20, by + 56)])
+            pygame.draw.rect(view, (240, 240, 236), (bx + 140, by - 16, 70, 38), border_radius=8)
+            for k in range(4):
+                pygame.draw.rect(view, (100, 160, 210), (bx + 148 + k * 15, by - 8, 10, 10), border_radius=3)
+            for k, col in enumerate([(226, 130, 50), (70, 130, 210), (90, 180, 100)]):
+                pygame.draw.rect(view, col, (bx + 20 + k * 38, by - 6, 34, 26), border_radius=4)
+                pygame.draw.rect(view, OUT, (bx + 20 + k * 38, by - 6, 34, 26), 2, border_radius=4)
+
+
+# ====================================================================== gambar-gambar
+_cache = {}
+
+
+def _outline(s):
+    m = pygame.mask.from_surface(s, 1)
+    ms = m.to_surface(setcolor=(*OUT, 255), unsetcolor=(0, 0, 0, 0))
+    o = pygame.Surface(s.get_size(), pygame.SRCALPHA)
+    for dx, dy in ((2, 0), (-2, 0), (0, 2), (0, -2)):
+        o.blit(ms, (dx, dy))
+    o.blit(s, (0, 0))
+    return o
+
+
+def tree_img(v):
+    key = ("tree", v)
+    if key in _cache:
+        return _cache[key]
+    s = pygame.Surface((68, 100), pygame.SRCALPHA)
+    pygame.draw.ellipse(s, (0, 0, 0, 60), (12, 88, 44, 12))
+    pygame.draw.rect(s, (120, 84, 54), (28, 56, 12, 38), border_radius=5)
+    pygame.draw.rect(s, (150, 108, 70), (30, 58, 4, 34), border_radius=2)
+    greens = [((60, 130, 70), (84, 160, 84), (126, 196, 106)), ((52, 120, 80), (74, 150, 96), (118, 190, 120)),
+              ((70, 136, 60), (98, 168, 74), (150, 206, 98))][v]
+    blobs = [(34, 40, 26), (18, 46, 16), (50, 46, 16), (26, 24, 18), (44, 26, 16)]
+    for x, y, r in blobs:
+        pygame.draw.circle(s, greens[0], (x, y), r)
+    for x, y, r in blobs:
+        pygame.draw.circle(s, greens[1], (x - 2, y - 3), r - 4)
+    for x, y, r in blobs[3:]:
+        pygame.draw.circle(s, greens[2], (x - 4, y - 6), r - 9)
+    _cache[key] = s = _outline(s)
+    return s
+
+
+def lamp_img():
+    if "lamp" in _cache:
+        return _cache["lamp"]
+    s = pygame.Surface((20, 92), pygame.SRCALPHA)
+    pygame.draw.rect(s, (46, 110, 80), (8, 14, 5, 74), border_radius=2)
+    pygame.draw.rect(s, (70, 150, 110), (9, 16, 2, 70))
+    pygame.draw.rect(s, (46, 110, 80), (4, 84, 13, 6), border_radius=3)
+    pygame.draw.ellipse(s, (46, 110, 80), (2, 4, 17, 12))
+    pygame.draw.ellipse(s, (255, 236, 170), (5, 10, 11, 6))
+    _cache["lamp"] = s = _outline(s)
+    return s
+
+
+def car_img(v):
+    key = ("car", v)
+    if key in _cache:
+        return _cache[key]
+    col = [(206, 64, 64), (64, 120, 206), (236, 236, 236), (240, 196, 60)][v]
+    s = pygame.Surface((80, 56), pygame.SRCALPHA)
+    pygame.draw.ellipse(s, (0, 0, 0, 70), (4, 40, 74, 14))
+    pygame.draw.rect(s, sh(col, -50), (4, 22, 72, 22), border_radius=10)
+    pygame.draw.rect(s, col, (4, 16, 72, 24), border_radius=10)
+    pygame.draw.rect(s, sh(col, 30), (8, 18, 64, 4), border_radius=3)
+    pygame.draw.rect(s, sh(col, -20), (16, 4, 46, 20), border_radius=9)
+    pygame.draw.rect(s, (170, 214, 240), (20, 7, 18, 12), border_radius=5)
+    pygame.draw.rect(s, (170, 214, 240), (42, 7, 16, 12), border_radius=5)
+    for wx in (16, 62):
+        pygame.draw.circle(s, (36, 36, 40), (wx, 44), 8)
+        pygame.draw.circle(s, (150, 150, 158), (wx, 44), 3)
+    pygame.draw.rect(s, (255, 240, 170), (70, 26, 6, 5), border_radius=2)
+    _cache[key] = s = _outline(s)
+    return s
+
+
+def prop_img(kind):
+    key = ("prop", kind)
+    if key in _cache:
+        return _cache[key]
+    s = pygame.Surface((TS, TS + 8), pygame.SRCALPHA)
+    if kind == "bench":
+        pygame.draw.rect(s, (150, 100, 60), (4, 14, 32, 6), border_radius=3)
+        pygame.draw.rect(s, (170, 118, 74), (4, 22, 32, 6), border_radius=3)
+        pygame.draw.rect(s, (60, 60, 66), (7, 28, 3, 12))
+        pygame.draw.rect(s, (60, 60, 66), (30, 28, 3, 12))
+    elif kind == "trash":
+        pygame.draw.rect(s, (70, 130, 90), (11, 14, 18, 28), border_radius=5)
+        pygame.draw.rect(s, (90, 160, 110), (9, 10, 22, 7), border_radius=3)
+    elif kind == "flower":
+        pygame.draw.rect(s, (160, 100, 64), (6, 26, 28, 14), border_radius=4)
+        for k in range(5):
+            fx = 10 + k * 5
+            pygame.draw.circle(s, (70, 150, 80), (fx, 24), 5)
+            pygame.draw.circle(s, [(250, 120, 140), (250, 230, 110), (255, 255, 255)][k % 3], (fx, 20), 3)
+    elif kind == "hydrant":
+        pygame.draw.rect(s, (210, 60, 60), (14, 16, 12, 24), border_radius=5)
+        pygame.draw.rect(s, (230, 90, 90), (10, 24, 20, 6), border_radius=3)
+        pygame.draw.circle(s, (210, 60, 60), (20, 15), 6)
+    elif kind == "crate":
+        pygame.draw.rect(s, (190, 140, 84), (4, 10, 32, 30), border_radius=4)
+        pygame.draw.line(s, (140, 100, 60), (4, 25), (36, 25), 3)
+        pygame.draw.line(s, (140, 100, 60), (20, 10), (20, 40), 3)
+    _cache[key] = s = _outline(s)
+    return s
+
+
+WALL = {"rumah": (236, 214, 170), "warung": (240, 228, 196), "balai": (240, 236, 222), "kos": (226, 196, 158),
+        "terminal": (196, 214, 230), "stasiun": (220, 150, 120), "masjid": (244, 244, 236),
+        "ronda": (200, 160, 110), "ojol": (210, 230, 216), "kursus": (200, 220, 240), "karir": (176, 196, 220),
+        "kantorpos": (250, 180, 110), "mall": (226, 226, 236), "warga": (230, 210, 180), "gang": (150, 120, 110)}
+ROOFC = {"merah": (196, 82, 64), "oranye": (220, 132, 64), "abu": (130, 136, 150), "krem": (190, 170, 130)}
+FACADE = {"karir": 3.0, "mall": 2.6, "kos": 2.4, "stasiun": 2.4, "masjid": 2.2, "terminal": 2.0}
+
+
+def draw_building(b):
+    """Gedung 3/4: atap membulat di atas, dinding depan berjendela & pintu. Kembalikan (img, ox, oy, lit)."""
+    t = b["type"]
+    w, h = b["w"] * TS, b["h"] * TS
+    fh = int(FACADE.get(t, 1.8) * TS)
+    over = 14
+    top_extra = 40 if t in ("masjid", "balai") else 8
+    s = pygame.Surface((w + over * 2, h + top_extra + 10), pygame.SRCALPHA)
+    ox, oy = over, top_extra
+    wall = WALL.get(t, (230, 210, 180))
+    roof = ROOFC[b.get("roof") or I.ROOF_OF.get(t, "merah")]
+    if t == "gang":
+        pygame.draw.rect(s, (150, 112, 100), (ox, oy, 26, h), border_radius=6)
+        pygame.draw.rect(s, (140, 120, 110), (ox + w - 26, oy + 10, 26, h - 10), border_radius=6)
+        pygame.draw.rect(s, (36, 30, 38), (ox + 26, oy + 20, w - 52, h - 20))
+        pygame.draw.rect(s, (220, 60, 140), (ox + 4, oy + 50, 16, 5), border_radius=2)
+        pygame.draw.rect(s, (60, 190, 230), (ox + 6, oy + 60, 12, 5), border_radius=2)
+        return _outline(s), ox, oy, []
+    # bayangan bangunan
+    pygame.draw.rect(s, (0, 0, 0, 50), (ox + 8, oy + h - 6, w, 14), border_radius=8)
+    # dinding depan
+    fy = oy + h - fh
+    pygame.draw.rect(s, wall, (ox, fy, w, fh), border_radius=8)
+    pygame.draw.rect(s, sh(wall, -26), (ox, oy + h - 10, w, 10), border_bottom_left_radius=8,
+                     border_bottom_right_radius=8)
+    for k in range(ox + 12, ox + w - 8, 18):
+        pygame.draw.line(s, sh(wall, -10), (k, fy + 6), (k, oy + h - 12))
+    lit = []
+    # jendela
+    door_x = (b["door"][0] - b["x"]) * TS + TS // 2 + ox
+    floors = max(1, int(fh // 46))
+    for f in range(floors):
+        wy = fy + 14 + f * 46
+        for wx in range(ox + 10, ox + w - 28, 34):
+            if abs(wx + 12 - door_x) < 30 and f == floors - 1:
+                continue
+            r = pygame.Rect(wx, wy, 24, 24 if t != "masjid" else 30)
+            pygame.draw.rect(s, OUT, r.inflate(4, 4), border_radius=7 if t != "masjid" else 12)
+            pygame.draw.rect(s, (150, 200, 230), r, border_radius=6 if t != "masjid" else 11)
+            pygame.draw.rect(s, (220, 240, 255), (r.x + 3, r.y + 3, 6, 6), border_radius=2)
+            if t not in ("mall", "karir"):
+                pygame.draw.rect(s, (200, 90, 90) if (wx // 34) % 2 else (90, 130, 210), (r.x, r.y, 5, r.h),
+                                 border_radius=3)
+            lit.append(r.copy())
+    # pintu
+    dr = pygame.Rect(door_x - 16, oy + h - 46, 32, 40)
+    pygame.draw.rect(s, OUT, dr.inflate(4, 4), border_top_left_radius=14, border_top_right_radius=14)
+    pygame.draw.rect(s, (150, 96, 60) if t not in ("mall", "karir") else (150, 200, 230), dr,
+                     border_top_left_radius=12, border_top_right_radius=12)
+    pygame.draw.circle(s, (236, 206, 90), (dr.right - 7, dr.centery + 4), 2)
+    # tenda/kanopi toko (bergelombang)
+    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "warga") and t != "warga":
+        aw = {"warung": ((220, 60, 60), (250, 250, 246)), "ojol": ((40, 170, 90), (230, 250, 236)),
+              "kursus": ((60, 120, 210), (240, 246, 255)), "kantorpos": ((240, 140, 40), (255, 240, 210)),
+              "mall": ((200, 60, 120), (255, 230, 240))}[t]
+        ay = fy - 4
+        for i, x in enumerate(range(ox - 4, ox + w + 4, 20)):
+            pygame.draw.rect(s, aw[i % 2], (x, ay, 20, 16))
+            pygame.draw.circle(s, aw[i % 2], (x + 10, ay + 16), 10)
+        pygame.draw.line(s, OUT, (ox - 4, ay), (ox + w + 4, ay), 2)
+    # atap (membulat)
+    rh = h - fh
+    if rh > 6:
+        rr = pygame.Rect(ox - 8, oy - 4, w + 16, rh + 10)
+        pygame.draw.rect(s, sh(roof, -40), rr.move(0, 6), border_radius=18)
+        pygame.draw.rect(s, roof, rr, border_radius=18)
+        for k, yy in enumerate(range(rr.y + 10, rr.bottom - 6, 10)):
+            pygame.draw.line(s, sh(roof, -20), (rr.x + 10, yy), (rr.right - 10, yy), 2)
+            for xx in range(rr.x + 14 + (k % 2) * 9, rr.right - 12, 18):
+                pygame.draw.line(s, sh(roof, -14), (xx, yy - 9), (xx, yy - 1))
+        pygame.draw.rect(s, sh(roof, 34), (rr.x + 10, rr.y + 4, rr.w - 20, 4), border_radius=2)
+    if t == "masjid":
+        cx = ox + w // 2
+        pygame.draw.circle(s, (60, 160, 100), (cx, oy + 18), 30)
+        pygame.draw.circle(s, (110, 200, 140), (cx - 9, oy + 8), 9)
+        pygame.draw.rect(s, (230, 196, 80), (cx - 2, oy - 26, 4, 16))
+        pygame.draw.circle(s, (230, 196, 80), (cx, oy - 28), 5)
+    if t == "balai":
+        pygame.draw.rect(s, (210, 210, 210), (ox + w - 10, oy - 36, 4, 60))
+        pygame.draw.rect(s, (220, 40, 40), (ox + w - 6, oy - 34, 22, 8))
+        pygame.draw.rect(s, (250, 250, 250), (ox + w - 6, oy - 26, 22, 8))
+    if t == "terminal":
+        pygame.draw.rect(s, (230, 130, 50), (ox + 10, oy + h - 40, 90, 34), border_radius=10)
+        for k in range(4):
+            pygame.draw.rect(s, (170, 210, 240), (ox + 18 + k * 20, oy + h - 34, 14, 12), border_radius=3)
+    return _outline(s), ox, oy, lit

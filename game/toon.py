@@ -20,8 +20,11 @@ _img = {}
 _out = {}
 
 
+ENABLED = False      # tokoh kartun Kenney dimatikan; pakai tokoh buatan sendiri (hdpeople)
+
+
 def available():
-    return os.path.isdir(os.path.join(kenney.asset_dir(), "toon-characters"))
+    return ENABLED and os.path.isdir(os.path.join(kenney.asset_dir(), "toon-characters"))
 
 
 def _load(ch, name):

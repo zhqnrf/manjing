@@ -446,6 +446,28 @@ class Island:
 
 _ISLAND = None
 _SH = None
+_HDS = None
+_HDG = {}
+
+
+def _hd_shadow():
+    global _HDS
+    if _HDS is None:
+        _HDS = pygame.Surface((32, 10), pygame.SRCALPHA)
+        pygame.draw.ellipse(_HDS, (0, 0, 0, 70), (0, 0, 32, 10))
+    return _HDS
+
+
+def _hd_glow(r, col):
+    key = (r, col)
+    if key not in _HDG:
+        g = pygame.Surface((r * 2, r * 2))
+        g.fill((0, 0, 0))
+        for rr in range(r, 0, -2):
+            k = (1 - rr / r) ** 1.4
+            pygame.draw.circle(g, tuple(int(v * k) for v in col), (r, r), rr)
+        _HDG[key] = g
+    return _HDG[key]
 _GL = None
 
 
@@ -499,7 +521,9 @@ class IslandScene(citymod.StreetScene):
             for _try in range(30):
                 x, y = rng.randrange(MW), rng.randrange(MH)
                 if self.isl.g[y][x] in (WALK, ROAD, DIRT, PARK) and not self.isl.block[y][x]:
+                    import sprites as _sp
                     self.walkers.append({"x": x * T + 8.0, "y": y * T + 10.0, "kind": rng.randrange(1, 6),
+                                         "lk": rng.choice(_sp.look_pool()),
                                          "dir": rng.choice(list(K.DIRS)), "t": rng.randrange(30, 120),
                                          "move": False})
                     break
@@ -543,6 +567,19 @@ class IslandScene(citymod.StreetScene):
 
     def cam(self):
         return int(max(0, min(MW * T - W, self.x - W / 2))), int(max(0, min(MH * T - H, self.y - H / 2)))
+
+    # ---- mode HD (gambar buatan sendiri)
+    def hd_cam(self):
+        import hdworld as hw
+        cx = self.x * hw.F - hw.VW / 2
+        cy = self.y * hw.F - hw.VH / 2 - 30
+        return int(max(0, min(MW * hw.TS - hw.VW, cx))), int(max(0, min(MH * hw.TS - hw.VH, cy)))
+
+    def to_screen(self, px, py):
+        """Titik logika pulau -> koordinat layar."""
+        import hdworld as hw
+        cx, cy = self.hd_cam()
+        return (px * hw.F - cx) * 2, (py * hw.F - cy) * 2
 
     def update(self):
         st = self.st
@@ -630,8 +667,84 @@ class IslandScene(citymod.StreetScene):
                 else:
                     w["t"] = 0
 
-    # ------------------------------------------------------------ gambar
+    # ------------------------------------------------------------ gambar HD
     def draw(self, low):
+        low.fill((0, 0, 0))
+
+    def draw_world(self, scr):
+        import hdworld as hw
+        import hdpeople
+        import data
+        st = self.st
+        if not hasattr(self.isl, "hd"):
+            self.isl.hd = hw.HDWorld(self.isl)
+        hd = self.isl.hd
+        view = getattr(self, "_view", None)
+        if view is None:
+            view = self._view = pygame.Surface((hw.VW, hw.VH))
+        cx, cy = self.hd_cam()
+        cs = hw.CH * hw.TS
+        for gy in range(cy // cs, (cy + hw.VH) // cs + 1):
+            for gx in range(cx // cs, (cx + hw.VW) // cs + 1):
+                view.blit(hd.chunk(gx, gy), (gx * cs - cx, gy * cs - cy))
+        items = []
+        for spr in hd.sprites:
+            bottom, kind, obj, x0, x1 = spr
+            if x1 < cx - 40 or x0 > cx + hw.VW + 40 or bottom < cy - 10 or bottom > cy + hw.VH + 360:
+                continue
+            items.append((bottom, 0, kind, obj))
+        F = hw.F
+        for w in self.walkers:
+            wx, wy = w["x"] * F, w["y"] * F
+            if cx - 60 < wx < cx + hw.VW + 60 and cy - 20 < wy < cy + hw.VH + 120:
+                items.append((wy, 1, "person", (w["lk"], wx, wy, w["dir"], (self.t // 9) % 4, w["move"])))
+        for b in self.isl.buildings:
+            who = citymod.stand_npc(st, b["b"])
+            if who:
+                lk = data.fighter(who[1:])["look"] if who.startswith("@") else world.LOOKS.get(who)
+                if lk:
+                    dx, dy = b["door"]
+                    wx, wy = (dx + 1.6) * hw.TS, (dy + 1.8) * hw.TS
+                    items.append((wy, 1, "person", (lk, wx, wy, "bawah", (self.t // 30) % 2, False)))
+        items.append((self.y * F, 1, "person", (data.PLAYER_LOOK, self.x * F, self.y * F, self.dir,
+                                                (self.anim // 7) % 4 if self.walking else (self.t // 30) % 2,
+                                                self.walking)))
+        items.sort(key=lambda it: (it[0], it[1]))
+        for bottom, _, kind, obj in items:
+            if kind == "person":
+                lk, wx, wy, d, fr, mv = obj
+                img = hdpeople.person_view(lk, d, fr, mv)
+                view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
+                view.blit(img, (wx - cx - 32, wy - cy - 102))
+            else:
+                hd.draw_sprite(view, kind, obj, cx, cy, self.t)
+        slot = st["slot"]
+        if slot == 2:
+            ov = pygame.Surface((hw.VW, hw.VH))
+            ov.fill((255, 222, 196))
+            view.blit(ov, (0, 0), special_flags=pygame.BLEND_MULT)
+        elif slot == 3:
+            lmap = pygame.Surface((hw.VW, hw.VH))
+            lmap.fill((86, 90, 140))
+            lamps = [((lx + 0.5) * hw.TS - cx, (ly + 1) * hw.TS - 80 - cy) for lx, ly in self.isl.lamps]
+            doors = [((b["door"][0] + 0.5) * hw.TS - cx, (b["door"][1] + 1) * hw.TS - cy) for b in self.isl.buildings]
+            for gx, gy in lamps:
+                if -150 < gx < hw.VW + 150 and -150 < gy < hw.VH + 250:
+                    lmap.blit(_hd_glow(130, (170, 140, 80)), (gx - 130, gy + 60 - 130), special_flags=pygame.BLEND_ADD)
+            for gx, gy in doors:
+                if -100 < gx < hw.VW + 100 and -100 < gy < hw.VH + 100:
+                    lmap.blit(_hd_glow(70, (150, 120, 70)), (gx - 70, gy - 70), special_flags=pygame.BLEND_ADD)
+            view.blit(lmap, (0, 0), special_flags=pygame.BLEND_MULT)
+            bloom = pygame.Surface((hw.VW, hw.VH))
+            bloom.fill((0, 0, 0))
+            for gx, gy in lamps:
+                if -40 < gx < hw.VW + 40 and -40 < gy < hw.VH + 40:
+                    bloom.blit(_hd_glow(22, (120, 96, 40)), (gx - 22, gy + 8 - 22), special_flags=pygame.BLEND_ADD)
+            view.blit(bloom, (0, 0), special_flags=pygame.BLEND_ADD)
+        pygame.transform.scale(view, (SW, SH), scr)
+
+    # ------------------------------------------------------------ gambar Kenney (lama, tidak dipakai)
+    def draw_kenney(self, low):
         st = self.st
         cx, cy = self.cam()
         low.blit(self.isl.base, (0, 0), (cx, cy, W, H))
@@ -671,13 +784,12 @@ class IslandScene(citymod.StreetScene):
 
     def draw_ui(self, scr):
         st = self.st
-        cx, cy = self.cam()
-        # nama tempat di atas pintu
+        self.draw_world(scr)
+        # nama tempat di atas gedung
         for b in self.isl.buildings:
-            dx, dy = b["door"]
-            sx, sy = (dx * T + 8 - cx) * S, (b["y"] * T - cy) * S
+            sx, sy = self.to_screen((b["x"] + b["w"] / 2) * T, b["y"] * T)
             if -200 < sx < SW + 200 and -40 < sy < SH:
-                text(scr, b["b"]["name"], sx, max(4, sy + 6), 22, YELLOW, "center")
+                text(scr, b["b"]["name"], sx, max(4, sy - 8), 26, YELLOW, "center")
         panel(scr, (12, 12, SW - 24, 64), alpha=210)
         text(scr, f"Hari {st['day']}/{story.LAST_DAY}", 28, 30, 34, YELLOW)
         text(scr, SLOTS[st["slot"]], 200, 30, 34, ORANGE if st["slot"] < 3 else BLUE)
@@ -701,7 +813,8 @@ class IslandScene(citymod.StreetScene):
             draw_radar(scr, self)
             b = self.near()
             if b:
-                text(scr, f"[E] {b['name']}", (self.x - cx) * S, (self.y - cy) * S - 110, 30, WHITE, "center")
+                px, py = self.to_screen(self.x, self.y)
+                text(scr, f"[E] {b['name']}", px, py - 240, 30, WHITE, "center")
         y = SH - 70
         for msg, tm in reversed(self.toasts):
             rr = text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
@@ -804,9 +917,8 @@ def draw_gps(scr, scene):
     tb, label = target_info(scene)
     if not tb:
         return
-    cx, cy = scene.cam()
     px, py = door_px(tb)
-    sx, sy = (px - cx) * S, (py - cy) * S
+    sx, sy = scene.to_screen(px, py)
     dist = int(math.hypot(px - scene.x, py - scene.y) / 4)
     if 0 < sx < SW and 100 < sy < SH:
         bob = int(math.sin(scene.t / 10) * 6)
