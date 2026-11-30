@@ -43,6 +43,7 @@ class Actor:
         self.pace = 0
         self.crouch = False
         self.hop = 0
+        self.mood = "marah" if name == "Bapak" else "sedih"     # adegan rumah: tegang & sedih
 
     def walking(self):
         return abs(self.tx - self.x) > 1.0
@@ -80,6 +81,12 @@ class Stage:
     def on_line(self, who, msg, acts):
         self.settle()
         self.speaker = who if who in self.actors else (self.player if who == self.player else None)
+        sa = self.actor(who) if who else None
+        if sa is not None:                        # wajah ikut isi kalimat
+            import portrait
+            e = portrait.auto_expr(sa.name, msg)
+            sa.mood = {"marah": "marah", "sedih": "sedih", "kaget": "takut",
+                       "senyum": None, "ketawa": None}.get(e, sa.mood)
         if acts is None:
             low = msg.lower()
             acts = []
@@ -111,26 +118,32 @@ class Stage:
         elif act == "banting":
             self.slam()
         elif act == "gebrak":
+            a.mood = "marah"
             a.tx = TABLE_X + (24 if a.x >= TABLE_X else -24)
             a.after = "gebrak"
         elif act == "tendang":
+            a.mood = "marah"
             b = self.bucket
             a.tx = b["x"] + 14          # selalu dari kanan, ember terpental ke dalam ruangan
             a.after = "tendang"
         elif act == "tunjuk":
+            a.mood = "marah"
             a.pose, a.ptime = "punch", 26
             a.hop = 8
         elif act == "mondar":
+            a.mood = "marah"
             a.pace = 150
         elif act == "nangis":
             a.vis = True
             a.tear = True
+            a.mood = "sedih"
         elif act == "diam":
             a.tear = False
             a.shake = 0
             a.crouch = False
         elif act == "gemetar":
             a.shake = 120
+            a.mood = "takut"
         elif act == "pungut":
             spot = self.shards[0][0] if self.shards else TABLE_X + 10
             a.tx = spot + 16
@@ -392,7 +405,8 @@ class Stage:
                 pose, frame = "idle", (self.t // 30) % 2
                 if a.name == self.speaker and self.t % 16 < 8:
                     y -= 1
-            sp.draw_person(low, a.look, x, y, pose, frame, a.facing)
+            look = a.look | {"mood": a.mood} if a.mood else a.look
+            sp.draw_person(low, look, x, y, pose, frame, a.facing)
 
     def draw_over(self, scr):
         """Air mata & tanda bicara di atas tokoh HD (koordinat layar)."""

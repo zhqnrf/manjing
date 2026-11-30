@@ -229,8 +229,34 @@ def _face(c, lk, mats, hx, hy, pose, frame):
             c.line([(ex - 1, ey - 2), (ex + w, ey - 2)], D)
             c.line([(ex, ey - 3), (ex + w - 1, ey - 3)], D)
         brow = ramp(lk["hair"])[1] if lk.get("hat") != "botak" else sk[0]
-        angry = pose in ("punch", "kick", "special", "block")
-        if angry:
+        mood = lk.get("mood")
+        angry = pose in ("punch", "kick", "special", "block") or mood == "marah"
+        lip = (110, 40, 48)
+        if mood == "marah":
+            for k in range(2):                       # alis tebal menukik, mata melotot, mulut membentak
+                c.line([(ex1 - 2, ey - 5 + k), (ex1 + 5, ey - 2 + k)], D)
+                c.line([(ex2 - 1, ey - 2 + k), (ex2 + 3, ey - 5 + k)], D)
+            for x in range(hx + 4, hx + 11):
+                for y in range(ey + 8, ey + 12):
+                    c.dot(x, y, (70, 20, 26))
+            for x in range(hx + 5, hx + 10):
+                c.dot(x, ey + 8, (250, 250, 246))
+            for dx in range(3):
+                c.dot(hx + 2 + dx, ey + 5, (220, 90, 80))
+                c.dot(hx + 2 + dx, ey + 6, (220, 90, 80))
+        elif mood == "sedih":
+            for k in range(2):                       # alis bagian dalam naik, mulut turun
+                c.line([(ex1 - 1, ey - 4 + k), (ex1 + 4, ey - 7 + k)], brow)
+                c.line([(ex2, ey - 7 + k), (ex2 + 3, ey - 4 + k)], brow)
+            c.line([(hx + 5, ey + 10), (hx + 6, ey + 9), (hx + 9, ey + 9), (hx + 10, ey + 10)], lip)
+        elif mood == "takut":
+            for k in range(2):
+                c.line([(ex1 - 1, ey - 7 + k), (ex1 + 4, ey - 7 + k)], brow)
+                c.line([(ex2, ey - 7 + k), (ex2 + 3, ey - 7 + k)], brow)
+            for x in range(hx + 6, hx + 9):
+                for y in range(ey + 8, ey + 11):
+                    c.dot(x, y, (90, 30, 36))
+        elif angry:
             c.line([(ex1 - 1, ey - 5), (ex1 + 3, ey - 3)], brow)
             c.line([(ex2, ey - 3), (ex2 + 2, ey - 5)], brow)
             c.line([(hx + 5, ey + 8), (hx + 9, ey + 8)], (110, 40, 48))
@@ -409,13 +435,42 @@ def render_fb(lk, view="front", frame=0, walking=False):
             c.dot(ex + 1, ey - 1, (255, 255, 255))
             c.line([(ex - 1, ey - 2), (ex + 5, ey - 2)], D)
             brow = ramp(lk["hair"])[1] if hat != "botak" else mats["skin"][0]
+            mood = lk.get("mood")
+            inner_right = ex < hx               # mata kiri: ujung dalam di kanan
             for k in range(2):
-                c.line([(ex - 1, ey - 5 + k), (ex + 5, ey - 5 + k)], brow)
+                if mood in ("marah", "sedih"):
+                    hi, lo = (ey - 7 + k, ey - 4 + k) if mood == "sedih" else (ey - 6 + k, ey - 2 + k)
+                    if (mood == "marah") == inner_right:
+                        c.line([(ex - 1, hi), (ex + 5, lo)], brow)
+                    else:
+                        c.line([(ex - 1, lo), (ex + 5, hi)], brow)
+                elif mood == "takut":
+                    c.line([(ex - 1, ey - 7 + k), (ex + 5, ey - 7 + k)], brow)
+                else:
+                    c.line([(ex - 1, ey - 5 + k), (ex + 5, ey - 5 + k)], brow)
         sk = mats["skin"]
         c.dot(hx, ey + 4, sk[1])
         c.dot(hx, ey + 5, sk[1])
         c.dot(hx + 1, ey + 5, sk[0])
-        c.line([(hx - 3, ey + 8), (hx - 2, ey + 9), (hx + 2, ey + 9), (hx + 3, ey + 8)], (120, 50, 52))
+        mood = lk.get("mood")
+        if mood == "marah":
+            for x in range(hx - 3, hx + 4):
+                for y in range(ey + 8, ey + 12):
+                    c.dot(x, y, (70, 20, 26))
+            for x in range(hx - 2, hx + 3):
+                c.dot(x, ey + 8, (250, 250, 246))
+        elif mood == "sedih":
+            c.line([(hx - 2, ey + 10), (hx - 1, ey + 9), (hx + 1, ey + 9), (hx + 2, ey + 10)], (110, 40, 48))
+        elif mood == "takut":
+            for x in range(hx - 1, hx + 2):
+                for y in range(ey + 8, ey + 11):
+                    c.dot(x, y, (90, 30, 36))
+        else:
+            c.line([(hx - 3, ey + 8), (hx - 2, ey + 9), (hx + 2, ey + 9), (hx + 3, ey + 8)], (120, 50, 52))
+        if mood == "marah":
+            for bx in (hx - 9, hx + 7):
+                for d in range(3):
+                    c.dot(bx + d - 1, ey + 6, (220, 90, 80))
         for bx in (hx - 9, hx + 7):
             c.dot(bx, ey + 5, (232, 148, 122))
             c.dot(bx + 1, ey + 5, (232, 148, 122))

@@ -253,7 +253,14 @@ class Sfx:
         self.snd["special"] = t([200, 400, 800, 1200], 0.25, 0.25)
         self.snd["jump"] = t([300, 500], 0.08, 0.12, "tri")
         self.snd["spray"] = t([100], 0.09, 0.05, "noise", decay=False)
-        # musik: lagu pentatonis (nuansa gamelan) yang diulang-ulang
+        # musik latar: 'Senja di Rejoso' (assets/musik.wav, dibuat tools/make_music.py)
+        try:
+            base = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+            self.music = pygame.mixer.Sound(os.path.join(base, "assets", "musik.wav"))
+            return
+        except (pygame.error, FileNotFoundError, OSError):
+            pass
+        # cadangan: lagu pentatonis pendek
         sr = self.rate
         notes = [0, 2, 4, 7, 4, 2, 9, 7, 0, 4, 7, 9, 7, 4, 2, 0,
                  2, 4, 7, 9, 12, 9, 7, 4, 7, 4, 2, 4, 2, 0, -3, 0]

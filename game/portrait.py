@@ -407,8 +407,17 @@ _MOOD = [
 ]
 
 
+ANGRY_WORDS = ("kurang ajar", "durhaka", "diam!", "diam kamu", "jangan ngaku", "numpang", "egois", "tidak tahu diri",
+               "menggebrak", "menendang", "utang bapak", "penagih", "kewajibanmu", "harusnya nurut", "terserah!",
+               "dipermalukan", "mana uang")
+
+
 def auto_expr(name, text):
     t = text.lower()
+    if any(w in t for w in ANGRY_WORDS):
+        return "marah"
+    if name in ("Bapak", "Juragan Harto") and "!" in t and "maaf" not in t:
+        return "marah"
     for expr, words in _MOOD:
         if any(w in t for w in words):
             return expr
