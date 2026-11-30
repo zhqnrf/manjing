@@ -13,6 +13,7 @@ ICON = {  # tipe: (huruf, warna)
     "stasiun": ("T", (60, 200, 220)), "balai": ("B", (220, 200, 120)), "sawah": ("S", (150, 200, 80)),
     "taman": ("A", (90, 200, 110)), "kantorpos": ("P", (250, 150, 60)), "mall": ("M", (240, 100, 160)),
     "pelabuhan": ("L", (80, 140, 220)), "ronda": ("i", (200, 200, 200)),
+    "pasar": ("U", (240, 170, 40)), "kedai": ("L", (236, 120, 160)), "kavling": ("H", (176, 134, 92)),
 }
 LEGEND = [("K", "Tidur"), ("W", "Warung"), ("O", "Ojol"), ("C", "Kursus/CV"), ("$", "Pusat Karir"),
           ("T", "Terminal/Stasiun"), ("M", "Masjid/Mal"), ("!", "Gang preman"), ("i", "Info/tips")]

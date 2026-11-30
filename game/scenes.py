@@ -387,8 +387,8 @@ def profile_label(n, st):
         return f"Profil {n}: (kosong) - buat baru"
     import world
     city = world.CITIES.get(st.get("city"), {}).get("name", "?")
-    if st.get("job"):
-        return f"Profil {n}: {st.get('name')} - TAMAT ({world.COMPANIES[st['job']]['pos']})"
+    if st.get("done"):
+        return f"Profil {n}: {st.get('name')} - TAMAT (Rumah Impian)"
     if st.get("failed"):
         return f"Profil {n}: {st.get('name')} - pulang kampung (mulai ulang)"
     return f"Profil {n}: {st.get('name')} - Hari {st['day']}, {city}, {rupiah(st['money'])}"
@@ -416,7 +416,7 @@ class ProfileScene(Scene):
             g.change(NameScene(g, n))
             return
         opts = []
-        if not st.get("job") and not st.get("failed"):
+        if not st.get("done") and not st.get("failed"):
             opts.append(("Lanjutkan", "load"))
         opts += [("Mulai ulang dari awal (reset)", "reset"), ("Hapus profil", "delete"), ("Batal", "no")]
 
@@ -715,6 +715,7 @@ class EndingScene(Scene):
         st = game.state or {}
         if st.get("profile"):
             if good:
+                st["done"] = True
                 save_game(st)
             else:
                 st["job"] = None

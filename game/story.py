@@ -78,6 +78,9 @@ def side_quests(st):
 
 # ------------------------------------------------------------------ objektif
 def objective(st):
+    if st.get("mq", 0) >= 9:
+        import saga
+        return saga.objective(st)
     f = st["flags"]
     city = st["city"]
     mq = st.get("mq", 0)
@@ -194,10 +197,16 @@ def new_day(st):
             text = N(st, text)
             out.append(f"Pesan HP dari {who}: \"{text}\"")
             st.setdefault("phone", []).append([st["day"], who, text])
+    if st.get("job"):
+        ph = None
     if st.get("mq") == 7 and st["day"] > 12:
         st["mq"] = 8
         out.append("Job Fair sudah lewat. Tidak apa-apa, lowongan biasa masih buka!")
-    out.append(f"Sisa waktu: {LAST_DAY - st['day']} hari.")
+    if st.get("job"):
+        import saga
+        out += saga.new_day(st)
+    else:
+        out.append(f"Sisa waktu: {LAST_DAY - st['day']} hari.")
     return out
 
 
@@ -236,6 +245,9 @@ def target(st, open_world=False):
     """(kota, id_bangunan, label) tujuan misi saat ini, atau None."""
     city = st["city"]
     mq = st.get("mq", 0)
+    if mq >= 9:
+        import saga
+        return saga.target(st)
 
     def go(c, bid, label):
         if c == city or open_world:

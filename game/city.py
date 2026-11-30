@@ -42,7 +42,13 @@ def stand_npc(st, b):
     if t == "ojol" and slot < 3:
         return "Bang Jali"
     if t == "rumah":
+        return "Ibu" if slot == 3 or not st.get("job") else ("Bapak" if st.get("mq", 0) <= 13 else None)
+    if t == "pasar" and slot < 3:
         return "Ibu"
+    if t == "kedai" and slot < 3:
+        return "Laras"
+    if t == "taman" and st.get("mq", 0) == 10:
+        return "Rani"
     if t == "balai" and slot < 3:
         return "Pak Kades"
     if t == "sawah" and slot < 3:
@@ -163,7 +169,7 @@ class StreetScene(Scene):
 
     def lose_day_check(self):
         st = self.st
-        if st["day"] > story.LAST_DAY:
+        if st["day"] > story.LAST_DAY and not st.get("job"):
             self.game.change(EndingScene(self.game, False, "Waktu habis",
                                          story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
                                                      "Desa Sukamaju dengan banyak pengalaman. Coba lagi: kursus lebih "
@@ -344,10 +350,17 @@ class StreetScene(Scene):
             elif v == "menu":
                 save_game(self.st)
                 self.game.change(TitleScene(self.game))
-        self.menu = Menu("JEDA", [("Lanjut main", "back"), ("Buku Catatan (TAB)", "journal"),
+        if self.st.get("job"):
+            import saga
+            hp = ("HP: transfer & chat (H)", "hp")
+        else:
+            hp = None
+        base_opts = [("Lanjut main", "back"), ("Buku Catatan (TAB)", "journal")] + ([hp] if hp else [])
+        self.menu = Menu("JEDA", base_opts + [
                                   ("Simpan game", "save"), ("Tata cara main", "help"),
                                   ("Pengaturan", "settings"), ("Simpan & ke menu utama", "menu")],
-                         lambda v: (setattr(self, "journal", 0) if v == "journal" else pick(v)),
+                         lambda v: (setattr(self, "journal", 0) if v == "journal" else
+                                    (setattr(self, "menu", __import__("saga").hp_menu(self)) if v == "hp" else pick(v))),
                          lambda: None, [f"Profil: {self.st.get('name')}   Hari {self.st['day']}/{story.LAST_DAY}"])
 
     # ------------------------------------------------------------ tidur
@@ -664,9 +677,11 @@ class StreetScene(Scene):
         if not passed and score + bonus >= c["need"]:
             passed = True
         if passed:
+            import saga
             st["job"] = c["id"]
-            comp, body, stars = story.ending_text(st, c["id"])
-            g.change(EndingScene(g, True, f"{comp['pos']} - {comp['name']}  " + "*" * stars, body))
+            lines = [("kota", who, msg) for who, msg in saga.start(st, c)]
+            save_game(st)
+            g.change(DialogScene(g, lines, lambda: g.change(CityScene(g))))
         else:
             self.result("BELUM BERHASIL", [f"HRD {c['name']}: \"Terima kasih, nanti kami kabari ya.\"",
                                            f"Jawaban bagus: {score} (butuh {c['need']}).",
@@ -804,9 +819,25 @@ class StreetScene(Scene):
                 self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
         self.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
 
+    def at_pasar(self, b):
+        import saga
+        saga.at_pasar(self, b)
+
+    def at_kedai(self, b):
+        import saga
+        saga.at_kedai(self, b)
+
+    def at_kavling(self, b):
+        import saga
+        saga.at_kavling(self, b)
+
     def at_taman(self, b):
         st = self.st
         f = st["flags"]
+        if st.get("mq") == 10 and not f.get("rani_met_10"):
+            import saga
+            saga.at_taman_rani(self)
+            return
         if st.get("mq", 0) == 3:
             story.advance(st, 4)
             self.say([("Dimas", "{N}!! Akhirnya sampai juga! Gimana perjalanannya?"),
@@ -1077,7 +1108,12 @@ class StreetScene(Scene):
             mq = st.get("mq", 0)
             text(scr, "CERITA UTAMA", x, y, 30, ORANGE)
             y += 36
-            for i, (title, desc) in enumerate(story.MAIN):
+            import saga
+            steps = saga.all_main(st)
+            first = max(0, mq - 7)
+            for i, (title, desc) in enumerate(steps):
+                if i < first:
+                    continue
                 if i > mq:
                     break
                 done = i < mq

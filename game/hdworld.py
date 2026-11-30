@@ -186,6 +186,9 @@ class HDWorld:
         out = []
         for b in self.isl.buildings + self.isl.fillers:
             bx0, bx1 = b["x"] * TS - 20, (b["x"] + b["w"]) * TS + 20
+            if b["type"] == "kavling":
+                out.append(((b["y"] + b["h"]) * TS, "kavling", b, bx0, bx1))
+                continue
             if b["type"] in ("sawah", "taman", "pelabuhan"):
                 if b["type"] == "taman":
                     out.append(((b["y"] + 3) * TS, "fountain", b, bx0, bx1))
@@ -216,6 +219,24 @@ class HDWorld:
         if kind == "building":
             img, ox, oy, _ = self.building_img(obj)
             view.blit(img, (obj["x"] * TS - ox - cx, obj["y"] * TS - oy - cy))
+        elif kind == "kavling":
+            b = obj
+            if STATE.get("flags", {}).get("rumah_jadi"):
+                house = dict(b)
+                house["type"] = "rumah"
+                house["roof"] = "merah"
+                key = ("rumahku", id(b))
+                if key not in self.bsurf:
+                    self.bsurf[key] = draw_building(house)
+                img, ox, oy, _ = self.bsurf[key]
+                view.blit(img, (b["x"] * TS - ox - cx, b["y"] * TS - oy - cy))
+            else:
+                sx, sy = (b["x"] + b["w"] / 2) * TS - cx, (b["y"] + 2) * TS - cy
+                pygame.draw.rect(view, (120, 84, 54), (sx - 3, sy, 6, 46))
+                pygame.draw.rect(view, OUT, (sx - 44, sy - 26, 88, 34), border_radius=6)
+                pygame.draw.rect(view, (250, 244, 220), (sx - 42, sy - 24, 84, 30), border_radius=5)
+                pygame.draw.line(view, (200, 60, 60), (sx - 32, sy - 14), (sx + 32, sy - 14), 3)
+                pygame.draw.line(view, (120, 120, 120), (sx - 32, sy - 4), (sx + 24, sy - 4), 2)
         elif kind == "tree":
             x, y = obj
             view.blit(tree_img((x * 31 + y) % 3), (x * TS + TS // 2 - 34 - cx, (y + 2) * TS - 96 - cy))
@@ -352,7 +373,8 @@ def prop_img(kind):
     return s
 
 
-WALL = {"rumah": (236, 214, 170), "warung": (240, 228, 196), "balai": (240, 236, 222), "kos": (226, 196, 158),
+STATE = {}
+WALL = {"pasar": (236, 220, 180), "kedai": (252, 232, 226), "rumah": (236, 214, 170), "warung": (240, 228, 196), "balai": (240, 236, 222), "kos": (226, 196, 158),
         "terminal": (196, 214, 230), "stasiun": (220, 150, 120), "masjid": (244, 244, 236),
         "ronda": (200, 160, 110), "ojol": (210, 230, 216), "kursus": (200, 220, 240), "karir": (176, 196, 220),
         "kantorpos": (250, 180, 110), "mall": (226, 226, 236), "warga": (230, 210, 180), "gang": (150, 120, 110)}
@@ -411,8 +433,9 @@ def draw_building(b):
                      border_top_left_radius=12, border_top_right_radius=12)
     pygame.draw.circle(s, (236, 206, 90), (dr.right - 7, dr.centery + 4), 2)
     # tenda/kanopi toko (bergelombang)
-    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "warga") and t != "warga":
-        aw = {"warung": ((220, 60, 60), (250, 250, 246)), "ojol": ((40, 170, 90), (230, 250, 236)),
+    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "pasar", "kedai"):
+        aw = {"pasar": ((240, 170, 40), (255, 250, 235)), "kedai": ((236, 120, 160), (255, 240, 246)),
+              "warung": ((220, 60, 60), (250, 250, 246)), "ojol": ((40, 170, 90), (230, 250, 236)),
               "kursus": ((60, 120, 210), (240, 246, 255)), "kantorpos": ((240, 140, 40), (255, 240, 210)),
               "mall": ((200, 60, 120), (255, 230, 240))}[t]
         ay = fy - 4

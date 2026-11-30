@@ -29,7 +29,7 @@ ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
     "abu": (8, 9, 10, 35, 36, 37, 62, 63, 64),
     "krem": (89, 90, 91, 116, 117, 118, 143, 144, 145),
 }
-ROOF_OF = {"rumah": "merah", "warung": "merah", "balai": "merah", "kos": "oranye", "terminal": "abu",
+ROOF_OF = {"pasar": "merah", "kedai": "oranye", "rumah": "merah", "warung": "merah", "balai": "merah", "kos": "oranye", "terminal": "abu",
            "stasiun": "krem", "masjid": "krem", "ronda": "merah", "ojol": "abu", "kursus": "abu",
            "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu"}
 HEIGHT = {"karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
@@ -155,6 +155,8 @@ class Island:
         t = b["type"]
         if t in ("sawah", "pelabuhan"):
             return 10
+        if t == "kavling":
+            return 8
         if t == "taman":
             return 9
         if t == "ronda":
@@ -163,7 +165,7 @@ class Island:
 
     def bheight(self, b):
         t = b["type"]
-        if t in ("sawah", "taman", "pelabuhan"):
+        if t in ("sawah", "taman", "pelabuhan", "kavling"):
             return 5
         return HEIGHT.get(t, 5)
 
@@ -171,7 +173,9 @@ class Island:
         t = b["type"]
         door = (x + w // 2, y + h - 1)
         info = {"b": b, "city": cid, "x": x, "y": y, "w": w, "h": h, "door": door, "type": t}
-        if t == "sawah":
+        if t == "kavling":
+            self.fill(x, y, w, h, DIRT)
+        elif t == "sawah":
             self.fill(x, y, w, h, FIELD)
             info["door"] = (x + w // 2, y + h - 1)
         elif t == "taman":
@@ -533,6 +537,9 @@ class IslandScene(citymod.StreetScene):
         if arrived:
             self.arrival()
         self.check_quests()
+        if st.get("events") and not self.talk:
+            import saga
+            saga.run_event(self, st["events"].pop(0))
 
     # px dipakai beberapa aksi lama (mis. kabur dari preman)
     @property
@@ -558,7 +565,7 @@ class IslandScene(citymod.StreetScene):
         tx, ty = int(self.x // T), int(self.y // T)
         for b in self.isl.buildings:
             dx, dy = b["door"]
-            if b["type"] in ("sawah", "taman", "pelabuhan", "gang"):
+            if b["type"] in ("sawah", "taman", "pelabuhan", "gang", "kavling"):
                 if b["x"] - 1 <= tx <= b["x"] + b["w"] and b["y"] <= ty <= b["y"] + b["h"]:
                     return b["b"]
             elif abs(tx - dx) <= 1 and dy + 1 <= ty <= dy + 2:
@@ -597,6 +604,11 @@ class IslandScene(citymod.StreetScene):
             return
         if self.inp.p(pygame.K_p):
             self.bigmap = BigIslandMap(self)
+            self.sfx.play("select")
+            return
+        if self.inp.p(pygame.K_h) and st.get("job"):
+            import saga
+            self.menu = saga.hp_menu(self)
             self.sfx.play("select")
             return
         dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
@@ -676,6 +688,7 @@ class IslandScene(citymod.StreetScene):
         import hdpeople
         import data
         st = self.st
+        hw.STATE = st
         if not hasattr(self.isl, "hd"):
             self.isl.hd = hw.HDWorld(self.isl)
         hd = self.isl.hd
@@ -791,7 +804,9 @@ class IslandScene(citymod.StreetScene):
             if -200 < sx < SW + 200 and -40 < sy < SH:
                 text(scr, b["b"]["name"], sx, max(4, sy - 8), 26, YELLOW, "center")
         panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, f"Hari {st['day']}/{story.LAST_DAY}", 28, 30, 34, YELLOW)
+        text(scr, f"Hari {st['day']}" + ("" if st.get("job") else f"/{story.LAST_DAY}"), 28, 30, 34, YELLOW)
+        if st.get("debt", 0) > 0:
+            text(scr, f"Utang pinjol {rupiah(st['debt'])}", SW - 30, 120, 26, RED, "right")
         text(scr, SLOTS[st["slot"]], 200, 30, 34, ORANGE if st["slot"] < 3 else BLUE)
         text(scr, rupiah(st["money"]), 320, 30, 34, GREEN)
         text(scr, "Energi", 540, 32, 28, WHITE)

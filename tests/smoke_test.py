@@ -370,13 +370,102 @@ for q in range(3):
         tap(pygame.K_DOWN, 2)
     tap(pygame.K_RETURN, 100)
 tap(pygame.K_RETURN, 20)
+# ---------------- Bab 2: beban di pundak
+assert scene() == "DialogScene", scene()
+frames(40)
+shot("18_bab2")
+for _ in range(40):
+    if scene() != "DialogScene":
+        break
+    tap(pygame.K_RETURN, 2)
+    tap(pygame.K_RETURN, 2)
+settle()
+st = G.state
+assert st["job"] == "bank" and st["mq"] == 9 and st["debt"] > 0, (st["job"], st["mq"], st.get("debt"))
+print("Bab 2 mulai, utang", st["debt"])
+# tidur beberapa hari: gaji, bunga, kejadian Bapak/penagih
+st["money"] += 500000
+for _ in range(8):
+    st["slot"] = 3
+    st["city"] = "jakarta"
+    go_to("kos_jkt")
+    if G.scene.talk:
+        finish_talk()
+        go_to("kos_jkt")
+    pick("Tidur")
+    confirm_result()
+    for _ in range(6):
+        sc = G.scene
+        if scene() == "IslandScene" and sc.talk:
+            finish_talk()
+        if scene() == "IslandScene" and sc.menu:
+            m = sc.menu
+            # pilih opsi pertama yang bisa
+            m.i = next(i for i, o in enumerate(m.options) if o[2])
+            tap(pygame.K_RETURN, 8)
+            if scene() == "FightScene":
+                frames(150)
+                play_fight()
+                confirm_result()
+        else:
+            break
+print("hari", st["day"], "uang", st["money"], "utang", st["debt"])
+# HP: lunasi utang
+st["money"] += 6000000
+settle()
+tap(pygame.K_h, 6)
+assert G.scene.menu and G.scene.menu.title == "HP", G.scene.menu
+shot("19_hp")
+pick("Lunasi semua")
+finish_talk()
+assert st["debt"] == 0 and st["mq"] == 10, (st["debt"], st["mq"])
+print("utang lunas -> Bab 3")
+# Rani di alun-alun
+st.update(slot=0)
+go_to("alun")
+finish_talk()
+assert st["flags"].get("rani_met_10")
+st["events"] = ["rani_putus"]
+G.change(city.CityScene(G))
+settle()
+finish_talk()
+assert st["mq"] == 11
+print("putus dengan Rani")
+go_to("kedai")
+finish_talk()
+assert st["mq"] == 12 and st["flags"].get("laras_met")
+st["rel"]["laras"] = 95
+go_to("kedai")
+pick("Ngobrol")
+finish_talk()
+assert st["mq"] == 13, st["mq"]
+go_to("kedai")
+shot("20_kedai")
+pick("LAMAR")
+assert scene() == "DialogScene", scene()
+for _ in range(40):
+    if scene() != "DialogScene":
+        break
+    tap(pygame.K_RETURN, 2)
+    tap(pygame.K_RETURN, 2)
+settle()
+assert st["mq"] == 14 and st["flags"].get("married")
+print("menikah dengan Laras")
+st["money"] += 9000000
+go_to("kavling")
+pick("Bangun rumah")
+for _ in range(40):
+    if scene() != "DialogScene":
+        break
+    tap(pygame.K_RETURN, 2)
+    tap(pygame.K_RETURN, 2)
 assert scene() == "EndingScene", scene()
 frames(70)
 shot("18_ending")
 tap(pygame.K_RETURN, 20)
 assert scene() == "TitleScene"
-assert engine.load_game(1)["job"] == "bank"
-print("TAMAT: Teller bank")
+assert engine.load_game(1)["done"]
+print("TAMAT: Rumah Impian")
 
 # ================================================================= profil: reset & hapus
 tap(pygame.K_RETURN, 12)

@@ -3,29 +3,20 @@
 Game petualangan open world (satu pulau, dilihat dari atas, grafis Kenney CC0) tentang perantau dari Desa Sukamaju yang mencari kerja tetap di Pulau Jawa.
 Ada juga mode **Adu Jotos 2 Pemain** (1 PC) dan **Gelut LAN** (2 PC).
 
-## Cerita
-Panen gagal, bapak sakit, adik butuh biaya sekolah. Tokohmu (nama bebas, default Raka) merantau
-dengan bekal seadanya. **Batas waktu: 21 hari** untuk dapat kerja tetap.
+## Cerita: Sandwich Generation
+Tokohmu (nama bebas) adalah tulang punggung keluarga. Bapak terjerat pinjol dan selalu minta uang,
+Ibu berjualan sayur di pasar dan selalu baik, adik (Dinda) masih sekolah dan ingin membantu tapi belum bisa.
+Pacarnya (Rani) terus mendesak menikah dengan pesta mahal.
 
-### Misi utama
-1. Minta surat pengantar ke Pak Kades (Balai Desa)
-2. Bantu panen di Sawah Pak Darmo untuk ongkos
-3. Naik bus ke Bandung (di terminal kena copet: gelut!)
-4. Temui Dimas, teman SMK, di Alun-Alun Bandung
-5. Kerja di warung/ojol untuk uang pertama
-6. Cetak CV dan ikut kursus
-7. Lamaran pertama di Pusat Karir
-8. Job Fair Jakarta di Mal Plaza (hari 10-12): syarat lowongan Jakarta jadi lebih ringan
-9. Dapat kerja tetap: 7 lowongan, 7 ending
+| Bab | Isi |
+|---|---|
+| 1. Merantau | Minta surat Pak Kades, panen, ke Bandung, kena copet, ketemu Dimas, kerja serabutan, kursus, Job Fair, dapat kerja tetap (batas 21 hari) |
+| 2. Beban di Pundak | Gaji tiap 7 hari. Utang pinjol Bapak Rp 2,5 juta berbunga 1%/hari, SPP Dinda tiap 10 hari, Bapak minta uang (diberi atau ditolak), debt collector datang kalau utang menumpuk. Bayar lewat HP (tombol H) |
+| 3. Cinta yang Salah | Rani menuntut mahar & resepsi mewah, lalu memutuskanmu karena tidak mau ikut menanggung keluarga |
+| 4. Laras | Bertemu Laras di Kedai Kue Laras (Bandung). Ngobrol, bantu jaga kedai, kencan sampai hatinya 100. Lamar (Rp 3 juta, utang harus lunas) dan menikah |
+| 5. Rumah Impian | Tabung Rp 8 juta, bangun rumah di Tanah Kavling (Desa Sukamaju). Epilog: kedai Laras punya cabang, anak kalian lahir, Dinda lulus kuliah |
 
-### Misi sampingan
-- **Paman di Surabaya**: menginap gratis + Skill +1
-- **Kiriman untuk Adik**: kirim Rp 100.000 ke Ibu (pesan HP hari ke-6)
-- **Jagoan Rantau**: kalahkan Kang Ujang (Bandung), Bang Codet (Jakarta), Cak Bogel (Surabaya)
-- **Rekomendasi Bu Siti**: bantu warungnya 3x, syarat lowongan Bandung lebih ringan
-- **Dompet Sari**: rebut dompet kasir mal dari Bang Codet, wawancara Jakarta lebih mudah
-
-Ending diberi bintang: posisi kerja + misi sampingan yang selesai.
+Tempat baru: Pasar Desa (bantu Ibu jualan), Kedai Kue Laras, Tanah Kavling.
 
 ## Kota
 | Kota | Tempat | Kerja | Lowongan |

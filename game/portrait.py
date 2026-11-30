@@ -314,13 +314,23 @@ SPECS.update({
                 "cloth": (70, 110, 170), "top": "seragam"},
     "Copet Terminal": {"skin": (186, 130, 90), "hair": (40, 30, 26), "hat": "topi", "hatc": (60, 60, 64),
                        "cloth": (90, 90, 96), "top": "jaket", "stubble": True, "blush": False},
+    "Bapak": {"skin": (176, 124, 84), "hair": (70, 66, 66), "hairstyle": "rapi", "cloth": (150, 130, 100),
+              "top": "kemeja", "mustache": True, "stubble": True, "jaw": 2.8, "blush": False},
+    "Dinda": {"skin": (218, 166, 120), "hat": "hijab", "hatc": (245, 245, 245), "cloth": (240, 240, 240),
+              "top": "seragam", "face_w": 18},
+    "Rani": {"skin": (232, 186, 142), "hair": (70, 40, 30), "hairstyle": "gondrong", "cloth": (220, 80, 140),
+             "face_w": 18},
+    "Laras": {"skin": (222, 172, 126), "hat": "hijab", "hatc": (236, 140, 160), "cloth": (250, 196, 120),
+              "face_w": 18},
+    "Debt Collector": {"skin": (170, 116, 78), "hair": (20, 20, 22), "hairstyle": "pendek", "cloth": (36, 34, 36),
+                       "top": "jaket", "mustache": True, "glasses": "hitam", "jaw": 3.1, "blush": False},
     "Kang Ujang": {"skin": (196, 140, 96), "hair": (30, 24, 22), "hairstyle": "gondrong",
                    "cloth": (120, 40, 40), "top": "jaket", "mustache": True, "brow_w": 3, "blush": False},
 })
 
 FIGHTER_NAMES = {"raka": "Raka", "jali": "Bang Jali", "bowo": "Mas Bowo", "sari": "Sari", "dimas": "Dimas",
-                 "ujang": "Kang Ujang", "codet": "Bang Codet", "bogel": "Cak Bogel", "copet": "Copet Terminal"}
-VILLAINS = {"Bang Codet", "Kang Ujang", "Cak Bogel", "Copet Terminal"}
+                 "ujang": "Kang Ujang", "codet": "Bang Codet", "bogel": "Cak Bogel", "copet": "Copet Terminal", "dc": "Debt Collector"}
+VILLAINS = {"Bang Codet", "Kang Ujang", "Cak Bogel", "Copet Terminal", "Debt Collector"}
 
 _cache = {}
 
