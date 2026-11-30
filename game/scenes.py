@@ -209,13 +209,30 @@ class DialogScene(Scene):
         super().__init__(game)
         name = (game.state or {}).get("name") or "Raka"
         import gender
-        self.lines = [(bg, gender.tx(who.replace("{N}", name)), gender.tx(msg.replace("{N}", name)))
-                      for bg, who, msg in lines]
+        self.lines = [(ln[0], gender.tx(ln[1].replace("{N}", name)), gender.tx(ln[2].replace("{N}", name)))
+                      for ln in lines]
+        self.acts = [ln[3] if len(ln) > 3 else None for ln in lines]
+        self.stage = None
         self.name = name
         self.k = 0
         self.chars = 0
         self.on_done = on_done
         self.finished = False
+        self.enter_line()
+
+    STAGES = ("rumah",)
+
+    def enter_line(self):
+        """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""
+        bg, who, msg = self.lines[self.k]
+        if bg in self.STAGES:
+            if self.stage is None:
+                import panggung
+                self.stage = panggung.Stage(self.name)
+            self.stage.on_line(who, msg, self.acts[self.k])
+        elif self.k:
+            import fx
+            fx.on_line(msg)
 
     def finish(self):
         if not self.finished:
@@ -225,6 +242,8 @@ class DialogScene(Scene):
     def update(self):
         super().update()
         bg, who, msg = self.lines[self.k]
+        if self.stage is not None and bg in self.STAGES:
+            self.stage.update(self.chars < len(msg))
         if self.chars < len(msg):
             self.chars += text_speed(self.game)
             if self.t % 4 == 0:
@@ -239,20 +258,24 @@ class DialogScene(Scene):
                     self.k = len(self.lines) - 1
                     self.finish()
                 else:
-                    import fx
-                    fx.on_line(self.lines[self.k][2])
+                    self.enter_line()
         elif self.inp.p(BACK):
             self.finish()
 
     def draw(self, low):
         bg = self.lines[self.k][0]
-        BACKGROUNDS.get(bg, bg_kota)(low, self.t)
+        if self.stage is not None and bg in self.STAGES:
+            self.stage.draw(low, self.t)
+        else:
+            BACKGROUNDS.get(bg, bg_kota)(low, self.t)
         low.scroll(0, -30)
         sp.shift_queue(0, -30)
         low.fill(low.get_at((0, H - 31)), (0, H - 30, W, 30))
 
     def draw_ui(self, scr):
         bg, who, msg = self.lines[self.k]
+        if self.stage is not None and bg in self.STAGES:
+            self.stage.draw_over(scr)
         r = (40, SH - 210, SW - 80, 190)
         panel(scr, r)
         tx = r[0] + 30

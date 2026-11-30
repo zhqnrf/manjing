@@ -281,22 +281,14 @@ def cloud_shadows(scr, t, camx, camy):
 
 
 def ambient(scr, scene):
-    """Suasana untuk pulau: bayangan awan siang, kabut pagi & malam, kabut laut di Nusa Indah."""
+    """Suasana pulau: hanya bayangan awan yang melintas di siang hari (kabut putih dihapus)."""
     st = scene.st
-    slot = st.get("slot", 0)
-    t = scene.t
-    try:
-        cx, cy = scene.hd_cam()
-    except Exception:
-        cx = cy = 0
-    if slot in (1, 2):
-        cloud_shadows(scr, t, cx * 2, cy * 2)
-    if slot == 0:
-        fog(scr, t, 0.85)
-    elif slot == 3:
-        fog(scr, t, 0.45, (150, 160, 210))
-    elif st.get("city") == "nusa":
-        fog(scr, t, 0.25)
+    if st.get("slot", 0) in (1, 2):
+        try:
+            cx, cy = scene.hd_cam()
+        except Exception:
+            cx = cy = 0
+        cloud_shadows(scr, scene.t, cx * 2, cy * 2)
 
 
 # ------------------------------------------------------------------ dari teks dialog

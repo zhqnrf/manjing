@@ -19,11 +19,11 @@ def lines(st, raw):
 # ------------------------------------------------------------------ pembuka
 INTRO = [
     ("desa", "", "Desa Rejoso, sebuah desa di pulau kecil di seberang Pulau Jawa. Musim panen tahun ini gagal total."),
-    ("desa", "Ibu", "{N}... bapakmu masih belum kuat ke sawah. Adikmu juga butuh biaya sekolah."),
-    ("desa", "{N}", "{N} mau merantau, Bu. Cari kerja di kota. {N} kan sudah lulus SMK."),
-    ("desa", "Ibu", "Ini tabungan Ibu, cuma lima puluh ribu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
-    ("desa", "{N}", "(Tiket kapal ke Jawa seratus lima puluh ribu. Belum bekal makan di jalan. Aku harus kerja dulu di sini.)"),
-    ("desa", "Ibu", "Sebelum berangkat, minta surat pengantar dulu ke Pak Kades di Balai Desa, ya."),
+    ("rumah", "Ibu", "{N}... panen gagal, Bapakmu begitu. Adikmu juga butuh biaya sekolah.", [("diam", "Ibu")]),
+    ("rumah", "{N}", "{N} mau merantau, Bu. Cari kerja di Jawa. {N} kan sudah lulus SMK."),
+    ("rumah", "Ibu", "Ini tabungan Ibu, cuma lima puluh ribu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
+    ("rumah", "{N}", "(Tiket kapal ke Jawa seratus lima puluh ribu. Belum bekal makan di jalan. Aku harus kerja dulu di sini.)"),
+    ("rumah", "Ibu", "Sebelum berangkat, minta surat pengantar dulu ke Pak Kades di Balai Desa, ya."),
     ("desa", "", "TUJUAN: dapat kerja tetap sebelum hari ke-21."),
     ("desa", "", "Tekan TAB untuk membuka Buku Catatan: misi, pesan HP, dan peta. "
                  "Ikuti tulisan 'Tujuan' di atas layar kalau bingung."),
