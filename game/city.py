@@ -1,0 +1,1115 @@
+"""Kota: jalan-jalan, masuk tempat, ngobrol, misi, siklus hari."""
+import random
+import pygame
+
+from engine import (diff_of, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
+                    BLUE, CONFIRM, BACK, LEFT, RIGHT, UP, DOWN, text, wrap, panel, bar, rupiah,
+                    save_game, SLOTS)
+from scenes import Scene, Menu, ResultScene, EndingScene, TitleScene, DialogScene
+import sprites as sp
+import buildings as bl
+import world
+import story
+import data
+
+GROUND = bl.GROUND
+WALK_Y = 149
+FOOD = 15000
+
+
+def door_x(b):
+    return b["x"] + b["w"] // 2
+
+
+def city_of(st):
+    return world.CITIES.get(st.get("city"), world.CITIES["desa"])
+
+
+def find_building(st, btype):
+    for b in city_of(st)["buildings"]:
+        if b["type"] == btype:
+            return b
+    return None
+
+
+def stand_npc(st, b):
+    """Tokoh yang berdiri di depan bangunan (nama, sisi x)."""
+    t = b["type"]
+    f = st["flags"]
+    slot = st["slot"]
+    if t in ("warung", "ronda") and slot < 3:
+        return b.get("owner")
+    if t == "ojol" and slot < 3:
+        return "Bang Jali"
+    if t == "rumah":
+        return "Ibu"
+    if t == "balai" and slot < 3:
+        return "Pak Kades"
+    if t == "sawah" and slot < 3:
+        return "Pak Darmo"
+    if t == "taman" and (st.get("mq", 0) == 3 or (st.get("mq", 0) > 3 and slot < 3)):
+        return "Dimas"
+    if t == "mall" and slot < 3:
+        return "Sari"
+    if t == "kos" and b.get("owner") == "Paman Darto":
+        return "Paman Darto"
+    if t == "kos" and slot < 3:
+        return b.get("owner")
+    if t == "masjid" and st["city"] == "desa":
+        return "Ustadz Hasan"
+    if t == "gang" and slot == 3 and f.get("boss_day_" + b["boss"]) != st["day"]:
+        return "@" + b["boss"]
+    return None
+
+
+class CityScene(Scene):
+    def __init__(self, game, intro=False, arrived=False):
+        super().__init__(game)
+        st = self.st
+        self.city = city_of(st)
+        self.px = float(max(10, min(self.city["w"] - 10, st.get("x", 150))))
+        self.face = 1
+        self.walking = False
+        self.menu = None
+        self.talk = None
+        self.journal = None
+        self.toasts = []
+        rng = random.Random()
+        n = 6 if st["city"] == "desa" else 11
+        self.npcs = [{"x": rng.uniform(0, self.city["w"]), "d": rng.choice([-1, 1]),
+                      "v": rng.uniform(0.25, 0.55), "lk": sp.random_look(rng), "pause": 0}
+                     for _ in range(n)]
+        self.cars = []
+        self.car_t = 60
+        if intro:
+            self.toast("A/D atau Panah: jalan.  E: masuk / ngobrol.  TAB: Buku Catatan.")
+        if arrived:
+            self.arrival()
+        self.check_quests()
+
+    # ------------------------------------------------------------ utilitas
+    @property
+    def settings(self):
+        return getattr(self.game, "settings", {})
+
+    def toast(self, msg):
+        self.toasts.append([msg, 260])
+
+    def near(self):
+        for b in self.city["buildings"]:
+            if abs(self.px - door_x(b)) < max(18, b["w"] // 4):
+                return b
+        return None
+
+    def back_to_city(self):
+        self.game.change(CityScene(self.game))
+
+    def result(self, title, lines, good=True):
+        self.check_quests(silent=True)
+        save_game(self.st)
+        self.game.change(ResultScene(self.game, title, lines, self.back_to_city, good))
+
+    def say(self, raw, then=None):
+        """raw: list (pembicara, teks). Tampil di atas kota."""
+        self.talk = {"lines": story.lines(self.st, raw), "i": 0, "chars": 0, "then": then}
+
+    def next_slot(self, n=1):
+        self.st["slot"] = min(3, self.st["slot"] + n)
+
+    def can_work(self, energy):
+        st = self.st
+        if st["slot"] >= 3:
+            self.toast("Sudah malam, tempat ini tutup. Tidur dulu, besok lanjut.")
+            self.sfx.play("bad")
+            return False
+        if st["energy"] < energy:
+            self.toast(f"Energi kurang (butuh {energy}). Istirahat di masjid atau tidur.")
+            self.sfx.play("bad")
+            return False
+        return True
+
+    def pay(self, b=None):
+        return (b.get("pay", 1.0) if b else 1.0) * diff_of(self.st)["pay"]
+
+    def check_quests(self, silent=False):
+        st = self.st
+        f = st["flags"]
+        msgs = []
+        if st.get("mq") == 4 and st["stats"].get("kerja", 0) >= 1 and st["city"] != "desa":
+            story.advance(st, 5)
+            msgs.append("Misi selesai: Uang Pertama!")
+        if st.get("mq") == 5 and st["cv"] and st["skill"] >= 1:
+            story.advance(st, 6)
+            msgs.append("Misi selesai: Modal Melamar!")
+        if f.get("siti_n", 0) >= 3 and not f.get("siti_letter"):
+            f["siti_letter"] = True
+            st["rep"] += 2
+            msgs.append("Bu Siti kasih surat rekomendasi! Reputasi +2, syarat lowongan Bandung lebih ringan.")
+        if all(f.get("beat_" + b) for b in world.BOSSES) and not f.get("jagoan"):
+            f["jagoan"] = True
+            st["rep"] += 3
+            msgs.append("Misi selesai: Jagoan Rantau! Reputasi +3.")
+        if not silent:
+            for m in msgs:
+                self.toast(m)
+                self.sfx.play("win")
+        else:
+            for m in msgs:
+                st.setdefault("pending", []).append(m)
+        for m in st.pop("pending", []) if not silent else []:
+            self.toast(m)
+
+    def lose_day_check(self):
+        st = self.st
+        if st["day"] > story.LAST_DAY:
+            self.game.change(EndingScene(self.game, False, "Waktu habis",
+                                         story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
+                                                     "Desa Sukamaju dengan banyak pengalaman. Coba lagi: kursus lebih "
+                                                     "rajin, kerja yang bagus, dan lamar lebih awal!")))
+            return True
+        return False
+
+    # ------------------------------------------------------------ update
+    def update(self):
+        super().update()
+        st = self.st
+        for tm in self.toasts:
+            tm[1] -= 1
+        self.toasts = [t for t in self.toasts if t[1] > 0][-3:]
+
+        if self.talk:
+            self.update_talk()
+            return
+        if self.journal is not None:
+            self.update_journal()
+            return
+        if self.menu:
+            m = self.menu
+            m.update(self.inp, self.sfx)
+            if m.done and self.menu is m:
+                self.menu = None
+            return
+        if self.inp.p(BACK):
+            self.pause_menu()
+            return
+        if self.inp.p(pygame.K_TAB, pygame.K_q):
+            self.journal = 0
+            self.sfx.play("select")
+            return
+
+        dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
+        run = self.inp.h(pygame.K_LSHIFT, pygame.K_RSHIFT)
+        self.walking = dx != 0
+        if dx:
+            self.face = dx
+            self.px = max(10, min(self.city["w"] - 10, self.px + dx * (2.2 if run else 1.4)))
+        st["x"] = int(self.px)
+
+        if self.inp.p(CONFIRM):
+            b = self.near()
+            if b:
+                self.sfx.play("select")
+                getattr(self, "at_" + b["type"])(b)
+
+        for n in self.npcs:
+            if n["pause"] > 0:
+                n["pause"] -= 1
+                continue
+            n["x"] += n["d"] * n["v"]
+            if n["x"] < -10 or n["x"] > self.city["w"] + 10 or random.random() < 0.002:
+                n["d"] *= -1
+            if random.random() < 0.003:
+                n["pause"] = random.randint(40, 120)
+
+        self.car_t -= 1
+        if self.car_t <= 0:
+            self.car_t = random.randint(70, 180) if st["city"] != "desa" else random.randint(200, 400)
+            d = random.choice([-1, 1])
+            kinds = ["car", "car", "motor", "motor"]
+            if st["city"] == "bandung":
+                kinds.append("angkot")
+            if st["city"] == "desa":
+                kinds = ["motor", "motor", "car"]
+            kind = random.choice(kinds)
+            col = random.choice([(200, 60, 60), (60, 120, 200), (230, 230, 230), (40, 40, 40), (240, 200, 60)])
+            if kind == "angkot":
+                col = (40, 160, 200)
+            x = -50 if d > 0 else self.city["w"] + 10
+            self.cars.append({"x": x, "d": d, "v": random.uniform(1.2, 2.4), "k": kind, "c": col})
+        for c in self.cars:
+            c["x"] += c["d"] * c["v"]
+        self.cars = [c for c in self.cars if -80 < c["x"] < self.city["w"] + 80]
+
+    def update_talk(self):
+        tk = self.talk
+        who, msg = tk["lines"][tk["i"]]
+        speed = [1, 2, 4][self.settings.get("text_speed", 1)]
+        if tk["chars"] < len(msg):
+            tk["chars"] += speed
+            if self.t % 4 == 0:
+                self.sfx.play("blip")
+        if self.inp.p(CONFIRM) or self.inp.p(BACK):
+            if tk["chars"] < len(msg) and not self.inp.p(BACK):
+                tk["chars"] = len(msg)
+            else:
+                tk["i"] += 1
+                tk["chars"] = 0
+                if tk["i"] >= len(tk["lines"]) or self.inp.p(BACK):
+                    then = tk["then"]
+                    self.talk = None
+                    if then:
+                        then()
+
+    def update_journal(self):
+        if self.inp.p(LEFT):
+            self.journal = (self.journal - 1) % 3
+            self.sfx.play("blip")
+        elif self.inp.p(RIGHT):
+            self.journal = (self.journal + 1) % 3
+            self.sfx.play("blip")
+        elif self.inp.p(pygame.K_TAB, pygame.K_q, pygame.K_ESCAPE, pygame.K_RETURN):
+            self.journal = None
+
+    # ------------------------------------------------------------ cerita
+    def arrival(self):
+        st = self.st
+        f = st["flags"]
+        c = st["city"]
+        st["stats"]["jalan"] = st["stats"].get("jalan", 0) + 1
+        if c == "bandung" and not f.get("copet"):
+            f["copet"] = True
+            self.say([("", "Turun dari bus... tiba-tiba seseorang menyenggol {N} dengan keras."),
+                      ("{N}", "Hei! Dompetku! COPEEET!"),
+                      ("Copet Terminal", "Hehehe, anak kampung. Mau ngejar? Sini kalau berani!")],
+                     self.fight_copet)
+            story.advance(st, 3)
+            return
+        if c == "bandung" and st.get("mq", 0) <= 2:
+            story.advance(st, 3)
+        if c == "jakarta" and not f.get("visit_jkt"):
+            f["visit_jkt"] = True
+            self.say([("", "Jakarta. Gedung-gedung tinggi, klakson di mana-mana, dan udara yang... hangat."),
+                      ("{N}", "Wah, kota ini besar sekali. Harus hemat, kosnya pasti mahal.")])
+        elif c == "surabaya" and not f.get("visit_sby"):
+            f["visit_sby"] = True
+            self.say([("", "Surabaya, Kota Pahlawan. Angin laut dari Tanjung Perak terasa panas."),
+                      ("{N}", "Rumah Paman Darto katanya dekat stasiun. Coba cari, ah.")])
+
+    def fight_copet(self):
+        from fight import FightScene
+        st = self.st
+        lv = max(1, 1 + diff_of(st)["cpu"])
+        self.game.change(FightScene(self.game, data.player_fighter(st), data.fighter("copet"), cpu=True,
+                                    on_end=self.copet_done, level=lv, arena="terminal"))
+
+    def copet_done(self, winner):
+        st = self.st
+        if winner == 0:
+            st["rep"] += 1
+            st["stats"]["menang"] += 1
+            self.result("COPET KABUR!", ["Dompetmu berhasil direbut lagi. Warga terminal tepuk tangan.",
+                                         "Reputasi +1. Sekarang cari Dimas di Alun-Alun Bandung."])
+        else:
+            lost = min(st["money"], 30000)
+            st["money"] -= lost
+            st["stats"]["kalah"] += 1
+            self.result("DOMPET MELAYANG...", [f"Copet kabur membawa {rupiah(lost)}.",
+                                               "Untung masih ada sisa. Cari Dimas di Alun-Alun Bandung."],
+                        good=False)
+
+    # ------------------------------------------------------------ menu jeda
+    def pause_menu(self):
+        def pick(v):
+            if v == "save":
+                self.toast("Game tersimpan." if save_game(self.st) else "Gagal menyimpan.")
+            elif v == "settings":
+                from scenes import SettingsScene
+                save_game(self.st)
+                self.game.change(SettingsScene(self.game, back=lambda: self.game.change(CityScene(self.game))))
+            elif v == "help":
+                from scenes import HelpScene
+                save_game(self.st)
+                self.game.change(HelpScene(self.game, back=lambda: self.game.change(CityScene(self.game))))
+            elif v == "menu":
+                save_game(self.st)
+                self.game.change(TitleScene(self.game))
+        self.menu = Menu("JEDA", [("Lanjut main", "back"), ("Buku Catatan (TAB)", "journal"),
+                                  ("Simpan game", "save"), ("Tata cara main", "help"),
+                                  ("Pengaturan", "settings"), ("Simpan & ke menu utama", "menu")],
+                         lambda v: (setattr(self, "journal", 0) if v == "journal" else pick(v)),
+                         lambda: None, [f"Profil: {self.st.get('name')}   Hari {self.st['day']}/{story.LAST_DAY}"])
+
+    # ------------------------------------------------------------ tidur
+    def sleep(self, cost, energy=100, where="kos"):
+        st = self.st
+        lines = []
+        if cost:
+            st["money"] -= cost
+            lines.append(f"Bayar penginapan {rupiah(cost)}.")
+        food = 0 if where in ("rumah",) else FOOD
+        if food and st["money"] >= food:
+            st["money"] -= food
+            lines.append(f"Makan malam nasi telur {rupiah(food)}.")
+        elif food:
+            energy = min(energy, 55)
+            lines.append("Nggak ada uang buat makan. Tidur sambil menahan lapar...")
+        elif where == "rumah":
+            lines.append("Ibu masak sayur lodeh kesukaanmu. Gratis!")
+        st["energy"] = energy
+        lines += story.new_day(st)
+        if self.lose_day_check():
+            return
+        self.result(f"HARI KE-{st['day']}", lines)
+
+    # ------------------------------------------------------------ tempat-tempat
+    def at_rumah(self, b):
+        st = self.st
+        f = st["flags"]
+        opts = [("Tidur (gratis, energi penuh)", "sleep"), ("Ngobrol dengan Ibu", "talk")]
+        if f.get("ibu_minta") and not f.get("kirim"):
+            opts.append(("Kasih Ibu Rp 100.000 untuk adik", "give", st["money"] >= 100000))
+        opts += [("Simpan game", "save"), ("Batal", "no")]
+
+        def pick(v):
+            if v == "sleep":
+                self.sleep(0, 100, "rumah")
+            elif v == "talk":
+                if st.get("mq", 0) == 0:
+                    self.say([("Ibu", "Jangan lupa minta surat ke Pak Kades di Balai Desa, Nak.")])
+                elif st.get("mq", 0) <= 2:
+                    self.say([("Ibu", "Ongkos bus ke Bandung Rp 50.000. Bantu panen Pak Darmo, lumayan buat tambahan.")])
+                else:
+                    self.say([("Ibu", "Kamu pulang, Nak? Ibu senang. Jaga kesehatan, jangan lupa makan."),
+                              ("Ibu", "Pamanmu Darto di Surabaya bisa bantu kalau kamu kesulitan.")])
+            elif v == "give":
+                self.give_mom()
+            elif v == "save":
+                self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
+        self.menu = Menu("RUMAH", opts, pick, lambda: None)
+
+    def give_mom(self):
+        st = self.st
+        st["money"] -= 100000
+        st["flags"]["kirim"] = True
+        st["rep"] += 1
+        self.sfx.play("coin")
+        self.say([("Ibu", "Alhamdulillah... Terima kasih, Nak. Adikmu pasti senang. (Reputasi +1)")])
+
+    def at_balai(self, b):
+        st = self.st
+        if st.get("mq", 0) == 0:
+            story.advance(st, 1)
+            self.say([("Pak Kades", "Oh, {N}! Mau merantau? Bagus, anak muda harus berani."),
+                      ("Pak Kades", "Ini surat pengantar dari desa. Jangan sampai hilang, ya."),
+                      ("Pak Kades", "Ongkos bus ke Bandung Rp 50.000. Kalau kurang, Pak Darmo lagi butuh orang buat panen."),
+                      ("", "Kamu dapat SURAT PENGANTAR. Misi baru: Ongkos Merantau.")])
+        else:
+            self.say([("Pak Kades", random.choice([
+                "Warga desa mendoakanmu, {N}. Pulang bawa kabar baik, ya!",
+                "Di kota itu banyak godaan. Pegang teguh kejujuran.",
+                "Kalau lamaran ditolak, jangan patah semangat. Bapak dulu ditolak 7 kali!"]))])
+
+    def at_sawah(self, b):
+        st = self.st
+        if not self.can_work(20):
+            return
+        from minigames import TimingScene
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "PANEN PADI", "Tekan SPASI saat penanda di zona hijau untuk memotong padi!",
+                                 "sawah", int(3000 * self.pay()), self.timing_done("sawah")))
+        if not st["flags"].get("darmo"):
+            st["flags"]["darmo"] = True
+            self.say([("Pak Darmo", "{N}! Mau bantu panen? Bapak bayar per ikat padi yang rapi."),
+                      ("Pak Darmo", "Tekan SPASI pas penandanya di hijau. Kuning juga boleh, tapi kurang rapi.")],
+                     start)
+        else:
+            start()
+
+    def timing_done(self, kind):
+        def done(r):
+            st = self.st
+            st["money"] += r["money"]
+            st["energy"] = max(0, st["energy"] - 20)
+            st["stats"]["kerja"] = st["stats"].get("kerja", 0) + 1
+            self.next_slot()
+            lines = [f"Sempurna {r['perfect']}, bagus {r['good']}, meleset {r['miss']}.",
+                     f"Upah: {rupiah(r['money'])}"]
+            if kind == "sawah" and story.advance(st, 2):
+                lines.append("Misi selesai: Ongkos Merantau! Sekarang ke Terminal Desa.")
+            if r["perfect"] >= 8:
+                st["rep"] += 1
+                lines.append("Kerjamu rapi sekali! Reputasi +1")
+            self.result("PANEN SELESAI" if kind == "sawah" else "KERJA DI PELABUHAN SELESAI", lines)
+        return done
+
+    def at_pelabuhan(self, b):
+        if not self.can_work(25):
+            return
+        from minigames import TimingScene
+        st = self.st
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "KULI ANGKUT", "Angkat karung ke kapal! SPASI pas di zona hijau.",
+                                 "pelabuhan", int(5500 * self.pay()), self.timing_done("pelabuhan")))
+        if not st["flags"].get("mandor"):
+            st["flags"]["mandor"] = True
+            self.say([("Petugas", "Cari kerja, Mas? Angkut karung ke kapal, dibayar per karung."),
+                      ("Petugas", "Berat, Rek. Tapi bayarannya lebih gede dari warung.")], start)
+        else:
+            start()
+
+    def at_warung(self, b):
+        st = self.st
+        if not self.can_work(20):
+            return
+        from minigames import WarungScene
+        g = self.game
+        owner = b.get("owner", "Pemilik")
+
+        def start():
+            g.change(WarungScene(g, lambda r: self.warung_done(r, b), self.pay(b)))
+        key = "met_" + b["id"]
+        if not st["flags"].get(key):
+            st["flags"][key] = True
+            self.say([(owner, "Lagi cari kerja? Bantuin jaga warung, ya!"),
+                      (owner, "Tekan 1 sampai 4 sesuai pesanan: 1 Kopi, 2 Es Teh, 3 Mie Rebus, 4 Gorengan."),
+                      (owner, "Pembeli yang bar sabarnya merah, layani duluan!")], start)
+        else:
+            start()
+
+    def warung_done(self, r, b):
+        st = self.st
+        st["money"] += r["money"]
+        st["energy"] = max(0, st["energy"] - 20)
+        st["stats"]["warung"] += 1
+        st["stats"]["kerja"] = st["stats"].get("kerja", 0) + 1
+        self.next_slot()
+        lines = [f"Melayani {r['served']} pembeli, {r['angry']} pergi kesal, {r['wrong']} salah pesanan.",
+                 f"Upah + tip: {rupiah(r['money'])}"]
+        if r["served"] >= 14 and r["angry"] <= 2:
+            st["rep"] += 1
+            lines.append(f"{b.get('owner', 'Pemilik')} puas banget! Reputasi +1")
+        if b["id"] == "warung_bdg":
+            st["flags"]["siti_n"] = st["flags"].get("siti_n", 0) + 1
+        self.result("JAGA WARUNG SELESAI", lines)
+
+    def at_ojol(self, b):
+        st = self.st
+        if not self.can_work(25):
+            return
+        from minigames import OjolScene
+        g = self.game
+
+        def start():
+            g.change(OjolScene(g, self.ojol_done, self.pay(b)))
+        if not st["flags"].get("jali"):
+            st["flags"]["jali"] = True
+            self.say([("Bang Jali", "Mau narik? Pakai motor pangkalan aja dulu."),
+                      ("Bang Jali", "W/S atau Atas/Bawah buat pindah jalur. Ambil paket, hindari lubang & mobil!"),
+                      ("Bang Jali", "Bang Jali juga mangkal di Jakarta & Surabaya. Bayaran Jakarta paling gede!")], start)
+        else:
+            start()
+
+    def ojol_done(self, r):
+        st = self.st
+        st["money"] += r["money"]
+        st["energy"] = max(0, st["energy"] - 25)
+        st["stats"]["ojol"] += 1
+        st["stats"]["kerja"] = st["stats"].get("kerja", 0) + 1
+        self.next_slot()
+        lines = [f"Orderan selesai: {r['orders']}   Tabrakan: {r['hits']}",
+                 f"Pendapatan bersih: {rupiah(r['money'])}"]
+        if r["orders"] >= 15 and r["hits"] <= 2:
+            st["rep"] += 1
+            lines.append("Rating bintang 5! Reputasi +1")
+        self.result("NARIK OJOL SELESAI", lines)
+
+    def at_kursus(self, b):
+        st = self.st
+        f = st["flags"]
+        night = st["slot"] >= 3
+        cost = b.get("cost", 25000)
+        gain = b.get("gain", 1)
+        ok = not night and st["energy"] >= 15 and st["money"] >= cost and st["skill"] < 10
+        info = [f"Skill sekarang: {st['skill']}/10. CV: {'sudah' if st['cv'] else 'BELUM'} dicetak."]
+        if night:
+            info.append("Kelas kursus tutup malam hari.")
+        opts = [("Cetak CV - Rp 10.000", "cv", not st["cv"] and st["money"] >= 10000),
+                (f"Ikut kursus - {rupiah(cost)} (+{gain} Skill)", "kursus", ok)]
+        if b["id"] == "kursus_bdg" and f.get("ibu_minta") and not f.get("kirim"):
+            opts.append(("Transfer Rp 100.000 ke Ibu (+Rp 5.000 biaya)", "send", st["money"] >= 105000))
+        opts.append(("Batal", "no"))
+        names = ["Excel Dasar", "Komunikasi Kerja", "Bahasa Inggris Kerja", "Administrasi Perkantoran",
+                 "Desain Grafis", "Akuntansi Dasar", "Jaringan Komputer", "Pelayanan Pelanggan",
+                 "Manajemen Waktu", "Literasi Keuangan"]
+
+        def pick(v):
+            if v == "cv":
+                st["money"] -= 10000
+                st["cv"] = True
+                self.sfx.play("coin")
+                self.toast("CV dicetak 5 lembar + map cokelat. Siap melamar!")
+                self.check_quests()
+            elif v == "kursus":
+                nm = names[min(st["skill"], 9)]
+                st["money"] -= cost
+                st["energy"] = max(0, st["energy"] - 15)
+                st["skill"] = min(10, st["skill"] + gain)
+                self.next_slot()
+                self.result("KURSUS SELESAI", [f"Kamu ikut kelas \"{nm}\" di {b['name']}.",
+                                               f"Skill +{gain} (sekarang {st['skill']})",
+                                               "Energi -15, waktu berjalan."])
+            elif v == "send":
+                st["money"] -= 105000
+                f["kirim"] = True
+                st["rep"] += 1
+                self.sfx.play("coin")
+                self.say([("", "Uang terkirim. Beberapa menit kemudian HP bergetar..."),
+                          ("Ibu", "Sudah masuk, Nak. Terima kasih. Adikmu titip salam! (Reputasi +1)")])
+        self.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
+
+    def at_kantorpos(self, b):
+        st = self.st
+        f = st["flags"]
+        if f.get("ibu_minta") and not f.get("kirim"):
+            def pick(v):
+                if v == "send":
+                    st["money"] -= 100000
+                    f["kirim"] = True
+                    st["rep"] += 1
+                    self.sfx.play("coin")
+                    self.say([("Petugas", "Wesel ke Desa Sukamaju sudah dikirim. Sampai besok pagi."),
+                              ("Ibu", "(Pesan HP) Uangnya sudah sampai, Nak. Terima kasih! (Reputasi +1)")])
+            self.menu = Menu("KANTOR POS", [("Kirim Rp 100.000 ke Ibu", "send", st["money"] >= 100000),
+                                            ("Batal", "no")], pick, lambda: None,
+                             ["Kirim uang ke kampung lewat wesel pos."])
+        else:
+            self.say([("Petugas", "Selamat datang di Kantor Pos. Mau kirim surat lamaran? Sekarang kebanyakan "
+                                  "lewat email, Mas.")])
+
+    def at_karir(self, b):
+        st = self.st
+        if st["slot"] >= 2:
+            self.toast("Pusat Karir cuma buka Pagi dan Siang. Datang lagi besok.")
+            self.sfx.play("bad")
+            return
+        self.show_jobs([world.COMPANIES[j] for j in b["jobs"]], b["name"].upper())
+
+    def show_jobs(self, comps, title, fair=False):
+        st = self.st
+        opts = []
+        info = []
+        for c in comps:
+            sk, rp = story.req(st, c)
+            tried = st["flags"].get("lamar_" + c["id"]) == st["day"]
+            label = f"{c['pos']} - {c['name']}  (Skill {sk}, Rep {rp})"
+            if tried:
+                label += " - besok lagi"
+            opts.append((label, c["id"], not tried))
+        opts.append(("Batal", None))
+        info.append(f"Kamu: Skill {st['skill']}, Reputasi {st['rep']}, CV {'ada' if st['cv'] else 'BELUM ADA'}. "
+                    "Wawancara butuh 10 energi.")
+        if st["flags"].get("jobfair") and comps and comps[0]["city"] == "jakarta":
+            info.append("Bonus Job Fair: syarat lowongan Jakarta -1.")
+        if st["flags"].get("siti_letter") and comps and comps[0]["city"] == "bandung":
+            info.append("Surat rekomendasi Bu Siti: syarat Reputasi lowongan Bandung -1.")
+
+        def pick(v):
+            if v is None:
+                return
+            c = world.COMPANIES[v]
+            if not st["cv"]:
+                self.toast("\"CV-nya mana, Mas?\" Cetak dulu di tempat fotokopi/kursus.")
+                self.sfx.play("bad")
+                return
+            if st["energy"] < 10:
+                self.toast("Kamu terlalu capek buat wawancara. Istirahat dulu.")
+                self.sfx.play("bad")
+                return
+            st["flags"]["lamar_" + c["id"]] = st["day"]
+            st["stats"]["lamar"] += 1
+            if story.advance(st, 7) and st.get("mq") == 7 and st["day"] > 12:
+                st["mq"] = 8
+            sk, rp = story.req(st, c)
+            if st["skill"] < sk or st["rep"] < rp:
+                self.result("LAMARAN DITOLAK", [
+                    f"{c['name']}: \"Mohon maaf, kualifikasi Anda belum sesuai.\"",
+                    f"Butuh Skill {sk} & Reputasi {rp}. Kamu: Skill {st['skill']}, Reputasi {st['rep']}.",
+                    "Tips: kursus untuk Skill, kerja bagus & menang gelut untuk Reputasi."], good=False)
+                return
+            from minigames import InterviewScene
+            st["energy"] = max(0, st["energy"] - 10)
+            self.next_slot()
+            self.game.change(InterviewScene(self.game, c, self.interview_done))
+        self.menu = Menu(title, opts, pick, lambda: None, info, width=1100)
+
+    def interview_done(self, c, passed, score):
+        st = self.st
+        g = self.game
+        bonus = 1 if (st["flags"].get("sari_done") and c["city"] == "jakarta") else 0
+        if not passed and score + bonus >= c["need"]:
+            passed = True
+        if passed:
+            st["job"] = c["id"]
+            comp, body, stars = story.ending_text(st, c["id"])
+            g.change(EndingScene(g, True, f"{comp['pos']} - {comp['name']}  " + "*" * stars, body))
+        else:
+            self.result("BELUM BERHASIL", [f"HRD {c['name']}: \"Terima kasih, nanti kami kabari ya.\"",
+                                           f"Jawaban bagus: {score} (butuh {c['need']}).",
+                                           "Coba lagi besok. Jawab dengan jujur dan profesional!"], good=False)
+
+    def at_gang(self, b):
+        st = self.st
+        boss = world.BOSSES[b["boss"]]
+        if st["slot"] < 3:
+            self.toast(f"Gang sepi. Kata orang, {boss['name']} nongkrong di sini kalau malam.")
+            return
+        key = "boss_day_" + b["boss"]
+        if st["flags"].get(key) == st["day"]:
+            self.toast(f"{boss['name']} sudah pergi. Gang sepi.")
+            return
+        g = self.game
+        toll = boss["toll"]
+
+        def pick(v):
+            st["flags"][key] = st["day"]
+            if v == "pay":
+                st["money"] -= toll
+                self.toast(f"Kamu kasih {rupiah(toll)}. {boss['name']} ketawa puas.")
+                self.sfx.play("bad")
+            elif v == "run":
+                st["energy"] = max(0, st["energy"] - 10)
+                self.px = max(10, self.px - 120)
+                st["x"] = int(self.px)
+                self.toast("Kamu lari sekencang-kencangnya! Energi -10.")
+            elif v == "fight":
+                from fight import FightScene
+                lv = max(1, min(3, boss["lvl"] + diff_of(st)["cpu"]))
+                g.change(FightScene(g, data.player_fighter(st), data.fighter(b["boss"]), cpu=True,
+                                    on_end=lambda w: self.boss_done(w, b["boss"]), level=lv, arena="gang"))
+        line = {"ujang": "Euy, budak anyar! Lewat dieu kudu mayar. ",
+                "codet": "Woi, anak baru! Lewat sini bayar uang keamanan. ",
+                "bogel": "Rek! Mlaku nang kene kudu bayar. "}[b["boss"]]
+        info = [f"{boss['name']}: \"{line}{rupiah(toll)}!\""]
+        if b["boss"] == "codet" and st["flags"].get("sari_ask") and not st["flags"].get("sari_done"):
+            info.append("(Dompet Sari kelihatan nyelip di saku Bang Codet!)")
+        self.menu = Menu(b["name"].upper(), [(f"Kasih aja ({rupiah(toll)})", "pay", st["money"] >= toll),
+                                             ("Lawan! (gelut)", "fight"), ("Kabur", "run")], pick, None, info)
+
+    def boss_done(self, winner, bid):
+        st = self.st
+        boss = world.BOSSES[bid]
+        if winner == 0:
+            first = not st["flags"].get("beat_" + bid)
+            st["flags"]["beat_" + bid] = True
+            st["rep"] += 2
+            st["money"] += boss["prize"]
+            st["stats"]["menang"] += 1
+            lines = [f"{boss['name']}: \"Ampun, ampun! Nih, uang damai {rupiah(boss['prize'])}.\"",
+                     "Warga tepuk tangan. Reputasi +2."]
+            if bid == "codet" and st["flags"].get("sari_ask") and not st["flags"].get("sari_done"):
+                st["flags"]["sari_done"] = True
+                st["rep"] += 1
+                lines.append("Kamu juga merebut dompet Sari! Kembalikan ke dia di Mal Plaza. Reputasi +1.")
+            if first:
+                lines.append(f"Preman dikalahkan: {sum(1 for x in world.BOSSES if st['flags'].get('beat_' + x))}/3")
+            self.result("MENANG!", lines)
+        else:
+            lost = min(st["money"], boss["prize"])
+            st["money"] -= lost
+            st["energy"] = max(0, st["energy"] - 20)
+            st["stats"]["kalah"] += 1
+            self.result("KALAH...", [f"{boss['name']} ngambil {rupiah(lost)} dari dompetmu.",
+                                     "Badan pegal semua. Energi -20. Latihan di mode Adu Jotos dulu!"], good=False)
+
+    def at_ronda(self, b):
+        owner = b.get("owner", "Pak RT")
+        if self.st["slot"] >= 3 and owner == "Pak RT":
+            self.say([("Pak RT", "Malam-malam begini Bapak jaga ronda. Hati-hati di Gang Senggol, ya.")])
+            return
+        self.say([(owner, story.tip(owner))])
+
+    def at_masjid(self, b):
+        st = self.st
+        key = "rest_" + str(st["day"])
+        opts = []
+        if st["slot"] < 3:
+            opts.append(("Istirahat & sholat (+25 energi, 1x sehari)", "rest", not st["flags"].get(key)))
+        else:
+            opts.append(("Tidur di serambi (gratis, energi 60)", "sleep"))
+        if st["city"] == "desa":
+            opts.append(("Ngobrol dengan Ustadz Hasan", "talk"))
+        opts.append(("Batal", "no"))
+
+        def pick(v):
+            if v == "rest":
+                st["flags"][key] = True
+                st["energy"] = min(100, st["energy"] + 25)
+                self.toast("Hati tenang, badan segar. Energi +25.")
+            elif v == "sleep":
+                self.sleep(0, 60, "masjid")
+            elif v == "talk":
+                self.say([("Ustadz Hasan", random.choice([
+                    "Rezeki sudah ada yang atur, {N}. Tugas kita ikhtiar dan jujur.",
+                    "Kalau capek, mampir ke masjid. Di kota mana pun pintunya terbuka.",
+                    "Jangan lupa kabari ibumu. Doa ibu itu kunci."]))])
+        self.menu = Menu(b["name"].upper(), opts, pick, lambda: None)
+
+    def at_kos(self, b):
+        st = self.st
+        f = st["flags"]
+        owner = b.get("owner", "Pemilik")
+        free = b.get("free") and f.get("paman")
+        if owner == "Paman Darto" and not f.get("paman"):
+            f["paman"] = True
+            st["skill"] = min(10, st["skill"] + 1)
+            self.say([("Paman Darto", "Lho, {N}?! Anaknya Mbakyu! Sudah besar kamu, Le!"),
+                      ("Paman Darto", "Nginep sini saja, gratis. Rumah Paman rumahmu juga."),
+                      ("Paman Darto", "Paman kerja di galangan kapal. Sini Paman ajari ngelas dasar sebentar."),
+                      ("", "Kamu belajar mengelas dari Paman. Skill +1! Menginap di rumah Paman sekarang gratis."),
+                      ("Paman Darto", "Galangan Kapal Samudra lagi butuh teknisi. Rajin kursus, nanti Paman bantu doa.")])
+            return
+        cost = 0 if free else int(city_of(st)["lodging"] * diff_of(st)["lodge"]) // 1000 * 1000
+        key = "met_" + b["id"]
+        if owner == "Bu Ratna" and not f.get(key):
+            f[key] = True
+            self.say([("Bu Ratna", "Kamu temannya Dimas? Kamar kosong ada. Bayar per malam, "
+                                   f"{rupiah(cost)}, termasuk air & listrik."),
+                      ("Bu Ratna", "Jangan pulang lewat jam 11 malam. Pagar Ibu kunci!")])
+            return
+        info = [f"Menginap: {'GRATIS' if not cost else rupiah(cost)} per malam + makan {rupiah(FOOD)}."]
+        opts = [("Tidur sampai besok", "sleep", st["money"] >= cost),
+                ("Simpan game", "save"), ("Batal", "no")]
+        if st["money"] < cost:
+            info.append("Uangmu kurang. Tidur di serambi masjid gratis (malam hari).")
+
+        def pick(v):
+            if v == "sleep":
+                self.sleep(cost, 100, "kos")
+            elif v == "save":
+                self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
+        self.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
+
+    def at_taman(self, b):
+        st = self.st
+        f = st["flags"]
+        if st.get("mq", 0) == 3:
+            story.advance(st, 4)
+            self.say([("Dimas", "{N}!! Akhirnya sampai juga! Gimana perjalanannya?"),
+                      ("{N}", "Kena copet di terminal, Dim... Kota ini keras."),
+                      ("Dimas", "Hahaha, selamat datang di Bandung! Tenang, aku bantu."),
+                      ("Dimas", "Kos Bu Ratna dekat terminal, murah. Kerja sambilan bisa di Warung Bu Siti atau ojol."),
+                      ("Dimas", "Terus cetak CV di Fotokopi Berkah. Lowongan ada di Pusat Karir, buka pagi-siang."),
+                      ("Dimas", "Oh iya, tanggal 10 nanti ada Job Fair gede di Jakarta. Wajib datang!"),
+                      ("", "Misi baru: Uang Pertama. Buka Buku Catatan (TAB) untuk lihat semua misi.")])
+            return
+        opts = [("Duduk santai (+15 energi, 1x sehari)", "rest", not f.get("park_" + str(st["day"]))
+                 and st["slot"] < 3)]
+        if st.get("mq", 0) >= 4 and st["slot"] < 3:
+            opts.append(("Ngobrol dengan Dimas", "talk"))
+            opts.append(("Latihan gelut sama Dimas", "spar"))
+        opts.append(("Batal", "no"))
+
+        def pick(v):
+            if v == "rest":
+                f["park_" + str(st["day"])] = True
+                st["energy"] = min(100, st["energy"] + 15)
+                self.toast("Angin Bandung sejuk. Energi +15.")
+            elif v == "talk":
+                self.say([("Dimas", story.N(st, random.choice([
+                    "Aku dulu ditolak 5 kali sebelum keterima di pabrik. Santai aja, {N}.",
+                    "Preman di gang itu sering kalah sama yang rajin nangkis. Tahan S dulu, baru balas!",
+                    "Kalau mau ke Surabaya, naik kereta dari Stasiun Bandung. Mahal sih, tapi cepat.",
+                    "BLK Jakarta mahal, tapi sekali kursus Skill naik 2. Worth it!"])))])
+            elif v == "spar":
+                from fight import FightScene
+                self.game.change(FightScene(self.game, data.player_fighter(st), data.fighter("dimas"),
+                                            cpu=True, on_end=self.spar_done, level=1, arena="pasar"))
+        self.menu = Menu(b["name"].upper(), opts, pick, lambda: None)
+
+    def spar_done(self, winner):
+        st = self.st
+        f = st["flags"]
+        if winner == 0 and not f.get("spar_win"):
+            f["spar_win"] = True
+            st["rep"] += 1
+            self.result("LATIHAN SELESAI", ["Dimas: \"Wih, jago juga kamu!\"", "Reputasi +1 (sekali saja)."])
+        else:
+            self.result("LATIHAN SELESAI", ["Dimas: \"Lumayan! Latihan terus, ya.\""])
+
+    def at_mall(self, b):
+        st = self.st
+        f = st["flags"]
+        if 10 <= st["day"] <= 12 and st["slot"] < 2:
+            if not f.get("jobfair"):
+                f["jobfair"] = True
+                st["rep"] += 2
+                if st.get("mq") == 7:
+                    story.advance(st, 8)
+                self.say([("", "JOB FAIR JAKARTA! Ratusan pencari kerja antre dengan map cokelat."),
+                          ("HRD", "Terima kasih sudah datang. Kami catat nama Anda, ya."),
+                          ("", "Kamu kenalan dengan banyak HRD. Reputasi +2, syarat lowongan Jakarta -1!")],
+                         lambda: self.show_jobs([world.COMPANIES[j] for j in ("ekspedisi", "admin", "bank")],
+                                                "JOB FAIR JAKARTA", True))
+            else:
+                self.show_jobs([world.COMPANIES[j] for j in ("ekspedisi", "admin", "bank")], "JOB FAIR JAKARTA", True)
+            return
+        if st["slot"] >= 3:
+            self.toast("Mal sudah tutup.")
+            return
+        if not f.get("sari_ask"):
+            f["sari_ask"] = True
+            self.say([("Sari", "Mas... maaf, boleh minta tolong? Dompetku dicopet tadi malam."),
+                      ("Sari", "Katanya dibawa Bang Codet, preman Gang Senen. Isinya gaji sebulan..."),
+                      ("{N}", "Aku coba bantu, Mbak. Malam nanti aku ke sana."),
+                      ("", "Misi baru: Dompet Sari.")])
+        elif f.get("sari_done") and not f.get("sari_thanks"):
+            f["sari_thanks"] = True
+            self.say([("Sari", "Dompetku! Ya ampun, makasih banyak, Mas!"),
+                      ("Sari", "Kakakku HRD di Jakarta. Nanti aku titip namamu, ya. (Wawancara Jakarta lebih mudah!)")])
+        else:
+            self.say([("Sari", random.choice(["Job Fair di sini tiap hari ke-10 sampai 12, Mas.",
+                                              "Mau sekalian pulsanya? Eh, kebiasaan kasir, hehe.",
+                                              "Hati-hati di Gang Senen kalau malam."]))])
+
+    def at_terminal(self, b):
+        st = self.st
+        if st["city"] == "desa" and st.get("mq", 0) < 1:
+            self.say([("Petugas", "Mau merantau, Mas? Biasanya warga sini minta surat pengantar dulu ke Pak Kades.")])
+            return
+        from travel import TravelScene
+        save_game(st)
+        self.game.change(TravelScene(self.game, b["type"]))
+
+    at_stasiun = at_terminal
+
+    # ------------------------------------------------------------ gambar
+    def cam(self):
+        return int(max(0, min(self.city["w"] - W, self.px - W / 2)))
+
+    def draw(self, low):
+        st = self.st
+        slot = st["slot"]
+        cam = self.cam()
+        theme = self.city["theme"]
+        bl.draw_background(low, theme, slot, cam, self.t)
+        night = slot == 3
+        for b in self.city["buildings"]:
+            x = b["x"] - cam - bl.PAD
+            if x > W or x + b["w"] + bl.PAD * 2 + 40 < 0:
+                continue
+            low.blit(bl.building_surface(b, night), (x, 0))
+        bl.draw_ground(low, theme, cam, slot)
+        # tiang lampu
+        if theme != "desa":
+            for lx in range(90, self.city["w"], 170):
+                x = lx - cam
+                if -10 < x < W + 10:
+                    bl.R(low, (60, 60, 70), x, GROUND - 46, 2, 48)
+                    bl.R(low, (60, 60, 70), x, GROUND - 46, 9, 2)
+                    bl.R(low, (255, 240, 170) if night else (210, 210, 210), x + 7, GROUND - 44, 3, 2)
+        # tokoh berdiri
+        for b in self.city["buildings"]:
+            who = stand_npc(st, b)
+            if not who:
+                continue
+            x = door_x(b) - cam + (14 if b["type"] not in ("gang",) else 0)
+            if not (-30 < x < W + 30):
+                continue
+            if who.startswith("@"):
+                lk = data.fighter(who[1:])["look"]
+            else:
+                lk = world.LOOKS.get(who)
+            if lk:
+                sp.shadow(low, x, WALK_Y - 1)
+                sp.draw_person(low, lk, x, WALK_Y - 2, "idle", (self.t // 30) % 2, -1)
+        for n in self.npcs:
+            x = n["x"] - cam
+            if -20 < x < W + 20:
+                sp.shadow(low, x, WALK_Y)
+                sp.draw_person(low, n["lk"], x, WALK_Y - 1, "idle" if n["pause"] else "walk",
+                               (self.t // 8) % 4 if not n["pause"] else (self.t // 30) % 2, n["d"])
+        px = self.px - cam
+        sp.shadow(low, px, WALK_Y + 1)
+        sp.draw_person(low, data.PLAYER_LOOK, px, WALK_Y, "walk" if self.walking else "idle",
+                       (self.t // 7) % 4 if self.walking else (self.t // 30) % 2, self.face)
+        for c in self.cars:
+            x = int(c["x"] - cam)
+            if -60 < x < W + 60:
+                if c["k"] == "motor":
+                    sp.motor(low, x, 174, c["c"], c["d"])
+                else:
+                    sp.car(low, x, 178, c["c"], 48 if c["k"] == "angkot" else 40)
+        if night:
+            dark = pygame.Surface((W, H), pygame.SRCALPHA)
+            dark.fill((10, 10, 40, 70))
+            low.blit(dark, (0, 0))
+            if theme != "desa":
+                for lx in range(90, self.city["w"], 170):
+                    x = lx - cam
+                    if -30 < x < W + 30:
+                        glow = pygame.Surface((34, 50), pygame.SRCALPHA)
+                        pygame.draw.polygon(glow, (255, 220, 140, 22), [(14, 0), (20, 0), (34, 50), (0, 50)])
+                        low.blit(glow, (x - 8, GROUND - 44))
+
+    def draw_ui(self, scr):
+        st = self.st
+        cam = self.cam()
+        for b in self.city["buildings"]:
+            x = (door_x(b) - cam) * S
+            if -300 < x < SW + 300:
+                yy = self.sign_y(b)
+                if yy is not None:
+                    text(scr, b["name"], x, yy * S + 6, 22, YELLOW, "center")
+        # HUD
+        panel(scr, (12, 12, SW - 24, 64), alpha=210)
+        text(scr, f"Hari {st['day']}/{story.LAST_DAY}", 28, 30, 34, YELLOW)
+        text(scr, SLOTS[st["slot"]], 200, 30, 34,
+             ORANGE if st["slot"] < 3 else BLUE)
+        text(scr, rupiah(st["money"]), 320, 30, 34, GREEN)
+        text(scr, "Energi", 540, 32, 28, WHITE)
+        bar(scr, 625, 32, 140, 22, st["energy"] / 100,
+            GREEN if st["energy"] > 40 else (ORANGE if st["energy"] > 20 else RED))
+        text(scr, f"Skill {st['skill']}", 790, 30, 32, CREAM)
+        text(scr, f"Rep {st['rep']}", 905, 30, 32, CREAM)
+        text(scr, self.city["name"], SW - 30, 30, 32, YELLOW, "right")
+        if self.settings.get("hints", True):
+            goal = "Tujuan: " + story.objective(st)
+            gw = text(scr, goal, 30, 88, 28, YELLOW, shadow=False).w
+            strip = pygame.Surface((gw + 24, 34), pygame.SRCALPHA)
+            strip.fill((10, 10, 30, 190))
+            scr.blit(strip, (18, 82))
+            text(scr, goal, 30, 88, 28, YELLOW)
+        # peta mini
+        mw = SW - 200
+        mx, my = 100, SH - 22
+        pygame.draw.rect(scr, (10, 10, 25), (mx - 8, my - 10, mw + 16, 20))
+        pygame.draw.line(scr, (120, 120, 140), (mx, my), (mx + mw, my), 2)
+        for b in self.city["buildings"]:
+            bx = mx + int(door_x(b) / self.city["w"] * mw)
+            pygame.draw.rect(scr, (200, 200, 120), (bx - 2, my - 5, 4, 10))
+        pxm = mx + int(self.px / self.city["w"] * mw)
+        pygame.draw.circle(scr, (90, 200, 255), (pxm, my), 7)
+        pygame.draw.circle(scr, BLACK, (pxm, my), 7, 2)
+
+        b = self.near()
+        if b and not self.menu and not self.talk and self.journal is None:
+            px = (self.px - cam) * S
+            text(scr, f"[E] {b['name']}", px, (WALK_Y - 58) * S, 30, WHITE, "center")
+        y = SH - 70
+        for msg, tm in reversed(self.toasts):
+            rr = text(scr, msg, SW // 2, y, 28, WHITE, "center", shadow=False)
+            bg = pygame.Surface((rr.w + 24, rr.h + 10), pygame.SRCALPHA)
+            bg.fill((0, 0, 0, 180))
+            scr.blit(bg, (rr.x - 12, rr.y - 5))
+            text(scr, msg, SW // 2, y, 28, WHITE, "center", shadow=False)
+            y -= 40
+        if self.talk:
+            self.draw_talk(scr)
+        if self.journal is not None:
+            self.draw_journal(scr)
+        if self.menu:
+            self.menu.draw(scr)
+
+    def sign_y(self, b):
+        t = b["type"]
+        h = {"rumah": 98, "sawah": 66, "warung": 52 - 14, "balai": 56 - 6, "masjid": 112,
+             "terminal": 46 + 9, "stasiun": 70 - 2, "kos": 84 - 2, "ronda": 40 + 12, "ojol": 44 + 12,
+             "kursus": 62 - 4, "taman": 64, "karir": 120 - 8, "gang": 92 - 6, "kantorpos": 60 + 12,
+             "mall": 104 - 84, "pelabuhan": 96}.get(t)
+        if h is None:
+            return None
+        return GROUND - h
+
+    def draw_talk(self, scr):
+        tk = self.talk
+        who, msg = tk["lines"][tk["i"]]
+        r = (40, SH - 250, SW - 80, 200)
+        panel(scr, r)
+        tx = r[0] + 30
+        lk = data.PLAYER_LOOK if who == self.st.get("name") else world.LOOKS.get(who)
+        if who.startswith("Copet"):
+            lk = data.fighter("copet")["look"]
+        if lk:
+            img = sp.portrait(lk, 5)
+            pygame.draw.rect(scr, (40, 40, 70), (r[0] + 16, r[1] + 16, 128, 168))
+            scr.blit(img, (r[0] + 20, r[1] + 20), (0, 0, 120, 160))
+            pygame.draw.rect(scr, CREAM, (r[0] + 16, r[1] + 16, 128, 168), 3)
+            tx = r[0] + 170
+        y = r[1] + 22
+        if who:
+            text(scr, who, tx, y, 36, YELLOW)
+            y += 42
+        for line in wrap(msg[: tk["chars"]], 32, r[0] + r[2] - tx - 30):
+            text(scr, line, tx, y, 32, WHITE)
+            y += 33
+        if tk["chars"] >= len(msg) and (self.t // 20) % 2:
+            text(scr, "Enter >", r[0] + r[2] - 30, r[1] + r[3] - 38, 26, CREAM, "right")
+
+    def draw_journal(self, scr):
+        st = self.st
+        page = self.journal
+        r = (90, 60, SW - 180, SH - 120)
+        panel(scr, r, color=(40, 32, 24), border=(230, 210, 160), alpha=245)
+        tabs = ["MISI", "PESAN HP", "STATUS & PETA"]
+        for i, tname in enumerate(tabs):
+            x = r[0] + 30 + i * 260
+            col = YELLOW if i == page else GREY
+            if i == page:
+                pygame.draw.rect(scr, (80, 64, 44), (x - 10, r[1] + 14, 240, 40))
+            text(scr, tname, x, r[1] + 20, 32, col)
+        text(scr, "< > ganti halaman   TAB/Esc tutup", r[0] + r[2] - 24, r[1] + 24, 24, GREY, "right")
+        y = r[1] + 76
+        x = r[0] + 30
+        width = r[2] - 60
+        if page == 0:
+            mq = st.get("mq", 0)
+            text(scr, "CERITA UTAMA", x, y, 30, ORANGE)
+            y += 36
+            for i, (title, desc) in enumerate(story.MAIN):
+                if i > mq:
+                    break
+                done = i < mq
+                col = GREY if done else WHITE
+                text(scr, ("[v] " if done else "[ ] ") + title + ("" if done else ": " + desc), x, y, 26, col)
+                y += 30
+            y += 10
+            text(scr, "MISI SAMPINGAN", x, y, 30, ORANGE)
+            y += 36
+            for title, desc, done in story.side_quests(st):
+                for k, line in enumerate(wrap(("[v] " if done else "[ ] ") + title + ": " + desc, 26, width)):
+                    text(scr, line, x + (0 if k == 0 else 40), y, 26, GREY if done else CREAM)
+                    y += 28
+        elif page == 1:
+            msgs = st.get("phone", [])
+            if not msgs:
+                text(scr, "Belum ada pesan.", x, y, 28, GREY)
+            for day, who, msg in reversed(msgs[-8:]):
+                text(scr, f"Hari {day} - {who}", x, y, 28, YELLOW)
+                y += 30
+                for line in wrap(msg, 26, width):
+                    text(scr, line, x + 20, y, 26, WHITE)
+                    y += 28
+                y += 8
+        else:
+            stt = st["stats"]
+            rows = [f"Nama: {st.get('name')}    Kesulitan: {diff_of(st)['name']}    Kota: {self.city['name']}",
+                    f"Uang {rupiah(st['money'])}   Energi {st['energy']}   Skill {st['skill']}/10   Reputasi {st['rep']}",
+                    f"CV: {'ada' if st['cv'] else 'belum'}    Sisa waktu: {story.LAST_DAY - st['day']} hari",
+                    f"Ojol {stt.get('ojol', 0)}x   Warung {stt.get('warung', 0)}x   Kerja total {stt.get('kerja', 0)}x   "
+                    f"Gelut menang {stt.get('menang', 0)}x   Melamar {stt.get('lamar', 0)}x"]
+            for row in rows:
+                text(scr, row, x, y, 27, WHITE)
+                y += 32
+            y += 6
+            text(scr, "LOWONGAN", x, y, 28, ORANGE)
+            y += 32
+            for c in world.COMPANIES.values():
+                sk, rp = story.req(st, c)
+                ok = st["skill"] >= sk and st["rep"] >= rp
+                text(scr, f"{world.CITIES[c['city']]['name']:9}  {c['pos']} - {c['name']}  (Skill {sk}, Rep {rp})",
+                     x, y, 24, GREEN if ok else GREY)
+                y += 26

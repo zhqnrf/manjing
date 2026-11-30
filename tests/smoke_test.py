@@ -1,0 +1,419 @@
+﻿"""Tes otomatis: mainkan cerita dari awal sampai tamat tanpa layar + menu-menu lain."""
+import os
+import sys
+import random
+import tempfile
+
+os.environ["SDL_VIDEODRIVER"] = "dummy"
+os.environ["SDL_AUDIODRIVER"] = "dummy"
+TMP = tempfile.mkdtemp(prefix="wni_test_")
+os.environ["APPDATA"] = TMP
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "..", "game"))
+SHOTS = os.path.join(HERE, "shots")
+os.makedirs(SHOTS, exist_ok=True)
+
+import pygame
+import main as gm
+import engine
+import scenes
+import city
+import fight
+import data
+import world
+import story
+
+random.seed(1)
+
+
+class Held:
+    keys = set()
+
+    def __getitem__(self, k):
+        return k in self.keys
+
+
+held = Held()
+engine.Input.update_held = lambda self: setattr(self, "held", held)
+G = gm.Game()
+G.change(scenes.TitleScene(G))
+
+
+def kd(k, u=""):
+    return pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode=u, scancode=0)
+
+
+def frames(n=1, press=None, hold=()):
+    held.keys = set(hold)
+    for i in range(n):
+        G.step([kd(*k) if isinstance(k, tuple) else kd(k) for k in (press or [])] if i == 0 else [])
+
+
+def tap(k, wait=3):
+    frames(1, [k])
+    frames(wait)
+
+
+def shot(name):
+    pygame.image.save(G.screen, os.path.join(SHOTS, name + ".png"))
+
+
+def scene():
+    return type(G.next_scene or G.scene).__name__
+
+
+def settle():
+    frames(12)
+
+
+def finish_talk():
+    for _ in range(80):
+        sc = G.scene
+        if scene() == "CityScene" and sc.talk:
+            tap(pygame.K_RETURN, 1)
+            tap(pygame.K_RETURN, 1)
+        elif scene() == "DialogScene":
+            tap(pygame.K_ESCAPE, 8)
+        else:
+            break
+    settle()
+
+
+def confirm_result():
+    if scene() == "ResultScene":
+        frames(35)
+        tap(pygame.K_RETURN, 14)
+
+
+def go_to(bid):
+    assert scene() == "CityScene", scene()
+    b = next(b for b in G.scene.city["buildings"] if b["id"] == bid)
+    tx = city.door_x(b)
+    for _ in range(3000):
+        x = G.scene.px
+        if abs(x - tx) < 3:
+            break
+        frames(1, hold=[pygame.K_d, pygame.K_LSHIFT] if tx > x else [pygame.K_a, pygame.K_LSHIFT])
+    frames(2)
+    tap(pygame.K_e, 6)
+
+
+def pick(label_part):
+    m = G.scene.menu
+    assert m is not None, "menu tidak muncul"
+    idx = next(i for i, o in enumerate(m.options) if label_part in o[0])
+    m.i = idx
+    tap(pygame.K_RETURN, 6)
+
+
+def play_timing():
+    for _ in range(6000):
+        sc = G.scene
+        if scene() != "TimingScene":
+            return
+        if sc.k >= sc.ROUNDS:
+            frames(45)
+            tap(pygame.K_RETURN, 10)
+            continue
+        if sc.count == 0 and abs(sc.pos - sc.zone) < sc.width / 3:
+            frames(1, [pygame.K_SPACE])
+        else:
+            frames(1)
+
+
+def play_warung():
+    for i in range(6000):
+        sc = G.scene
+        if scene() != "WarungScene":
+            return
+        if sc.time <= 0:
+            frames(45)
+            tap(pygame.K_RETURN, 10)
+            continue
+        w = [c for c in sc.cust if c and c["arrived"]]
+        if w and i % 20 == 0:
+            c = min(w, key=lambda c: c["pat"])
+            frames(1, [[pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4][c["want"]]])
+        else:
+            frames(1)
+
+
+def play_ojol():
+    for i in range(6000):
+        sc = G.scene
+        if scene() != "OjolScene":
+            return
+        if sc.time <= 0:
+            frames(45)
+            tap(pygame.K_RETURN, 10)
+            continue
+        if i % 9 == 0:
+            score = {ln: sum(3 if o["k"] == "order" else -10 for o in sc.objs
+                             if o["lane"] == ln and 40 < o["x"] < 160) for ln in range(3)}
+            best = max(score, key=lambda l: (score[l], -abs(l - sc.lane)))
+            if best != sc.lane:
+                frames(1, [pygame.K_w if best < sc.lane else pygame.K_s])
+                continue
+        frames(1)
+
+
+def play_fight(level_hint=""):
+    for i in range(40000):
+        sc = G.scene
+        if scene() != "FightScene":
+            return
+        if sc.phase == "match":
+            frames(1, [pygame.K_RETURN] if sc.pt > 62 else None)
+            continue
+        me, op = sc.f
+        d = op.x - me.x
+        hold, press = [], []
+        if abs(d) > 40:
+            hold.append(pygame.K_d if d > 0 else pygame.K_a)
+        elif op.attacking() and random.random() < 0.5:
+            hold.append(pygame.K_s)
+        elif i % 7 == 0:
+            press.append(random.choice([pygame.K_f, pygame.K_f, pygame.K_g, pygame.K_h]))
+        frames(1, press, hold)
+
+
+# ================================================================= profil baru
+frames(20)
+shot("01_title")
+assert scene() == "TitleScene"
+tap(pygame.K_RETURN, 12)                     # Main Cerita
+assert scene() == "ProfileScene", scene()
+shot("02_profiles")
+tap(pygame.K_RETURN, 12)                     # profil 1 kosong
+assert scene() == "NameScene", scene()
+for ch in "budi":
+    frames(1, [(getattr(pygame, "K_" + ch), ch)])
+frames(3)
+shot("03_name")
+tap(pygame.K_RETURN, 12)
+assert scene() == "DifficultyScene"
+tap(pygame.K_RETURN, 12)                     # Normal
+assert scene() == "DialogScene"
+frames(40)
+shot("04_intro")
+for _ in range(30):
+    if scene() != "DialogScene":
+        break
+    tap(pygame.K_RETURN, 2)
+    tap(pygame.K_RETURN, 2)
+settle()
+assert scene() == "CityScene", scene()
+st = G.state
+assert st["name"] == "Budi" and st["profile"] == 1
+assert os.path.exists(engine.slot_path(1))
+shot("05_desa")
+print("profil & intro ok")
+
+# ================================================================= desa
+tap(pygame.K_TAB, 5)
+shot("06_journal")
+tap(pygame.K_RIGHT, 3)
+tap(pygame.K_RIGHT, 3)
+shot("06b_journal_status")
+tap(pygame.K_TAB, 5)
+go_to("balai")
+shot("07_talk_kades")
+finish_talk()
+assert st["mq"] == 1, st["mq"]
+go_to("sawah")
+finish_talk()
+assert scene() == "TimingScene", scene()
+frames(200)
+shot("08_sawah")
+play_timing()
+confirm_result()
+assert st["mq"] == 2, st["mq"]
+print("desa ok, uang", st["money"])
+go_to("rumah")
+pick("Ngobrol")
+finish_talk()
+go_to("masjid")
+pick("Istirahat")
+frames(3)
+go_to("terminal_desa")
+settle()
+assert scene() == "TravelScene", scene()
+shot("09_peta")
+tap(pygame.K_RETURN, 10)                     # Bandung (pilihan pertama)
+assert scene() == "TransitScene", scene()
+frames(60)
+settle()
+shot("10_transit")
+tap(pygame.K_RETURN, 10)
+confirm_result()
+assert st["city"] == "bandung", st["city"]
+finish_talk()
+assert scene() == "FightScene", scene()
+frames(150)
+shot("11_fight_copet")
+play_fight()
+confirm_result()
+assert st["mq"] == 3
+print("tiba di Bandung, copet ok")
+
+# ================================================================= bandung
+go_to("alun")
+finish_talk()
+assert st["mq"] == 4, st["mq"]
+st.update(slot=0, energy=100)
+go_to("warung_bdg")
+finish_talk()
+assert scene() == "WarungScene", scene()
+frames(500)
+shot("12_warung")
+play_warung()
+confirm_result()
+settle()
+assert st["mq"] == 5, st["mq"]
+go_to("kursus_bdg")
+pick("Cetak CV")
+go_to("kursus_bdg")
+pick("Ikut kursus")
+confirm_result()
+assert st["mq"] == 6, st["mq"]
+go_to("ojol_bdg")
+finish_talk()
+play_ojol()
+confirm_result()
+st["slot"] = 0
+st["energy"] = 100
+go_to("karir_bdg")
+shot("13_karir")
+pick("Staf Gudang")
+confirm_result()
+assert st["mq"] == 7, st["mq"]
+st["slot"] = 3
+go_to("gang_bdg")
+shot("14_gang")
+pick("Lawan")
+play_fight()
+confirm_result()
+print("gelut Kang Ujang selesai, beat =", st["flags"].get("beat_ujang"))
+go_to("kos_bdg")
+finish_talk()                                # perkenalan Bu Ratna
+go_to("kos_bdg")
+pick("Tidur")
+assert scene() == "ResultScene"
+shot("15_pagi")
+confirm_result()
+assert st["day"] == 2
+print("bandung ok, hari", st["day"], "uang", st["money"])
+
+# ================================================================= surabaya
+st["money"] += 300000
+go_to("stasiun_bdg")
+settle()
+G.scene.i = G.scene.dests.index("surabaya")
+tap(pygame.K_RETURN, 10)
+frames(50)
+tap(pygame.K_RETURN, 10)
+confirm_result()
+finish_talk()
+assert st["city"] == "surabaya", st["city"]
+shot("16_surabaya")
+go_to("paman")
+finish_talk()
+assert st["flags"].get("paman")
+st["slot"] = 0
+st["energy"] = 100
+go_to("pelabuhan")
+finish_talk()
+play_timing()
+confirm_result()
+print("surabaya ok, skill", st["skill"])
+
+# ================================================================= jakarta + job fair -> tamat
+go_to("stasiun_sby")
+settle()
+G.scene.i = G.scene.dests.index("jakarta")
+tap(pygame.K_RETURN, 10)
+frames(50)
+tap(pygame.K_RETURN, 10)
+confirm_result()
+finish_talk()
+assert st["city"] == "jakarta"
+st.update(day=10, slot=0, energy=100, skill=6, rep=6)
+go_to("mal")
+finish_talk()
+assert st["flags"].get("jobfair") and st["mq"] == 8, (st["flags"].get("jobfair"), st["mq"])
+shot("17_jobfair")
+pick("Teller")
+assert scene() == "InterviewScene", scene()
+settle()
+tap(pygame.K_RETURN, 5)
+for q in range(3):
+    sc = G.scene
+    for _ in range(sc.qs[sc.k][2]):
+        tap(pygame.K_DOWN, 2)
+    tap(pygame.K_RETURN, 100)
+tap(pygame.K_RETURN, 20)
+assert scene() == "EndingScene", scene()
+frames(70)
+shot("18_ending")
+tap(pygame.K_RETURN, 20)
+assert scene() == "TitleScene"
+assert engine.load_game(1)["job"] == "bank"
+print("TAMAT: Teller bank")
+
+# ================================================================= profil: reset & hapus
+tap(pygame.K_RETURN, 12)
+assert scene() == "ProfileScene"
+labels = [o[0] for o in G.scene.menu.options]
+assert "TAMAT" in labels[0], labels
+tap(pygame.K_RETURN, 6)                      # profil 1 -> submenu
+pick("Hapus")
+pick("Ya")
+assert engine.load_game(1) is None
+print("hapus profil ok")
+tap(pygame.K_ESCAPE, 12)
+
+# ================================================================= ending buruk (hari 21)
+G.state = engine.new_state("Tes", 1, 2)
+G.state.update(day=21, city="bandung", mq=8, x=270)
+G.change(city.CityScene(G))
+settle()
+go_to("kos_bdg")
+finish_talk()
+go_to("kos_bdg")
+pick("Tidur")
+assert scene() == "EndingScene", scene()
+frames(70)
+tap(pygame.K_RETURN, 12)
+
+# ================================================================= pengaturan
+G.change(scenes.SettingsScene(G))
+settle()
+tap(pygame.K_LEFT, 2)
+assert G.settings["music"] == 5
+for _ in range(3):
+    tap(pygame.K_DOWN, 2)
+tap(pygame.K_RETURN, 2)
+assert G.settings["text_speed"] == 2
+shot("19_settings")
+tap(pygame.K_ESCAPE, 12)
+
+# ================================================================= tata cara main
+G.change(scenes.HelpScene(G))
+settle()
+for p in range(6):
+    if p == 2:
+        shot("20_help")
+    tap(pygame.K_RIGHT, 3)
+tap(pygame.K_ESCAPE, 12)
+assert scene() == "TitleScene"
+
+# ================================================================= adu jotos 2 pemain
+G.change(fight.CharSelectScene(G))
+settle()
+shot("21_charselect")
+tap(pygame.K_f)
+tap(pygame.K_COMMA, 12)
+assert scene() == "FightScene"
+frames(200)
+shot("22_fight_vs")
+print("SEMUA TES LULUS. frames:", G.frames)

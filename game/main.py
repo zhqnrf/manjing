@@ -1,0 +1,108 @@
+"""Merantau: Simulator WNI - titik masuk game."""
+import os
+import sys
+
+# supaya modul lain ketemu baik saat dijalankan biasa maupun dari .exe
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import pygame
+
+from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_settings, save_settings
+
+
+class Game:
+    def __init__(self):
+        pygame.init()
+        pygame.display.set_caption(TITLE)
+        self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED)
+        self.low = pygame.Surface((W, H))
+        self.clock = pygame.time.Clock()
+        self.input = Input()
+        self.sfx = Sfx()
+        self.state = new_state()
+        self.running = True
+        self.scene = None
+        self.next_scene = None
+        self.fade = 0
+        self.fade_surf = pygame.Surface((SW, SH))
+        self.fade_surf.fill((0, 0, 0))
+        self.frames = 0
+        self.net = None
+        self.net_role = None
+        self.settings = load_settings()
+        self.apply_settings()
+
+    def apply_settings(self):
+        s = self.settings
+        self.sfx.set_volumes(s.get("music", 6), s.get("sfx", 8))
+        try:
+            full = bool(pygame.display.get_surface().get_flags() & pygame.FULLSCREEN)
+            if full != bool(s.get("fullscreen")):
+                pygame.display.toggle_fullscreen()
+        except (pygame.error, AttributeError):
+            pass
+
+    def change(self, scene):
+        self.next_scene = scene
+
+    def step(self, events):
+        if self.next_scene is not None:
+            self.scene = self.next_scene
+            self.next_scene = None
+            self.fade = 255
+        self.input.begin()
+        for e in events:
+            if e.type == pygame.QUIT:
+                self.running = False
+            elif e.type == pygame.KEYDOWN:
+                if e.key == pygame.K_F11:
+                    self.settings["fullscreen"] = not self.settings.get("fullscreen")
+                    self.apply_settings()
+                    save_settings(self.settings)
+                    continue
+                if e.key == pygame.K_m:
+                    self.sfx.toggle_music()
+                    continue
+            self.input.event(e)
+        self.input.update_held()
+        if self.fade > 120:
+            self.input.pressed.clear()
+        self.scene.update()
+        self.scene.draw(self.low)
+        ox, oy = getattr(self.scene, "shake_off", (0, 0))
+        if ox or oy:
+            self.screen.fill((0, 0, 0))
+            self.screen.blit(pygame.transform.scale(self.low, (SW, SH)), (ox, oy))
+        else:
+            pygame.transform.scale(self.low, (SW, SH), self.screen)
+        self.scene.draw_ui(self.screen)
+        if self.fade > 0:
+            self.fade_surf.set_alpha(self.fade)
+            self.screen.blit(self.fade_surf, (0, 0))
+            self.fade = max(0, self.fade - 20)
+        self.frames += 1
+
+    def run(self):
+        from scenes import TitleScene
+        self.change(TitleScene(self))
+        self.sfx.start_music()
+        while self.running:
+            self.step(pygame.event.get())
+            pygame.display.flip()
+            self.clock.tick(FPS)
+        if self.net is not None:
+            try:
+                self.net.send({"t": "bye"})
+                self.net.flush()
+                self.net.close()
+            except Exception:
+                pass
+        pygame.quit()
+
+
+def main():
+    Game().run()
+
+
+if __name__ == "__main__":
+    main()

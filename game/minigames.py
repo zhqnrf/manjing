@@ -1,0 +1,617 @@
+"""Minigame: narik ojol, jaga warung, wawancara kerja."""
+import random
+import pygame
+
+from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
+                    CONFIRM, UP, DOWN, text, wrap, panel, bar, rupiah)
+from scenes import Scene, bg_sky, skyline
+import sprites as sp
+import data
+
+
+def overlap(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+# ====================================================================== OJOL
+LANES = [122, 142, 162]
+OJOL_TIME = 40 * 60
+
+
+class OjolScene(Scene):
+    def __init__(self, game, done, pay=1.0):
+        super().__init__(game)
+        self.done = done
+        self.order_val = int(3000 * pay) // 500 * 500
+        self.lane = 1
+        self.y = float(LANES[1])
+        self.time = OJOL_TIME
+        self.speed = 2.0
+        self.objs = []
+        self.spawn = 50
+        self.orders = 0
+        self.hits = 0
+        self.money = 0
+        self.inv = 0
+        self.scroll = 0.0
+        self.count = 150
+        self.over = 0
+        self.pops = []
+
+    def lane_free(self, lane, x):
+        return all(not (o["lane"] == lane and abs(o["x"] - x) < 50) for o in self.objs)
+
+    def spawn_obj(self):
+        x = W + 30
+        lanes = [0, 1, 2]
+        random.shuffle(lanes)
+        n = 2 if random.random() < 0.4 else 1
+        placed = 0
+        for ln in lanes:
+            if placed >= n:
+                break
+            if not self.lane_free(ln, x):
+                continue
+            r = random.random()
+            kind = "order" if r < 0.45 else ("lubang" if r < 0.75 else "mobil")
+            if placed == 1 and kind != "order" and random.random() < 0.5:
+                kind = "order"
+            self.objs.append({"x": x + random.randint(0, 20), "lane": ln, "k": kind,
+                              "c": random.choice([(200, 60, 60), (60, 120, 200), (230, 230, 230),
+                                                  (240, 200, 60)])})
+            placed += 1
+
+    def player_rect(self):
+        return (48, self.y - 9, 26, 9)
+
+    def obj_rect(self, o):
+        y = LANES[o["lane"]]
+        if o["k"] == "order":
+            return (o["x"] - 6, y - 15, 12, 15)
+        if o["k"] == "lubang":
+            return (o["x"] - 7, y - 5, 14, 5)
+        return (o["x"] + 2, y - 13, 36, 12)
+
+    def update(self):
+        super().update()
+        for p in self.pops:
+            p[2] -= 1
+            p[1] -= 0.4
+        self.pops = [p for p in self.pops if p[2] > 0]
+        if self.count > 0:
+            self.count -= 1
+            self.scroll += 0.5
+            return
+        if self.time <= 0:
+            self.over += 1
+            if self.over > 40 and self.inp.p(CONFIRM):
+                self.sfx.play("select")
+                self.done({"orders": self.orders, "hits": self.hits, "money": max(0, self.money)})
+            return
+        self.time -= 1
+        prog = 1 - self.time / OJOL_TIME
+        self.speed = 2.0 + prog * 2.3
+        self.scroll += self.speed
+
+        if self.inp.p(UP) and self.lane > 0:
+            self.lane -= 1
+            self.sfx.play("blip")
+        if self.inp.p(DOWN) and self.lane < 2:
+            self.lane += 1
+            self.sfx.play("blip")
+        ty = LANES[self.lane]
+        if abs(self.y - ty) <= 3:
+            self.y = ty
+        else:
+            self.y += 3 if ty > self.y else -3
+
+        self.spawn -= 1
+        if self.spawn <= 0:
+            self.spawn_obj()
+            self.spawn = random.randint(max(26, int(55 - prog * 25)), max(40, int(85 - prog * 35)))
+
+        if self.inv > 0:
+            self.inv -= 1
+        pr = self.player_rect()
+        keep = []
+        for o in self.objs:
+            o["x"] -= self.speed * (0.55 if o["k"] == "mobil" else 1.0)
+            hit = overlap(pr, self.obj_rect(o)) and abs(LANES[o["lane"]] - self.y) < 10
+            if hit and o["k"] == "order":
+                self.orders += 1
+                self.money += self.order_val
+                self.sfx.play("coin")
+                rb = f"+{self.order_val / 1000:g}rb".replace(".", ",")
+                self.pops.append([o["x"], LANES[o["lane"]] - 20, 50, rb, GREEN])
+                continue
+            if hit and self.inv == 0:
+                self.hits += 1
+                self.money -= 4000
+                self.inv = 70
+                self.sfx.play("bad")
+                self.pops.append([60, self.y - 26, 60, "-4rb", RED])
+                if o["k"] == "lubang":
+                    continue
+            if o["x"] > -60:
+                keep.append(o)
+        self.objs = keep
+
+    def draw(self, low):
+        bg_sky(low, (120, 190, 250), (220, 240, 255))
+        skyline(low, self.scroll * 0.15, (130, 150, 180), 21, 108, 30, 80)
+        skyline(low, self.scroll * 0.4, (100, 120, 150), 8, 108, 20, 55)
+        pygame.draw.rect(low, (150, 150, 150), (0, 104, W, 8))
+        for x in range(-int(self.scroll) % 16, W, 16):
+            pygame.draw.line(low, (125, 125, 125), (x, 104), (x, 111))
+        pygame.draw.rect(low, (60, 60, 65), (0, 112, W, 60))
+        pygame.draw.rect(low, (150, 150, 150), (0, 172, W, 8))
+        for ly in (132, 152):
+            for x in range(-int(self.scroll) % 30, W, 30):
+                pygame.draw.rect(low, (220, 220, 200), (x, ly, 14, 2))
+        for o in sorted(self.objs, key=lambda q: q["lane"]):
+            y = LANES[o["lane"]]
+            x = int(o["x"])
+            if o["k"] == "order":
+                bob = int((self.t // 8) % 2)
+                sp.package(low, x, y - 2 - bob)
+            elif o["k"] == "lubang":
+                pygame.draw.ellipse(low, (25, 25, 25), (x - 8, y - 6, 16, 6))
+                pygame.draw.ellipse(low, (45, 45, 50), (x - 6, y - 5, 12, 3))
+            else:
+                sp.car(low, x, y + 1, o["c"], 40)
+        if not (self.inv > 0 and (self.t // 4) % 2):
+            sp.motor(low, 62, self.y + 1, (30, 160, 80), 1)
+            sp.draw_person(low, data.PLAYER_LOOK | {"hat": "helm", "hatc": (30, 160, 80)},
+                           56, self.y - 4, "ride", 0, 1)
+
+    def draw_ui(self, scr):
+        panel(scr, (12, 12, SW - 24, 60), alpha=200)
+        secs = max(0, self.time // 60)
+        text(scr, f"Waktu {secs}", 30, 28, 36, YELLOW if secs > 10 else RED)
+        text(scr, f"Orderan {self.orders}", 250, 28, 36, WHITE)
+        text(scr, f"Tabrakan {self.hits}", 480, 28, 36, WHITE)
+        text(scr, rupiah(max(0, self.money)), SW - 40, 28, 36, GREEN, "right")
+        for x, y, tm, s, c in self.pops:
+            text(scr, s, x * S, y * S, 34, c, "center")
+        if self.count > 0:
+            msg = "W/S atau Atas/Bawah: pindah jalur" if self.count > 60 else "GAS!"
+            text(scr, msg, SW // 2, SH // 2 - 60, 56, YELLOW, "center")
+            text(scr, "Ambil paket, hindari lubang & mobil", SW // 2, SH // 2, 34, WHITE, "center")
+        if self.time <= 0:
+            panel(scr, (SW // 2 - 330, SH // 2 - 120, 660, 240))
+            text(scr, "WAKTU HABIS!", SW // 2, SH // 2 - 95, 56, YELLOW, "center")
+            text(scr, f"{self.orders} orderan, {self.hits} tabrakan", SW // 2, SH // 2 - 25, 36, WHITE, "center")
+            text(scr, f"Dapat {rupiah(max(0, self.money))}", SW // 2, SH // 2 + 20, 40, GREEN, "center")
+            if self.over > 40:
+                text(scr, "Enter: lanjut", SW // 2, SH // 2 + 75, 30, CREAM, "center")
+
+
+# ==================================================================== WARUNG
+SPOTS = [70, 160, 250]
+WARUNG_TIME = 45 * 60
+ITEMS = ["Kopi", "Es Teh", "Mie Rebus", "Gorengan"]
+ITEM_KEYS = [
+    (pygame.K_1, pygame.K_KP1, pygame.K_j),
+    (pygame.K_2, pygame.K_KP2, pygame.K_k),
+    (pygame.K_3, pygame.K_KP3, pygame.K_l),
+    (pygame.K_4, pygame.K_KP4, pygame.K_SEMICOLON),
+]
+
+
+class WarungScene(Scene):
+    def __init__(self, game, done, pay=1.0):
+        super().__init__(game)
+        self.done = done
+        self.pay = pay
+        self.cust = [None, None, None]
+        self.delay = [20, 70, 130]
+        self.time = WARUNG_TIME
+        self.count = 150
+        self.over = 0
+        self.served = 0
+        self.angry = 0
+        self.wrong = 0
+        self.money = 0
+        self.leaving = []
+        self.pops = []
+        self.flash = 0
+
+    def max_pat(self):
+        prog = 1 - self.time / WARUNG_TIME
+        return int(560 - prog * 220)
+
+    def update(self):
+        super().update()
+        for p in self.pops:
+            p[2] -= 1
+            p[1] -= 0.4
+        self.pops = [p for p in self.pops if p[2] > 0]
+        for c in self.leaving:
+            c["x"] += c["d"] * 1.4
+        self.leaving = [c for c in self.leaving if -20 < c["x"] < W + 20]
+        if self.flash:
+            self.flash -= 1
+        if self.count > 0:
+            self.count -= 1
+            return
+        if self.time <= 0:
+            self.over += 1
+            if self.over > 40 and self.inp.p(CONFIRM):
+                self.sfx.play("select")
+                self.done({"served": self.served, "angry": self.angry, "wrong": self.wrong,
+                           "money": self.money})
+            return
+        self.time -= 1
+
+        for i in range(3):
+            c = self.cust[i]
+            if c is None:
+                self.delay[i] -= 1
+                if self.delay[i] <= 0:
+                    mp = self.max_pat()
+                    side = -1 if i == 0 else (1 if i == 2 else random.choice([-1, 1]))
+                    self.cust[i] = {"want": random.randrange(4), "pat": mp, "max": mp,
+                                    "lk": sp.random_look(), "x": -16 if side < 0 else W + 16,
+                                    "arrived": False}
+                continue
+            tx = SPOTS[i]
+            if not c["arrived"]:
+                c["x"] += 1.0 if tx > c["x"] else -1.0
+                if abs(c["x"] - tx) < 1.5:
+                    c["x"] = tx
+                    c["arrived"] = True
+                continue
+            c["pat"] -= 1
+            if c["pat"] <= 0:
+                self.angry += 1
+                self.sfx.play("bad")
+                self.pops.append([tx, 28, 60, "Lama banget!", RED])
+                self.release(i, c, -1 if i < 2 else 1)
+
+        for k, keys in enumerate(ITEM_KEYS):
+            if self.inp.p(keys):
+                self.serve(k)
+
+    def release(self, i, c, d):
+        c["d"] = d
+        self.leaving.append(c)
+        self.cust[i] = None
+        self.delay[i] = random.randint(60, 150)
+
+    def serve(self, k):
+        best = None
+        for i, c in enumerate(self.cust):
+            if c and c["arrived"] and c["want"] == k:
+                if best is None or c["pat"] < self.cust[best]["pat"]:
+                    best = i
+        if best is None:
+            self.wrong += 1
+            self.flash = 20
+            self.sfx.play("bad")
+            self.pops.append([160, 90, 50, "Salah pesanan!", RED])
+            for c in self.cust:
+                if c and c["arrived"]:
+                    c["pat"] = max(1, c["pat"] - 60)
+            return
+        c = self.cust[best]
+        gain = int((1500 + 1000 * c["pat"] / c["max"]) * self.pay) // 500 * 500
+        self.money += gain
+        self.served += 1
+        self.sfx.play("coin")
+        self.pops.append([SPOTS[best], 28, 50, f"+{gain // 1000},{(gain % 1000) // 100}rb", GREEN])
+        self.release(best, c, 1 if best > 0 else -1)
+
+    def draw(self, low):
+        bg_sky(low, (130, 200, 250), (230, 240, 255))
+        skyline(low, 0, (150, 165, 190), 4, 120, 30, 80)
+        pygame.draw.rect(low, (150, 150, 150), (0, 112, W, 20))
+        # tenda warung
+        for k in range(0, W, 16):
+            pygame.draw.rect(low, (220, 50, 50) if (k // 16) % 2 == 0 else (240, 240, 240), (k, 0, 16, 16))
+        for k in range(0, W, 16):
+            pygame.draw.polygon(low, (220, 50, 50) if (k // 16) % 2 == 0 else (240, 240, 240),
+                                [(k, 16), (k + 16, 16), (k + 8, 22)])
+        pygame.draw.rect(low, (110, 75, 45), (0, 0, 8, H))
+        pygame.draw.rect(low, (110, 75, 45), (W - 8, 0, 8, H))
+        for c in self.leaving + [c for c in self.cust if c]:
+            walking = not c.get("arrived") or c in self.leaving
+            d = c.get("d", 1 if c["x"] < 160 else -1) if walking else (1 if c["x"] < 160 else -1)
+            sp.draw_big(low, c["lk"], c["x"], 152, "walk" if walking else "idle",
+                        (self.t // 7) % 4 if walking else (self.t // 30) % 2, d)
+        # meja
+        pygame.draw.rect(low, (150, 100, 60), (0, 124, W, 8))
+        pygame.draw.rect(low, (120, 80, 50), (0, 132, W, 48))
+        for k in range(0, W, 24):
+            pygame.draw.line(low, (100, 65, 40), (k, 132), (k, H))
+        for k in range(4):
+            x = 40 + k * 80
+            pygame.draw.rect(low, (90, 60, 35), (x - 14, 140, 28, 26))
+            sp.icon(low, k, x, 151)
+        for i, c in enumerate(self.cust):
+            if c and c["arrived"]:
+                x = SPOTS[i]
+                by = 34
+                pygame.draw.rect(low, WHITE, (x + 10, by, 22, 20))
+                pygame.draw.polygon(low, WHITE, [(x + 10, by + 14), (x + 10, by + 20), (x + 4, by + 22)])
+                pygame.draw.rect(low, BLACK, (x + 10, by, 22, 20), 1)
+                sp.icon(low, c["want"], x + 21, by + 10)
+                f = c["pat"] / c["max"]
+                col = GREEN if f > 0.5 else (ORANGE if f > 0.25 else RED)
+                pygame.draw.rect(low, (40, 40, 40), (x + 10, by - 6, 22, 4))
+                pygame.draw.rect(low, col, (x + 10, by - 6, int(22 * f), 4))
+        if self.flash:
+            fl = pygame.Surface((W, H), pygame.SRCALPHA)
+            fl.fill((255, 0, 0, 50))
+            low.blit(fl, (0, 0))
+
+    def draw_ui(self, scr):
+        panel(scr, (12, 12, SW - 24, 60), alpha=200)
+        secs = max(0, self.time // 60)
+        text(scr, f"Waktu {secs}", 30, 28, 36, YELLOW if secs > 10 else RED)
+        text(scr, f"Dilayani {self.served}", 250, 28, 36, WHITE)
+        text(scr, f"Kesal {self.angry}", 480, 28, 36, WHITE)
+        text(scr, rupiah(self.money), SW - 40, 28, 36, GREEN, "right")
+        for k in range(4):
+            x = (40 + k * 80) * S
+            text(scr, f"[{k + 1}] {ITEMS[k]}", x, 167 * S, 28, YELLOW, "center")
+        for x, y, tm, s, c in self.pops:
+            text(scr, s, x * S, y * S, 32, c, "center")
+        if self.count > 0:
+            text(scr, "Tekan 1-4 sesuai pesanan!" if self.count > 60 else "BUKA!",
+                 SW // 2, SH // 2 - 100, 56, YELLOW, "center")
+            text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 40,
+                 32, WHITE, "center")
+        if self.time <= 0:
+            panel(scr, (SW // 2 - 330, SH // 2 - 120, 660, 240))
+            text(scr, "WARUNG TUTUP!", SW // 2, SH // 2 - 95, 56, YELLOW, "center")
+            text(scr, f"{self.served} dilayani, {self.angry} kesal, {self.wrong} salah", SW // 2,
+                 SH // 2 - 25, 36, WHITE, "center")
+            text(scr, f"Dapat {rupiah(self.money)}", SW // 2, SH // 2 + 20, 40, GREEN, "center")
+            if self.over > 40:
+                text(scr, "Enter: lanjut", SW // 2, SH // 2 + 75, 30, CREAM, "center")
+
+
+# ================================================================ WAWANCARA
+GOOD_REACT = ["Hmm, jawaban yang bagus.", "Oke, saya suka itu.", "Menarik. Saya catat ya.",
+              "Bagus, bagus."]
+BAD_REACT = ["...Oke. (HRD mencatat sesuatu)", "Hmm. (HRD menahan tawa)", "Baik... lanjut ya.",
+             "(HRD membetulkan kacamata dengan pelan)"]
+
+
+class InterviewScene(Scene):
+    def __init__(self, game, company, done):
+        super().__init__(game)
+        self.c = company
+        self.done = done
+        self.qs = []
+        for q, opts, right in random.sample(data.QUESTIONS, 3):
+            order = list(range(len(opts)))
+            random.shuffle(order)
+            self.qs.append((q, [opts[k] for k in order], order.index(right)))
+        self.k = -1          # -1 = salam pembuka
+        self.sel = 0
+        self.score = 0
+        self.react = None
+        self.react_t = 0
+        self.finished = False
+
+    def update(self):
+        super().update()
+        if self.finished:
+            if self.inp.p(CONFIRM):
+                self.sfx.play("select")
+                self.done(self.c, self.score >= self.c["need"], self.score)
+            return
+        if self.react:
+            self.react_t -= 1
+            if self.react_t <= 0 or (self.react_t < 70 and self.inp.p(CONFIRM)):
+                self.react = None
+                self.k += 1
+                self.sel = 0
+                if self.k >= len(self.qs):
+                    self.finished = True
+                    self.sfx.play("win" if self.score >= self.c["need"] else "bad")
+            return
+        if self.k == -1:
+            if self.inp.p(CONFIRM):
+                self.sfx.play("select")
+                self.k = 0
+            return
+        q, opts, right = self.qs[self.k]
+        if self.inp.p(UP):
+            self.sel = (self.sel - 1) % len(opts)
+            self.sfx.play("blip")
+        elif self.inp.p(DOWN):
+            self.sel = (self.sel + 1) % len(opts)
+            self.sfx.play("blip")
+        elif self.inp.p(CONFIRM):
+            if self.sel == right:
+                self.score += 1
+                self.react = random.choice(GOOD_REACT)
+                self.sfx.play("coin")
+            else:
+                self.react = random.choice(BAD_REACT)
+                self.sfx.play("bad")
+            self.react_t = 90
+
+    def draw(self, low):
+        low.fill((200, 195, 180))
+        pygame.draw.rect(low, (170, 165, 150), (0, 0, W, 12))
+        pygame.draw.rect(low, (120, 170, 210), (120, 16, 80, 30))
+        for k in range(4):
+            pygame.draw.rect(low, (90, 120, 160), (126 + k * 18, 30 - (k * 7) % 12, 12, 16 + (k * 7) % 12))
+        pygame.draw.rect(low, (240, 240, 240), (120, 16, 80, 30), 2)
+        pygame.draw.rect(low, (140, 110, 80), (0, 102, W, 78))
+        pygame.draw.rect(low, (230, 230, 220), (250, 18, 40, 30))
+        for y in (24, 30, 36):
+            pygame.draw.line(low, (150, 150, 150), (255, y), (283, y))
+        pygame.draw.rect(low, (60, 120, 70), (30, 60, 14, 42))
+        pygame.draw.circle(low, (70, 150, 80), (37, 56), 10)
+        sp.draw_big(low, data.LOOK_HRD, 218, 104, "idle", (self.t // 40) % 2, -1)
+        sp.draw_big(low, data.PLAYER_LOOK, 102, 104, "idle", (self.t // 35) % 2, 1)
+        pygame.draw.rect(low, (110, 75, 50), (128, 70, 64, 8))
+        pygame.draw.rect(low, (90, 60, 40), (132, 78, 56, 26))
+        pygame.draw.rect(low, (240, 240, 240), (150, 66, 14, 4))
+
+    def draw_ui(self, scr):
+        text(scr, f"Wawancara: {self.c['pos']} - {self.c['name']}", SW // 2, 20, 34, BLACK, "center",
+             shadow=False)
+        r = (40, SH - 300, SW - 80, 270)
+        panel(scr, r)
+        x, y = r[0] + 30, r[1] + 22
+        if self.finished:
+            ok = self.score >= self.c["need"]
+            text(scr, "HRD", x, y, 34, YELLOW)
+            msg = ("Selamat! Kamu kami terima. Bisa mulai Senin depan?" if ok
+                   else "Terima kasih sudah datang. Nanti kami kabari, ya.")
+            text(scr, msg, x, y + 50, 34, GREEN if ok else WHITE)
+            text(scr, f"Jawaban bagus: {self.score} dari 3", x, y + 100, 30, CREAM)
+            text(scr, "Enter >", r[0] + r[2] - 30, r[1] + r[3] - 44, 28, CREAM, "right")
+            return
+        if self.k == -1:
+            text(scr, "HRD", x, y, 34, YELLOW)
+            text(scr, "Silakan duduk. Kita mulai wawancaranya, ya. Santai saja.", x, y + 50, 34, WHITE)
+            text(scr, f"(Butuh {self.c['need']} jawaban bagus dari 3 pertanyaan)", x, y + 100, 28, CREAM)
+            text(scr, "Enter >", r[0] + r[2] - 30, r[1] + r[3] - 44, 28, CREAM, "right")
+            return
+        q, opts, right = self.qs[self.k]
+        text(scr, f"HRD  (pertanyaan {self.k + 1}/3)", x, y, 30, YELLOW)
+        text(scr, q, x, y + 36, 36, WHITE)
+        if self.react:
+            text(scr, self.react, x, y + 110, 34, CREAM)
+            return
+        yy = y + 90
+        for i, o in enumerate(opts):
+            sel = i == self.sel
+            if sel:
+                pygame.draw.rect(scr, (60, 60, 100), (x - 10, yy - 4, r[2] - 40, 40))
+            text(scr, ("> " if sel else "  ") + o, x, yy, 32, YELLOW if sel else WHITE)
+            yy += 46
+
+
+# ================================================================ TIMING (sawah / pelabuhan)
+class TimingScene(Scene):
+    """Tekan SPASI saat penanda berada di zona hijau. 12 kali."""
+    ROUNDS = 12
+
+    def __init__(self, game, title, hint, kind, unit, done):
+        super().__init__(game)
+        self.title = title
+        self.hint = hint
+        self.kind = kind
+        self.unit = unit
+        self.done = done
+        self.k = 0
+        self.pos = 0.0
+        self.dir = 1
+        self.perfect = self.good = self.miss = 0
+        self.money = 0
+        self.count = 120
+        self.over = 0
+        self.flash = None
+        self.anim = 0
+        self.new_zone()
+
+    def new_zone(self):
+        self.zone = random.uniform(0.2, 0.8)
+        self.width = max(0.07, 0.16 - self.k * 0.007)
+        self.speed = 0.012 + self.k * 0.0016
+
+    def update(self):
+        super().update()
+        if self.flash:
+            self.flash[1] -= 1
+            if self.flash[1] <= 0:
+                self.flash = None
+        if self.anim:
+            self.anim -= 1
+        if self.count > 0:
+            self.count -= 1
+            return
+        if self.k >= self.ROUNDS:
+            self.over += 1
+            if self.over > 40 and self.inp.p(CONFIRM):
+                self.sfx.play("select")
+                self.done({"perfect": self.perfect, "good": self.good, "miss": self.miss, "money": self.money})
+            return
+        self.pos += self.speed * self.dir
+        if self.pos >= 1:
+            self.pos, self.dir = 1, -1
+        elif self.pos <= 0:
+            self.pos, self.dir = 0, 1
+        if self.inp.p(pygame.K_SPACE, pygame.K_RETURN, pygame.K_e, pygame.K_f, pygame.K_j):
+            d = abs(self.pos - self.zone)
+            if d <= self.width / 2:
+                self.perfect += 1
+                self.money += self.unit
+                self.flash = ["SEMPURNA!", 40, GREEN]
+                self.sfx.play("coin")
+                self.anim = 20
+            elif d <= self.width:
+                self.good += 1
+                self.money += self.unit // 2
+                self.flash = ["Bagus", 40, YELLOW]
+                self.sfx.play("blip")
+                self.anim = 20
+            else:
+                self.miss += 1
+                self.flash = ["Meleset!", 40, RED]
+                self.sfx.play("bad")
+            self.k += 1
+            self.new_zone()
+
+    def draw(self, low):
+        if self.kind == "sawah":
+            bg_sky(low, (140, 200, 250), (235, 245, 255))
+            pygame.draw.polygon(low, (90, 140, 110), [(0, 100), (80, 50), (170, 100)])
+            pygame.draw.polygon(low, (70, 120, 95), [(120, 100), (220, 40), (320, 100)])
+            pygame.draw.rect(low, (110, 170, 70), (0, 100, W, 80))
+            for row in range(6):
+                for x in range(-10 + row * 3, W, 12):
+                    cut = x < 140 and row >= 2 and (x // 12) < self.perfect + self.good
+                    h = 4 if cut else 14
+                    pygame.draw.rect(low, (200, 180, 70) if not cut else (150, 140, 60), (x, 150 - row * 9 - h, 3, h))
+            pose = "punch" if self.anim > 10 else "idle"
+            sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (210, 190, 120)}, 90, 172, pose, 0, 1)
+        else:
+            bg_sky(low, (120, 180, 230), (220, 235, 250))
+            pygame.draw.rect(low, (60, 110, 160), (0, 110, W, 70))
+            pygame.draw.polygon(low, (180, 50, 50), [(150, 120), (320, 120), (320, 150), (165, 150)])
+            pygame.draw.rect(low, (240, 240, 240), (230, 92, 60, 28))
+            pygame.draw.rect(low, (130, 110, 90), (0, 150, 200, 30))
+            stack = self.perfect + self.good
+            for i in range(stack):
+                pygame.draw.rect(low, (210, 190, 140), (175 + (i % 6) * 12, 112 - (i // 6) * 7, 11, 7))
+                pygame.draw.rect(low, (120, 100, 70), (175 + (i % 6) * 12, 112 - (i // 6) * 7, 11, 7), 1)
+            pose = "block" if self.anim > 0 else "idle"
+            sp.draw_big(low, data.PLAYER_LOOK, 90, 172, pose, 0, 1)
+            if self.anim:
+                pygame.draw.rect(low, (210, 190, 140), (92, 70, 22, 14))
+
+    def draw_ui(self, scr):
+        panel(scr, (12, 12, SW - 24, 60), alpha=200)
+        text(scr, self.title, 30, 28, 36, YELLOW)
+        text(scr, f"Ke-{min(self.k + 1, self.ROUNDS)}/{self.ROUNDS}", 420, 28, 36, WHITE)
+        text(scr, f"Sempurna {self.perfect}  Bagus {self.good}  Meleset {self.miss}", 620, 32, 28, CREAM)
+        text(scr, rupiah(self.money), SW - 40, 28, 36, GREEN, "right")
+        bx, by, bw, bh = 240, 120, SW - 480, 46
+        pygame.draw.rect(scr, (30, 30, 40), (bx - 6, by - 6, bw + 12, bh + 12))
+        pygame.draw.rect(scr, (200, 70, 60), (bx, by, bw, bh))
+        zw = int(bw * self.width * 2)
+        zx = bx + int(bw * self.zone) - zw // 2
+        pygame.draw.rect(scr, (230, 200, 70), (zx, by, zw, bh))
+        pw = int(bw * self.width)
+        pygame.draw.rect(scr, (80, 200, 100), (zx + (zw - pw) // 2, by, pw, bh))
+        mx = bx + int(bw * self.pos)
+        pygame.draw.rect(scr, WHITE, (mx - 4, by - 12, 8, bh + 24))
+        pygame.draw.rect(scr, BLACK, (mx - 4, by - 12, 8, bh + 24), 2)
+        if self.flash:
+            text(scr, self.flash[0], SW // 2, 190, 48, self.flash[2], "center")
+        if self.count > 0:
+            text(scr, self.hint, SW // 2, 260, 34, WHITE, "center")
+        if self.k >= self.ROUNDS:
+            panel(scr, (SW // 2 - 330, SH // 2 - 100, 660, 220))
+            text(scr, "SELESAI!", SW // 2, SH // 2 - 80, 56, YELLOW, "center")
+            text(scr, f"Dapat {rupiah(self.money)}", SW // 2, SH // 2 - 10, 40, GREEN, "center")
+            if self.over > 40:
+                text(scr, "Enter: lanjut", SW // 2, SH // 2 + 55, 30, CREAM, "center")

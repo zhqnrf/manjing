@@ -1,0 +1,182 @@
+"""Peta perjalanan antar kota (Pulau Jawa) dan animasi di jalan."""
+import math
+import pygame
+
+from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+                    CONFIRM, BACK, UP, DOWN, LEFT, RIGHT, text, panel, rupiah, save_game)
+from scenes import Scene, ResultScene, EndingScene, bg_bus
+import buildings as bl
+import world
+import story
+
+JAVA = [(34, 76), (52, 70), (78, 66), (100, 72), (126, 80), (150, 84), (176, 88), (206, 88), (236, 86),
+        (262, 88), (288, 92), (304, 100), (300, 110), (276, 114), (246, 116), (214, 118), (182, 120),
+        (150, 116), (120, 112), (92, 108), (64, 102), (40, 94)]
+MADURA = [(268, 84), (288, 82), (306, 85), (300, 90), (276, 90)]
+VOLCANO = [(96, 86), (134, 92), (160, 96), (196, 100), (226, 102), (250, 104), (282, 106)]
+
+
+class TravelScene(Scene):
+    def __init__(self, game, kind="terminal"):
+        super().__init__(game)
+        st = self.st
+        self.here = st["city"]
+        self.dests = [c for c in world.CITY_ORDER if c != self.here]
+        self.i = 0
+        self.msg = None
+
+    def info(self, dest):
+        return world.route(self.here, dest)
+
+    def update(self):
+        super().update()
+        inp = self.inp
+        g = self.game
+        if inp.p(BACK):
+            from city import CityScene
+            g.change(CityScene(g))
+            return
+        if inp.p(UP) or inp.p(LEFT):
+            self.i = (self.i - 1) % len(self.dests)
+            self.sfx.play("blip")
+            self.msg = None
+        elif inp.p(DOWN) or inp.p(RIGHT):
+            self.i = (self.i + 1) % len(self.dests)
+            self.sfx.play("blip")
+            self.msg = None
+        elif inp.p(CONFIRM):
+            dest = self.dests[self.i]
+            cost, dur, veh = self.info(dest)
+            st = self.st
+            if st["money"] < cost:
+                self.msg = f"Uang kurang {rupiah(cost - st['money'])}. Kerja dulu, ya."
+                self.sfx.play("bad")
+                return
+            st["money"] -= cost
+            self.sfx.play("select")
+            g.change(TransitScene(g, self.here, dest, dur, veh))
+
+    def draw(self, low):
+        low.fill((40, 100, 160))
+        for i in range(70):
+            x = (i * 53 + self.t // 3) % W
+            y = (i * 37) % H
+            low.fill((70, 130, 190), (x, y, 4, 1))
+        pygame.draw.polygon(low, (70, 150, 80), JAVA)
+        pygame.draw.polygon(low, (230, 210, 150), JAVA, 2)
+        pygame.draw.polygon(low, (70, 150, 80), MADURA)
+        pygame.draw.polygon(low, (230, 210, 150), MADURA, 1)
+        for vx, vy in VOLCANO:
+            pygame.draw.polygon(low, (100, 120, 80), [(vx - 6, vy + 4), (vx, vy - 4), (vx + 6, vy + 4)])
+        here = world.MAP_POS[self.here]
+        dest = self.dests[self.i]
+        to = world.MAP_POS[dest]
+        # garis rute (putus-putus bergerak)
+        dist = math.dist(here, to)
+        n = int(dist // 4)
+        for k in range(n):
+            if (k + self.t // 6) % 2 == 0:
+                a = k / n
+                x = here[0] + (to[0] - here[0]) * a
+                y = here[1] + (to[1] - here[1]) * a - math.sin(a * math.pi) * 10
+                low.fill((255, 230, 90), (int(x), int(y), 2, 2))
+        for cid, (x, y) in world.MAP_POS.items():
+            col = (90, 200, 255) if cid == self.here else ((255, 220, 80) if cid == dest else (240, 240, 240))
+            pygame.draw.circle(low, (30, 30, 40), (x, y), 5)
+            pygame.draw.circle(low, col, (x, y), 4)
+        bob = int(math.sin(self.t / 8) * 2)
+        pygame.draw.polygon(low, (230, 60, 60), [(to[0], to[1] - 6 + bob), (to[0] - 4, to[1] - 13 + bob),
+                                                 (to[0] + 4, to[1] - 13 + bob)])
+
+    def draw_ui(self, scr):
+        text(scr, "PETA PERJALANAN - PULAU JAWA", SW // 2, 16, 44, YELLOW, "center")
+        for cid, (x, y) in world.MAP_POS.items():
+            text(scr, world.CITIES[cid]["name"], x * S, y * S + 24, 26, WHITE, "center")
+        panel(scr, (40, SH - 220, SW - 80, 200))
+        text(scr, f"Kamu di: {world.CITIES[self.here]['name']}", 70, SH - 204, 30, BLUE)
+        text(scr, f"Uang: {rupiah(self.st['money'])}", SW - 70, SH - 204, 30, GREEN, "right")
+        y = SH - 164
+        for k, cid in enumerate(self.dests):
+            cost, dur, veh = self.info(cid)
+            sel = k == self.i
+            if sel:
+                pygame.draw.rect(scr, (60, 60, 100), (60, y - 4, SW - 120, 36))
+            ok = self.st["money"] >= cost
+            label = (f"{'>' if sel else ' '} {world.CITIES[cid]['name']:14}  {veh:6}  {rupiah(cost):>11}   "
+                     f"lama {dur} waktu")
+            text(scr, label, 76, y, 30, (YELLOW if sel else WHITE) if ok else GREY)
+            y += 38
+        foot = self.msg or "Atas/Bawah pilih kota   Enter berangkat   Esc batal   (1 hari = 4 waktu)"
+        text(scr, foot, SW // 2, SH - 44, 24, RED if self.msg else GREY, "center")
+
+
+class TransitScene(Scene):
+    def __init__(self, game, a, b, dur, veh):
+        super().__init__(game)
+        self.a, self.b, self.dur, self.veh = a, b, dur, veh
+
+    def update(self):
+        super().update()
+        if self.t > 170 or (self.t > 40 and self.inp.p(CONFIRM)):
+            self.arrive()
+
+    def arrive(self):
+        g = self.game
+        st = self.st
+        lines = [f"Naik {self.veh.lower()} dari {world.CITIES[self.a]['name']} ke {world.CITIES[self.b]['name']}."]
+        total = st["slot"] + self.dur
+        if total > 3:
+            nights = total // 4
+            rest = total % 4
+            for _ in range(nights):
+                lines += story.new_day(st)
+            st["slot"] = rest
+            st["energy"] = max(st["energy"] - 10, 65)
+            lines.insert(1, "Kamu tidur di perjalanan. Lumayan, energi tidak habis.")
+        else:
+            st["slot"] = total
+            st["energy"] = max(0, st["energy"] - 8 * self.dur)
+        st["city"] = self.b
+        stn = None
+        for bd in world.CITIES[self.b]["buildings"]:
+            if bd["type"] in ("terminal", "stasiun") and (stn is None or
+                                                          (self.veh == "Kereta") == (bd["type"] == "stasiun")):
+                stn = bd
+        st["x"] = stn["x"] + stn["w"] // 2 if stn else 100
+        if st["day"] > story.LAST_DAY:
+            g.change(EndingScene(g, False, "Waktu habis", story.N(
+                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Sukamaju. Coba lagi!")))
+            return
+        save_game(st)
+        from city import CityScene
+        g.change(ResultScene(g, f"TIBA DI {world.CITIES[self.b]['name'].upper()}", lines,
+                             lambda: g.change(CityScene(g, arrived=True))))
+
+    def draw(self, low):
+        if self.veh == "Bus":
+            bg_bus(low, self.t)
+            return
+        # kereta
+        bl.gradient(low, (40, 60, 120), (220, 150, 120), 0, H)
+        for i in range(8):
+            x = (i * 60 - self.t * 3) % (W + 60) - 30
+            pygame.draw.rect(low, (40, 70, 50), (x, 100, 8, 30))
+            pygame.draw.circle(low, (50, 90, 60), (x + 4, 96), 14)
+        pygame.draw.rect(low, (90, 80, 70), (0, 140, W, 40))
+        for x in range(-(self.t * 6 % 12), W, 12):
+            pygame.draw.rect(low, (60, 50, 40), (x, 150, 4, 8))
+        pygame.draw.rect(low, (150, 150, 150), (0, 148, W, 2))
+        for k in range(3):
+            cx = 30 + k * 96
+            pygame.draw.rect(low, (230, 230, 235), (cx, 112, 90, 34))
+            pygame.draw.rect(low, (220, 80, 50), (cx, 132, 90, 4))
+            for j in range(5):
+                pygame.draw.rect(low, (150, 200, 230), (cx + 6 + j * 17, 118, 12, 10))
+            pygame.draw.rect(low, (30, 30, 34), (cx, 112, 90, 34), 1)
+
+    def draw_ui(self, scr):
+        dots = "." * (1 + (self.t // 20) % 3)
+        text(scr, f"Menuju {world.CITIES[self.b]['name']}{dots}", SW // 2, 60, 56, YELLOW, "center")
+        text(scr, f"Naik {self.veh.lower()}, perjalanan {self.dur} waktu", SW // 2, 130, 32, WHITE, "center")
+        if self.t > 40:
+            text(scr, "Enter: lewati", SW // 2, SH - 50, 26, CREAM, "center")

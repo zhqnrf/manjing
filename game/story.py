@@ -1,0 +1,224 @@
+"""Alur cerita, misi, pesan HP, dan ending."""
+import random
+
+from engine import rupiah
+import world
+
+LAST_DAY = 21
+
+
+def N(st, s):
+    return s.replace("{N}", st.get("name") or "Raka")
+
+
+def lines(st, raw):
+    return [(N(st, who), N(st, msg)) for who, msg in raw]
+
+
+# ------------------------------------------------------------------ pembuka
+INTRO = [
+    ("desa", "", "Desa Sukamaju, Jawa Tengah. Musim panen tahun ini gagal total."),
+    ("desa", "Ibu", "{N}... bapakmu masih belum kuat ke sawah. Adikmu juga butuh biaya sekolah."),
+    ("desa", "{N}", "{N} mau merantau, Bu. Cari kerja di kota. {N} kan sudah lulus SMK."),
+    ("desa", "Ibu", "Ini tabungan Ibu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
+    ("desa", "Ibu", "Sebelum berangkat, minta surat pengantar dulu ke Pak Kades di Balai Desa, ya."),
+    ("desa", "", "TUJUAN: dapat kerja tetap sebelum hari ke-21."),
+    ("desa", "", "Tekan TAB untuk membuka Buku Catatan: misi, pesan HP, dan peta. "
+                 "Ikuti tulisan 'Tujuan' di atas layar kalau bingung."),
+]
+
+# langkah misi utama (indeks = st["mq"])
+MAIN = [
+    ("Surat Pengantar", "Minta surat pengantar ke Pak Kades di Balai Desa."),
+    ("Ongkos Merantau", "Kumpulkan ongkos: bantu panen di Sawah Pak Darmo (Pagi-Sore)."),
+    ("Berangkat!", "Naik bus ke Bandung dari Terminal Desa (ujung kanan desa)."),
+    ("Teman Lama", "Temui Dimas, teman SMK-mu, di Alun-Alun Bandung."),
+    ("Uang Pertama", "Kerja di Warung atau Pangkalan Ojol di kota."),
+    ("Modal Melamar", "Cetak CV dan ikut kursus (Skill minimal 1)."),
+    ("Lamaran Pertama", "Coba melamar kerja di Pusat Karir mana saja (buka Pagi & Siang)."),
+    ("Job Fair Jakarta", "Datang ke Job Fair di Mal Plaza Jakarta, hari ke-10 s/d 12, Pagi/Siang."),
+    ("Kerja Tetap", "Lamar posisi yang syaratnya sudah kamu penuhi. Semakin tinggi, semakin bagus endingnya!"),
+]
+
+
+def main_quest(st):
+    return MAIN[min(st.get("mq", 0), len(MAIN) - 1)]
+
+
+def advance(st, step):
+    """Naikkan misi utama ke langkah step (kalau belum)."""
+    if st.get("mq", 0) < step:
+        st["mq"] = step
+        return True
+    return False
+
+
+def side_quests(st):
+    f = st["flags"]
+    out = []
+    if not f.get("paman"):
+        out.append(("Paman di Surabaya", "Kunjungi Paman Darto di Surabaya (Rumah Paman Darto).", False))
+    else:
+        out.append(("Paman di Surabaya", "Sudah bertemu Paman Darto. Menginap di sana gratis!", True))
+    if f.get("ibu_minta"):
+        out.append(("Kiriman untuk Adik", "Kirim Rp 100.000 ke Ibu (Kantor Pos Jakarta, Fotokopi Berkah, "
+                    "atau pulang ke rumah).", bool(f.get("kirim"))))
+    if st.get("mq", 0) >= 3:
+        n = sum(1 for b in world.BOSSES if f.get("beat_" + b))
+        out.append(("Jagoan Rantau", f"Kalahkan 3 preman: Kang Ujang (Bandung), Bang Codet (Jakarta), "
+                    f"Cak Bogel (Surabaya). {n}/3", n >= 3))
+    if f.get("siti_n"):
+        n = min(3, f.get("siti_n", 0))
+        out.append(("Rekomendasi Bu Siti", f"Bantu Warung Bu Siti 3 kali. {n}/3", n >= 3))
+    if f.get("sari_ask"):
+        out.append(("Dompet Sari", "Rebut dompet Sari dari Bang Codet di Gang Senen (malam hari).",
+                    bool(f.get("sari_done"))))
+    return out
+
+
+# ------------------------------------------------------------------ objektif
+def objective(st):
+    f = st["flags"]
+    city = st["city"]
+    mq = st.get("mq", 0)
+    if st["slot"] >= 3 and mq >= 3:
+        return "Sudah malam. Tidur di kos/masjid, atau hadapi preman di gang."
+    if mq == 0:
+        return "Ke Balai Desa, minta surat pengantar ke Pak Kades."
+    if mq == 1:
+        return "Bantu panen di Sawah Pak Darmo buat ongkos bus."
+    if mq == 2:
+        return "Ke Terminal Desa (paling kanan), naik bus ke Bandung." if city == "desa" else \
+            "Pergi ke Bandung lewat terminal/stasiun."
+    if mq == 3:
+        return "Temui Dimas di Alun-Alun Bandung." if city == "bandung" else "Pergi ke Bandung, temui Dimas."
+    if mq == 4:
+        return "Cari uang: kerja di Warung atau Pangkalan Ojol."
+    if mq == 5:
+        need = []
+        if not st["cv"]:
+            need.append("cetak CV")
+        if st["skill"] < 1:
+            need.append("ikut kursus")
+        return "Ke Fotokopi/Kursus: " + " & ".join(need) + "."
+    if mq == 6:
+        return "Coba melamar di Pusat Karir (Pagi/Siang)."
+    if mq == 7 and st["day"] <= 12:
+        if st["day"] < 10:
+            return f"Job Fair Jakarta hari 10-12. Sambil menunggu, naikkan Skill & Reputasi."
+        return "Job Fair sedang berlangsung di Mal Plaza Jakarta! (Pagi/Siang)"
+    ok = eligible(st)
+    if ok:
+        c = max(ok, key=lambda c: c["tier"])
+        here = c["city"] == city
+        return f"Lamar jadi {c['pos']} di Pusat Karir {world.CITIES[c['city']]['name']}" + \
+            ("!" if here else " (perlu ke sana).")
+    best = None
+    for c in sorted(world.COMPANIES.values(), key=lambda c: (c["skill"], c["rep"])):
+        if st["skill"] < c["skill"] or st["rep"] < c["rep"]:
+            best = c
+            break
+    if best:
+        need = []
+        if st["skill"] < best["skill"]:
+            need.append(f"Skill {best['skill']} (kursus)")
+        if st["rep"] < best["rep"]:
+            need.append(f"Reputasi {best['rep']} (kerja bagus/gelut)")
+        return f"Buat {best['pos']}: butuh " + " & ".join(need) + "."
+    return "Lamar pekerjaan terbaik yang kamu bisa!"
+
+
+def req(st, c):
+    """Syarat lowongan setelah bonus (rekomendasi, job fair)."""
+    f = st["flags"]
+    sk, rp = c["skill"], c["rep"]
+    if f.get("jobfair") and c["city"] == "jakarta":
+        sk -= 1
+        rp -= 1
+    if f.get("siti_letter") and c["city"] == "bandung":
+        rp -= 1
+    return max(0, sk), max(0, rp)
+
+
+def eligible(st):
+    out = []
+    for c in world.COMPANIES.values():
+        sk, rp = req(st, c)
+        if st["skill"] >= sk and st["rep"] >= rp and st["flags"].get("lamar_" + c["id"]) != st["day"]:
+            out.append(c)
+    return out
+
+
+# ------------------------------------------------------------------ hari baru
+PHONE = {
+    3: ("Ibu", "Nak, sudah makan? Jangan lupa sholat. Ibu doakan dari rumah."),
+    6: ("Ibu", "Nak, adikmu butuh Rp 100.000 buat bayar buku. Kalau ada rezeki, kirim ya. "
+               "(Misi baru: Kiriman untuk Adik)"),
+    8: ("Dimas", "Bro! Jangan lupa Job Fair di Mal Plaza Jakarta hari 10-12. Syarat lowongan Jakarta "
+                 "jadi lebih ringan kalau datang!"),
+    13: ("Ibu", "Alhamdulillah, bapakmu sudah bisa jalan ke sawah lagi. Semangat, Nak!"),
+    17: ("Pak Kades", "{N}, gimana kabarmu di rantau? Warga desa nunggu kabar baik."),
+    19: ("Ibu", "Dua hari lagi, Nak. Apa pun hasilnya, Ibu bangga sama kamu."),
+}
+
+MORNING = [
+    ("Pagi yang cerah. Semangat cari kerja!", {}),
+    ("Tetangga kamar ngajak ngopi pagi. Energi +10.", {"energy": 10}),
+    ("Hujan deras semalam, tidur nggak nyenyak. Energi -15.", {"energy": -15}),
+    ("Nemu uang di saku celana lama. Uang +Rp 10.000.", {"money": 10000}),
+    ("HP jatuh, layarnya retak. Servis Rp 15.000.", {"money": -15000}),
+    ("Nonton video tutorial Excel sampai subuh. Skill +1, Energi -10.", {"skill": 1, "energy": -10}),
+    ("Info lowongan dari grup WA alumni. Reputasi +1.", {"rep": 1}),
+    ("Pagi yang biasa saja. Tukang bubur lewat sambil memukul mangkok.", {}),
+]
+
+
+def new_day(st):
+    """Dipanggil saat hari berganti. Mengembalikan daftar kalimat untuk ditampilkan."""
+    out = []
+    st["day"] += 1
+    st["slot"] = 0
+    msg, eff = random.choice(MORNING)
+    st["money"] = max(0, st["money"] + eff.get("money", 0))
+    st["energy"] = max(0, min(100, st["energy"] + eff.get("energy", 0)))
+    st["skill"] = min(10, st["skill"] + eff.get("skill", 0))
+    st["rep"] += eff.get("rep", 0)
+    out.append(msg)
+    ph = PHONE.get(st["day"])
+    if ph:
+        who, text = ph
+        if st["day"] == 6:
+            st["flags"]["ibu_minta"] = True
+        if st["day"] == 8 and st.get("mq", 0) > 7:
+            ph = None
+        if ph:
+            text = N(st, text)
+            out.append(f"Pesan HP dari {who}: \"{text}\"")
+            st.setdefault("phone", []).append([st["day"], who, text])
+    if st.get("mq") == 7 and st["day"] > 12:
+        st["mq"] = 8
+        out.append("Job Fair sudah lewat. Tidak apa-apa, lowongan biasa masih buka!")
+    out.append(f"Sisa waktu: {LAST_DAY - st['day']} hari.")
+    return out
+
+
+# ------------------------------------------------------------------ ending
+def ending_text(st, cid):
+    c = world.COMPANIES[cid]
+    f = st["flags"]
+    body = N(st, world.ENDINGS[cid])
+    extra = []
+    if f.get("kirim"):
+        extra.append("Kiriman uangmu bikin adik tetap bisa sekolah.")
+    if all(f.get("beat_" + b) for b in world.BOSSES):
+        extra.append("Julukan 'Jagoan Rantau' melekat padamu di tiga kota.")
+    if f.get("paman"):
+        extra.append("Paman Darto ikut syukuran di kampung.")
+    if f.get("sari_done"):
+        extra.append("Sari mengirim ucapan selamat: 'Makasih ya, dompetku selamat!'")
+    stars = c["tier"] + len(extra)
+    return c, body + (" " + " ".join(extra) if extra else ""), min(8, stars)
+
+
+def tip(owner):
+    return random.choice(world.TIPS.get(owner, ["Semangat, Nak!"]))

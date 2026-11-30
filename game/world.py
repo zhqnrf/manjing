@@ -1,0 +1,207 @@
+"""Data dunia: kota, bangunan, lowongan, rute perjalanan, tokoh."""
+from sprites import make_look
+
+# ------------------------------------------------------------------ tokoh
+LOOKS = {
+    "Ibu": make_look(skin=(196, 146, 100), shirt=(120, 150, 90), pants=(90, 70, 50), hat="hijab",
+                     hatc=(205, 200, 160), top="batik", skirt=True),
+    "Pak Kades": make_look(skin=(186, 136, 96), shirt=(170, 120, 60), pants=(40, 40, 40), hat="peci",
+                           top="batik", mustache=True, hair=(200, 200, 200)),
+    "Pak Darmo": make_look(skin=(170, 115, 75), shirt=(90, 110, 80), pants=(70, 60, 45), hat="topi",
+                           hatc=(200, 180, 120), mustache=True),
+    "Mbok Darmi": make_look(skin=(180, 130, 90), shirt=(160, 90, 70), pants=(90, 60, 40), hat="hijab",
+                            hatc=(110, 80, 60), apron=True, skirt=True),
+    "Ustadz Hasan": make_look(skin=(200, 150, 105), shirt=(235, 235, 230), pants=(235, 235, 230),
+                              hat="peci", top="kemeja", mustache=True),
+    "Bu Ratna": make_look(skin=(222, 172, 126), shirt=(170, 80, 140), pants=(90, 50, 80), hat="hijab",
+                          hatc=(120, 60, 100), skirt=True),
+    "Bu Siti": make_look(skin=(204, 152, 106), shirt=(240, 170, 60), pants=(80, 60, 40), hat="hijab",
+                         hatc=(60, 140, 90), apron=True),
+    "Pak RT": make_look(skin=(190, 140, 100), shirt=(120, 90, 60), pants=(50, 50, 50), hat="peci",
+                        hair=(200, 200, 200), top="kemeja", glasses=True),
+    "Dimas": make_look(skin=(214, 164, 118), hair=(40, 28, 22), shirt=(60, 90, 160), pants=(70, 90, 120),
+                       style="jabrik", top="jaket"),
+    "Bang Jali": make_look(skin=(180, 125, 85), shirt=(30, 160, 80), pants=(40, 40, 40), hat="helm",
+                           hatc=(30, 160, 80), top="jaket"),
+    "Mas Joko": make_look(skin=(190, 135, 90), shirt=(230, 230, 230), pants=(60, 60, 60), hat="topi",
+                          hatc=(200, 60, 60), apron=True, mustache=True),
+    "Pak Haji Mamat": make_look(skin=(196, 146, 100), shirt=(240, 240, 235), pants=(60, 60, 70),
+                                hat="peci", top="kemeja", glasses=True, hair=(210, 210, 210)),
+    "Sari": make_look(skin=(236, 190, 145), shirt=(220, 60, 60), pants=(50, 50, 90), hat="hijab",
+                      hatc=(80, 110, 200), top="seragam"),
+    "Mas Bowo": make_look(skin=(200, 145, 100), shirt=(40, 60, 110), pants=(30, 30, 50), hat="topi",
+                          hatc=(30, 40, 80), top="seragam"),
+    "Paman Darto": make_look(skin=(160, 108, 70), shirt=(70, 100, 140), pants=(60, 60, 60),
+                             mustache=True, top="kemeja", hair=(120, 120, 120)),
+    "Cak Mat": make_look(skin=(176, 120, 80), shirt=(240, 240, 240), pants=(50, 50, 50), hat="peci",
+                         apron=True),
+    "Cak Kirun": make_look(skin=(168, 112, 74), shirt=(200, 100, 60), pants=(50, 50, 60),
+                           style="keriting", top="belang", mustache=True),
+    "HRD": make_look(skin=(230, 185, 140), shirt=(60, 70, 90), pants=(40, 40, 50), hair=(40, 30, 30),
+                     style="rapi", top="kemeja", glasses=True),
+    "Petugas": make_look(skin=(200, 150, 105), shirt=(70, 110, 170), pants=(40, 40, 60), hat="topi",
+                         hatc=(40, 60, 110), top="seragam"),
+}
+
+# ------------------------------------------------------------------ lowongan
+COMPANIES = {
+    "gudang": {"id": "gudang", "city": "bandung", "name": "PT Sinar Kardus Abadi", "pos": "Staf Gudang",
+               "skill": 2, "rep": 2, "need": 2, "tier": 1},
+    "barista": {"id": "barista", "city": "bandung", "name": "Kopi Senja Selamanya", "pos": "Barista",
+                "skill": 3, "rep": 3, "need": 2, "tier": 2},
+    "ekspedisi": {"id": "ekspedisi", "city": "jakarta", "name": "PT Kilat Ekspres", "pos": "Admin Logistik",
+                  "skill": 4, "rep": 3, "need": 2, "tier": 2},
+    "admin": {"id": "admin", "city": "jakarta", "name": "PT Rebahan Teknologi Nusantara", "pos": "Admin IT",
+              "skill": 5, "rep": 4, "need": 3, "tier": 3},
+    "bank": {"id": "bank", "city": "jakarta", "name": "Bank Nusa Makmur", "pos": "Teller",
+             "skill": 7, "rep": 6, "need": 3, "tier": 4},
+    "hotel": {"id": "hotel", "city": "surabaya", "name": "Hotel Pelangi Surabaya", "pos": "Resepsionis",
+              "skill": 4, "rep": 4, "need": 2, "tier": 2},
+    "galangan": {"id": "galangan", "city": "surabaya", "name": "PT Galangan Kapal Samudra",
+                 "pos": "Teknisi Kapal", "skill": 6, "rep": 5, "need": 3, "tier": 3},
+}
+
+ENDINGS = {
+    "gudang": "{N} resmi jadi staf gudang di Bandung. Kerjanya angkat kardus, tapi gajinya UMR dan ada BPJS. "
+              "Bulan depan, {N} kirim uang pertamanya ke kampung.",
+    "barista": "{N} sekarang meracik kopi di Bandung. Latte art-nya masih mirip awan, tapi pelanggan suka. "
+               "Bu Siti bangga: 'Itu murid saya!'",
+    "ekspedisi": "{N} jadi admin logistik di Jakarta. Ribuan paket lewat tangannya tiap hari, "
+                 "pengalaman narik ojol ternyata berguna buat hafal jalan.",
+    "admin": "Kursus selama ini terbayar. {N} jadi Admin IT di gedung ber-AC di Jakarta. "
+             "Adiknya di kampung sekarang punya laptop bekas buat belajar.",
+    "bank": "ENDING TERBAIK! {N} diterima jadi teller Bank Nusa Makmur. Seragam rapi, gaji tetap, "
+            "masa depan cerah. Bapak bisa berobat, adik bisa lanjut kuliah.",
+    "hotel": "{N} jadi resepsionis Hotel Pelangi Surabaya. Senyum ramahnya jadi andalan hotel, "
+             "dan Paman Darto sering mampir minta diskon kamar.",
+    "galangan": "{N} jadi teknisi di galangan kapal Surabaya. Tiap kapal yang berlayar, ada keringat "
+                "{N} di dalamnya. Paman Darto menepuk pundaknya dengan bangga.",
+}
+
+# ------------------------------------------------------------------ kota
+# type bangunan menentukan apa yang bisa dilakukan di sana
+CITIES = {
+    "desa": {
+        "name": "Desa Sukamaju", "w": 1040, "theme": "desa", "lodging": 0,
+        "buildings": [
+            {"id": "rumah", "type": "rumah", "name": "Rumah Keluarga", "x": 30, "w": 110},
+            {"id": "sawah", "type": "sawah", "name": "Sawah Pak Darmo", "x": 175, "w": 160},
+            {"id": "warung_desa", "type": "warung", "name": "Warung Mbok Darmi", "x": 370, "w": 96,
+             "owner": "Mbok Darmi", "pay": 0.7},
+            {"id": "balai", "type": "balai", "name": "Balai Desa", "x": 500, "w": 128},
+            {"id": "masjid", "type": "masjid", "name": "Masjid Al-Ikhlas", "x": 665, "w": 120},
+            {"id": "terminal_desa", "type": "terminal", "name": "Terminal Desa", "x": 830, "w": 170},
+        ],
+    },
+    "bandung": {
+        "name": "Bandung", "w": 1720, "theme": "bandung", "lodging": 35000,
+        "buildings": [
+            {"id": "terminal_bdg", "type": "terminal", "name": "Terminal Bandung", "x": 20, "w": 160},
+            {"id": "kos_bdg", "type": "kos", "name": "Kos Bu Ratna", "x": 215, "w": 112, "owner": "Bu Ratna"},
+            {"id": "warung_bdg", "type": "warung", "name": "Warung Bu Siti", "x": 360, "w": 96,
+             "owner": "Bu Siti", "pay": 1.0},
+            {"id": "ronda_bdg", "type": "ronda", "name": "Pos Ronda", "x": 485, "w": 56, "owner": "Pak RT"},
+            {"id": "ojol_bdg", "type": "ojol", "name": "Pangkalan Ojol", "x": 570, "w": 112,
+             "owner": "Bang Jali", "pay": 1.0},
+            {"id": "kursus_bdg", "type": "kursus", "name": "Fotokopi Berkah", "x": 715, "w": 100,
+             "cost": 25000, "gain": 1},
+            {"id": "alun", "type": "taman", "name": "Alun-Alun Bandung", "x": 850, "w": 170},
+            {"id": "karir_bdg", "type": "karir", "name": "Pusat Karir Bandung", "x": 1055, "w": 150,
+             "jobs": ["gudang", "barista"]},
+            {"id": "gang_bdg", "type": "gang", "name": "Gang Senggol", "x": 1240, "w": 84,
+             "boss": "ujang"},
+            {"id": "stasiun_bdg", "type": "stasiun", "name": "Stasiun Bandung", "x": 1370, "w": 180},
+            {"id": "masjid_bdg", "type": "masjid", "name": "Masjid Raya", "x": 1585, "w": 110},
+        ],
+    },
+    "jakarta": {
+        "name": "Jakarta", "w": 2120, "theme": "jakarta", "lodging": 55000,
+        "buildings": [
+            {"id": "stasiun_jkt", "type": "stasiun", "name": "Stasiun Jakarta", "x": 20, "w": 180},
+            {"id": "kos_jkt", "type": "kos", "name": "Kos Pak Haji Mamat", "x": 235, "w": 112,
+             "owner": "Pak Haji Mamat"},
+            {"id": "warung_jkt", "type": "warung", "name": "Warteg Mas Joko", "x": 380, "w": 100,
+             "owner": "Mas Joko", "pay": 1.25},
+            {"id": "ojol_jkt", "type": "ojol", "name": "Pangkalan Ojol", "x": 515, "w": 112,
+             "owner": "Bang Jali", "pay": 1.3},
+            {"id": "blk", "type": "kursus", "name": "BLK Jakarta", "x": 660, "w": 140,
+             "cost": 60000, "gain": 2},
+            {"id": "karir_jkt", "type": "karir", "name": "Pusat Karir Jakarta", "x": 835, "w": 180,
+             "jobs": ["ekspedisi", "admin", "bank"]},
+            {"id": "pos_jkt", "type": "kantorpos", "name": "Kantor Pos", "x": 1050, "w": 112},
+            {"id": "gang_jkt", "type": "gang", "name": "Gang Senen", "x": 1195, "w": 84, "boss": "codet"},
+            {"id": "mal", "type": "mall", "name": "Mal Plaza Jakarta", "x": 1315, "w": 210},
+            {"id": "satpam", "type": "ronda", "name": "Pos Satpam", "x": 1560, "w": 60, "owner": "Mas Bowo"},
+            {"id": "terminal_jkt", "type": "terminal", "name": "Terminal Jakarta", "x": 1655, "w": 170},
+            {"id": "masjid_jkt", "type": "masjid", "name": "Masjid Agung", "x": 1860, "w": 130},
+        ],
+    },
+    "surabaya": {
+        "name": "Surabaya", "w": 1760, "theme": "surabaya", "lodging": 45000,
+        "buildings": [
+            {"id": "stasiun_sby", "type": "stasiun", "name": "Stasiun Surabaya", "x": 20, "w": 180},
+            {"id": "paman", "type": "kos", "name": "Rumah Paman Darto", "x": 235, "w": 118,
+             "owner": "Paman Darto", "free": True},
+            {"id": "warung_sby", "type": "warung", "name": "Depot Rawon Cak Mat", "x": 385, "w": 104,
+             "owner": "Cak Mat", "pay": 1.1},
+            {"id": "pelabuhan", "type": "pelabuhan", "name": "Pelabuhan Tanjung Perak", "x": 525, "w": 230},
+            {"id": "ojol_sby", "type": "ojol", "name": "Pangkalan Ojol", "x": 790, "w": 112,
+             "owner": "Bang Jali", "pay": 1.1},
+            {"id": "kursus_sby", "type": "kursus", "name": "Kursus Cak Har", "x": 935, "w": 104,
+             "cost": 35000, "gain": 1},
+            {"id": "karir_sby", "type": "karir", "name": "Pusat Karir Surabaya", "x": 1075, "w": 150,
+             "jobs": ["hotel", "galangan"]},
+            {"id": "gang_sby", "type": "gang", "name": "Gang Arek", "x": 1260, "w": 84, "boss": "bogel"},
+            {"id": "warkop", "type": "ronda", "name": "Warkop Cak Kirun", "x": 1380, "w": 100,
+             "owner": "Cak Kirun"},
+            {"id": "terminal_sby", "type": "terminal", "name": "Terminal Surabaya", "x": 1520, "w": 170},
+        ],
+    },
+}
+
+CITY_ORDER = ["desa", "bandung", "jakarta", "surabaya"]
+
+# posisi di peta Pulau Jawa (koordinat layar rendah 320x180)
+MAP_POS = {"jakarta": (78, 72), "bandung": (104, 98), "desa": (178, 104), "surabaya": (262, 100)}
+
+# (biaya, lama dalam waktu [pagi/siang/sore/malam], kendaraan)
+ROUTES = {
+    frozenset(("desa", "bandung")): (50000, 2, "Bus"),
+    frozenset(("desa", "jakarta")): (80000, 3, "Bus"),
+    frozenset(("desa", "surabaya")): (90000, 3, "Bus"),
+    frozenset(("bandung", "jakarta")): (60000, 2, "Kereta"),
+    frozenset(("bandung", "surabaya")): (150000, 4, "Kereta"),
+    frozenset(("jakarta", "surabaya")): (160000, 4, "Kereta"),
+}
+
+
+def route(a, b):
+    return ROUTES.get(frozenset((a, b)))
+
+
+BOSSES = {
+    "ujang": {"name": "Kang Ujang", "city": "bandung", "toll": 15000, "prize": 25000, "lvl": 1},
+    "codet": {"name": "Bang Codet", "city": "jakarta", "toll": 25000, "prize": 40000, "lvl": 2},
+    "bogel": {"name": "Cak Bogel", "city": "surabaya", "toll": 20000, "prize": 35000, "lvl": 3},
+}
+
+TIPS = {
+    "Pak RT": [
+        "HRD suka jawaban jujur dan sopan. Jangan ngelawak pas wawancara, Nak.",
+        "Kursus di Fotokopi Berkah murah. Kalau mau cepat, BLK di Jakarta kasih +2 skill sekaligus.",
+        "Kang Ujang di Gang Senggol itu cuma malam. Tangkis dulu (S), baru balas.",
+        "Pusat Karir cuma buka Pagi dan Siang. Atur waktumu.",
+    ],
+    "Mas Bowo": [
+        "Job Fair di Mal Plaza itu tiap hari ke-10 sampai 12. Datang pagi, bawa CV!",
+        "Bank Nusa Makmur galak syaratnya: Skill 7, Reputasi 6. Tapi gajinya mantap.",
+        "Bang Codet di Gang Senen lebih jago dari preman Bandung. Siapin combo: pukul, pukul, tendang.",
+        "Kos di Jakarta mahal. Kalau bokek, tidur di masjid juga bisa, tapi energinya nggak penuh.",
+    ],
+    "Cak Kirun": [
+        "Rek, galangan kapal butuh teknisi. Skill 6, Reputasi 5. Belajar di Kursus Cak Har!",
+        "Kerja di pelabuhan capek, tapi bayarannya lumayan. Pencet Spasi pas di zona hijau.",
+        "Cak Bogel itu preman paling kuat se-Jawa Timur. Hati-hati, Rek.",
+        "Hotel Pelangi lagi cari resepsionis. Yang ramah dan rapi.",
+    ],
+}
