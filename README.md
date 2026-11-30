@@ -3,6 +3,7 @@
 Grafis pulau & orang: [Kenney](https://www.kenney.nl) (RPG Urban Pack, Roguelike RPG Pack, Roguelike Modern City), lisensi CC0.
 
 Game cerita 2D (1 pemain) tentang perantau dari Desa Rejoso, pulau kecil di seberang Jawa.
+Pilih tokoh cowok atau cewek; ceritanya berbeda.
 Kumpulkan ongkos kapal + bekal dulu, menyeberang ke Pulau Jawa, cari kerja, lalu tanggung keluarga.
 Tiga pulau utama: Rejoso, Jawa (Jakarta, Bandung, Surabaya) dan Nusa Indah, plus pulau-pulau kecil.
 Cerita, tokoh, dan kontrol lengkap ada di [KONSEP.md](KONSEP.md).
@@ -56,3 +57,7 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 | `game/travel.py` | Terminal, stasiun & kapal antar pulau |
 | `game/island.py` | Peta kepulauan open world |
 | `game/saga.py` | Cerita Bab 2-5 & ending |
+| `game/kisah.py` | Kisah tambahan (Pak Sarip, Dimas, Dinda, Mbak Ayu) |
+| `game/ibu.py` | Obrolan berseri dengan Ibu |
+| `game/gender.py` | Tokoh cowok/cewek & cerita khususnya |
+| `game/fx.py` | Efek: tulisan komik, ledakan, kabut, awan |

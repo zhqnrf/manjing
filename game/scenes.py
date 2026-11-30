@@ -3,7 +3,7 @@ import math
 import random
 import pygame
 
-from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, UP, DOWN, LEFT, RIGHT, text, wrap, panel, rupiah, bar,
                     load_game, save_game, delete_save, new_state, list_profiles, DIFFS, PROFILES,
                     save_settings, wipe_all, DEFAULT_SETTINGS)
@@ -86,7 +86,8 @@ class Menu:
         y = getattr(self, "top", None) or (SH - h) // 2
         panel(scr, (x, y, self.width, h))
         text(scr, self.title, SW // 2, y + 20, 40, YELLOW, "center")
-        yy = y + 68
+        pygame.draw.line(scr, (90, 84, 120), (x + 40, y + 60), (x + self.width - 40, y + 60), 2)
+        yy = y + 72
         for s in lines:
             text(scr, s, x + 30, yy, 28, CREAM)
             yy += 26
@@ -94,11 +95,14 @@ class Menu:
             yy += 8
         for k, (label, value, ok) in enumerate(self.options):
             sel = k == self.i
-            col = (YELLOW if sel else WHITE) if ok else (110, 110, 120)
+            col = ((30, 20, 30) if sel else WHITE) if ok else (110, 110, 120)
             if sel:
-                pygame.draw.rect(scr, (60, 60, 100), (x + 16, yy - 4, self.width - 32, 36))
-                text(scr, ">", x + 26, yy, 34, YELLOW)
-            text(scr, label, x + 54, yy, 32, col)
+                pill(scr, (x + 18, yy - 4, self.width - 36, 36), (255, 196, 60) if ok else (90, 90, 110))
+                if not ok:
+                    col = (200, 200, 210)
+                ay = yy + 14
+                pygame.draw.polygon(scr, col, [(x + 32, ay - 7), (x + 44, ay), (x + 32, ay + 7)])
+            text(scr, label, x + 58, yy, 32, col, shadow=not sel)
             yy += 40
 
 
@@ -110,7 +114,7 @@ def bg_sky(low, top, bottom):
         pygame.draw.line(low, c, (0, y), (W, y))
 
 
-def bg_desa(low, t):
+def bg_desa(low, t, people=True):
     bg_sky(low, (120, 190, 250), (230, 240, 255))
     pygame.draw.circle(low, (255, 240, 170), (260, 35), 14)
     pygame.draw.polygon(low, (90, 140, 110), [(0, 110), (70, 50), (150, 110)])
@@ -125,6 +129,8 @@ def bg_desa(low, t):
     pygame.draw.rect(low, (90, 60, 40), (52, 116, 14, 24))
     pygame.draw.rect(low, (200, 230, 250), (36, 108, 10, 8))
     pygame.draw.rect(low, (200, 120, 70), (0, 140, W, 40))
+    if not people:
+        return
     sp.draw_person(low, data.LOOK_IBU, 140, 150, "idle", (t // 30) % 2, 1)
     sp.draw_person(low, data.PLAYER_LOOK, 165, 150, "idle", (t // 30) % 2, -1)
 
@@ -202,7 +208,9 @@ class DialogScene(Scene):
     def __init__(self, game, lines, on_done):
         super().__init__(game)
         name = (game.state or {}).get("name") or "Raka"
-        self.lines = [(bg, who.replace("{N}", name), msg.replace("{N}", name)) for bg, who, msg in lines]
+        import gender
+        self.lines = [(bg, gender.tx(who.replace("{N}", name)), gender.tx(msg.replace("{N}", name)))
+                      for bg, who, msg in lines]
         self.name = name
         self.k = 0
         self.chars = 0
@@ -230,6 +238,9 @@ class DialogScene(Scene):
                 if self.k >= len(self.lines):
                     self.k = len(self.lines) - 1
                     self.finish()
+                else:
+                    import fx
+                    fx.on_line(self.lines[self.k][2])
         elif self.inp.p(BACK):
             self.finish()
 
@@ -405,7 +416,7 @@ class ProfileScene(Scene):
         opts = [(profile_label(n, st), n) for n, st in self.profiles.items()]
         opts.append(("Kembali", None))
         self.menu = Menu("PILIH PROFIL", opts, self.pick, lambda: self.game.change(TitleScene(self.game)),
-                         ["Setiap profil punya nama, tingkat kesulitan, dan save sendiri."], width=980)
+                         ["Setiap profil punya nama dan save sendiri."], width=980)
 
     def pick(self, n):
         g = self.game
@@ -414,7 +425,7 @@ class ProfileScene(Scene):
             return
         st = self.profiles.get(n)
         if st is None:
-            g.change(NameScene(g, n))
+            g.change(GenderScene(g, n))
             return
         opts = []
         if not st.get("done") and not st.get("failed"):
@@ -428,7 +439,7 @@ class ProfileScene(Scene):
                 g.change(CityScene(g))
             elif v == "reset":
                 self.confirm(f"Reset profil {st.get('name')}? Semua progres hilang.",
-                             lambda: g.change(DifficultyScene(g, n, st.get("name", "Raka"))))
+                             lambda: start_new(g, n, st.get("name", "Raka"), st.get("gender", "l")))
             elif v == "delete":
                 self.confirm(f"Hapus profil {st.get('name')} selamanya?", lambda: (delete_save(n), self.make()))
         self.menu = Menu(f"PROFIL {n}: {st.get('name')}", opts, sub, lambda: None, [profile_label(n, st)],
@@ -452,11 +463,59 @@ class ProfileScene(Scene):
         self.menu.draw(scr)
 
 
+class GenderScene(Scene):
+    """Pilih tokoh utama: cowok atau cewek. Ceritanya berbeda."""
+
+    def __init__(self, game, n):
+        super().__init__(game)
+        self.n = n
+        self.i = 0
+        import gender
+        from sprites import make_look
+        self.looks = [make_look(**gender.LOOK_L), make_look(**gender.LOOK_P)]
+
+    def update(self):
+        super().update()
+        inp = self.inp
+        if inp.p(LEFT) or inp.p(RIGHT) or inp.p(UP) or inp.p(DOWN):
+            self.i = 1 - self.i
+            self.sfx.play("move")
+        elif inp.p(CONFIRM):
+            self.sfx.play("select")
+            self.game.change(NameScene(self.game, self.n, gender="lp"[self.i]))
+        elif inp.p(BACK):
+            self.game.change(ProfileScene(self.game))
+
+    def draw(self, low):
+        bg_desa(low, self.t, people=False)
+        for k, lk in enumerate(self.looks):
+            x = 100 + k * 120
+            sel = k == self.i
+            bob = int(math.sin(self.t / 10) * 2) if sel else 0
+            sp.draw_big(low, lk, x, 120 + bob, "idle", (self.t // 30) % 2 if sel else 0, 1 if k == 0 else -1)
+
+    def draw_ui(self, scr):
+        text(scr, "PILIH TOKOH UTAMA", SW // 2, 30, 56, YELLOW, "center")
+        info = [("COWOK", "Anak laki-laki pertama. Bapak menuntutmu",
+                 "menanggung utang keluarga. Pacar: Rani."),
+                ("CEWEK", "Anak perempuan pertama. Bapak mau",
+                 "menjodohkanmu demi utang. Pacar: Reza.")]
+        for k, (title, a, b) in enumerate(info):
+            sel = k == self.i
+            r = pygame.Rect(110 + k * 550, SH - 230, 510, 160)
+            panel(scr, r, color=(46, 40, 80) if sel else (24, 22, 40), border=YELLOW if sel else CREAM)
+            text(scr, ("> " if sel else "") + title, r.x + 26, r.y + 18, 40, YELLOW if sel else WHITE)
+            text(scr, a, r.x + 26, r.y + 74, 26, CREAM)
+            text(scr, b, r.x + 26, r.y + 106, 26, CREAM)
+        text(scr, "Kiri/Kanan pilih   Enter lanjut   Esc kembali", SW // 2, SH - 46, 24, GREY, "center")
+
+
 class NameScene(Scene):
-    def __init__(self, game, n, name=""):
+    def __init__(self, game, n, name="", gender="l"):
         super().__init__(game)
         self.n = n
         self.name = name
+        self.gender = gender
 
     def update(self):
         super().update()
@@ -470,9 +529,10 @@ class NameScene(Scene):
         if inp.p(BACK):
             self.game.change(ProfileScene(self.game))
         elif inp.p(pygame.K_RETURN, pygame.K_KP_ENTER):
-            nm = self.name.strip().title() or "Raka"
+            import gender
+            nm = self.name.strip().title() or gender.DEFAULT_NAME[self.gender]
             self.sfx.play("select")
-            self.game.change(DifficultyScene(self.game, self.n, nm))
+            start_new(self.game, self.n, nm, self.gender)
 
     def draw(self, low):
         bg_desa(low, self.t)
@@ -480,41 +540,26 @@ class NameScene(Scene):
     def draw_ui(self, scr):
         panel(scr, (SW // 2 - 360, 120, 720, 300))
         text(scr, "SIAPA NAMA TOKOHMU?", SW // 2, 150, 44, YELLOW, "center")
-        pygame.draw.rect(scr, (10, 10, 20), (SW // 2 - 240, 230, 480, 70))
-        pygame.draw.rect(scr, CREAM, (SW // 2 - 240, 230, 480, 70), 3)
+        pygame.draw.rect(scr, (10, 10, 20), (SW // 2 - 240, 230, 480, 70), border_radius=16)
+        pygame.draw.rect(scr, CREAM, (SW // 2 - 240, 230, 480, 70), 3, border_radius=16)
         cur = "_" if (self.t // 20) % 2 else " "
         text(scr, self.name + cur, SW // 2, 244, 48, GREEN, "center")
-        text(scr, "Ketik nama lalu Enter (kosong = Raka).  Esc: kembali", SW // 2, 330, 26, GREY, "center")
+        import gender
+        text(scr, f"Ketik nama lalu Enter (kosong = {gender.DEFAULT_NAME[self.gender]}).  Esc: kembali",
+             SW // 2, 330, 26, GREY, "center")
 
 
-class DifficultyScene(Scene):
-    def __init__(self, game, n, name):
-        super().__init__(game)
-        self.n = n
-        self.name = name
-        opts = [(d["name"], i) for i, d in enumerate(DIFFS)]
-        info = [f"{d['name']}: {d['desc']}" for d in DIFFS]
-        self.menu = Menu("TINGKAT KESULITAN", opts, self.start, lambda: game.change(ProfileScene(game)), info,
-                         width=900)
-        self.menu.i = 1
-
-    def start(self, diff):
-        from city import CityScene
-        import story
-        g = self.game
-        g.state = new_state(self.name, diff, self.n)
-        save_game(g.state)
-        g.change(DialogScene(g, story.INTRO, lambda: g.change(CityScene(g, intro=True))))
-
-    def update(self):
-        super().update()
-        self.menu.update(self.inp, self.sfx)
-
-    def draw(self, low):
-        bg_desa(low, self.t)
-
-    def draw_ui(self, scr):
-        self.menu.draw(scr)
+def start_new(game, n, name, gender="l"):
+    """Profil baru langsung mulai cerita (tingkat kesulitan tetap Normal)."""
+    from city import CityScene
+    import story
+    import gender as gmod
+    game.state = new_state(name, 1, n)
+    game.state["gender"] = gender
+    gmod.apply(game.state)
+    save_game(game.state)
+    lines = story.INTRO[:1] + gmod.opening(game.state) + story.INTRO[1:]
+    game.change(DialogScene(game, lines, lambda: game.change(CityScene(game, intro=True))))
 
 
 # ------------------------------------------------------------------ pengaturan
@@ -600,7 +645,7 @@ class SettingsScene(Scene):
         for k, (key, label) in enumerate(self.ROWS):
             sel = k == self.i
             if sel:
-                pygame.draw.rect(scr, (60, 60, 100), (150, y - 6, SW - 300, 44))
+                hilite(scr, (150, y - 6, SW - 300, 44))
             col = YELLOW if sel else WHITE
             if key == "wipe":
                 col = RED if sel else (230, 140, 140)

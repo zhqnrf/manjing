@@ -440,6 +440,21 @@ class Island:
         self.mini = m
 
     # ------------------------------------------------------------ util
+    def free_near(self, px, py):
+        """Titik terdekat yang bisa diinjak (supaya pemain tidak terjebak di air/tembok)."""
+        if not self.solid_px(px, py):
+            return px, py
+        tx, ty = int(px // T), int(py // T)
+        for r in range(1, 30):
+            for dy in range(-r, r + 1):
+                for dx in range(-r, r + 1):
+                    if max(abs(dx), abs(dy)) != r:
+                        continue
+                    x, y = (tx + dx) * T + 8, (ty + dy) * T + 8
+                    if not self.solid_px(x, y):
+                        return x, y
+        return px, py
+
     def solid_px(self, px, py):
         tx, ty = int(px // T), int(py // T)
         if not (0 <= tx < MW and 0 <= ty < MH):
@@ -457,8 +472,10 @@ class Island:
         for t in tuple(prefer) + ("kapal", "terminal", "stasiun", "kos"):
             for b in self.buildings:
                 if b["city"] == cid and b["type"] == t:
+                    if t in PORT_TYPES:           # di atas dermaga, bukan di laut
+                        return self.free_near((b["x"] + b["w"] // 2) * T + 8, (b["y"] + 2) * T + 8)
                     dx, dy = b["door"]
-                    return dx * T + 8, (dy + 1) * T + 10
+                    return self.free_near(dx * T + 8, (dy + 1) * T + 10)
         x0, y0, w, h = DISTRICTS[cid]
         return (x0 + w // 2) * T, (y0 + h // 2) * T
 
@@ -527,6 +544,7 @@ class IslandScene(citymod.StreetScene):
         st = game.state
         if not st.get("pos"):
             st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
+        st["pos"] = list(self.isl.free_near(float(st["pos"][0]), float(st["pos"][1])))
         self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
         self.dir = "bawah"
         self.anim = 0
@@ -638,6 +656,10 @@ class IslandScene(citymod.StreetScene):
             self.anim += 1
             self.try_move(dx * spd, 0)
             self.try_move(0, dy * spd)
+            if run and self.anim % 7 == 0:
+                import fx
+                sx, sy = self.to_screen(self.x, self.y)
+                fx.dust(sx, sy + 4, 2, (210, 200, 180))
         st["pos"] = [round(self.x, 1), round(self.y, 1)]
         self.update_district()
         if self.inp.p(CONFIRM):
@@ -803,6 +825,8 @@ class IslandScene(citymod.StreetScene):
     def draw_ui(self, scr):
         st = self.st
         self.draw_world(scr)
+        import fx
+        fx.ambient(scr, self)
         # nama tempat di atas gedung
         for b in self.isl.buildings:
             sx, sy = self.to_screen((b["x"] + b["w"] / 2) * T, b["y"] * T)
@@ -823,9 +847,10 @@ class IslandScene(citymod.StreetScene):
         if self.settings.get("hints", True):
             goal = "Tujuan: " + story.objective(st)
             gw = text(scr, goal, 30, 88, 28, YELLOW, shadow=False).w
-            strip = pygame.Surface((gw + 24, 34), pygame.SRCALPHA)
-            strip.fill((10, 10, 30, 190))
-            scr.blit(strip, (18, 82))
+            strip = pygame.Surface((gw + 28, 36), pygame.SRCALPHA)
+            pygame.draw.rect(strip, (10, 10, 30, 200), (0, 0, gw + 28, 36), border_radius=18)
+            pygame.draw.rect(strip, (255, 206, 90, 150), (0, 0, gw + 28, 36), 2, border_radius=18)
+            scr.blit(strip, (16, 81))
             text(scr, goal, 30, 88, 28, YELLOW)
         quiet = self.talk or self.menu or self.journal is not None or self.bigmap is not None
         if not quiet:
@@ -838,9 +863,9 @@ class IslandScene(citymod.StreetScene):
         y = SH - 70
         for msg, tm in reversed(self.toasts):
             rr = text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
-            bgs = pygame.Surface((rr.w + 24, rr.h + 10), pygame.SRCALPHA)
-            bgs.fill((0, 0, 0, 180))
-            scr.blit(bgs, (rr.x - 12, rr.y - 5))
+            bgs = pygame.Surface((rr.w + 28, rr.h + 12), pygame.SRCALPHA)
+            pygame.draw.rect(bgs, (0, 0, 0, 185), (0, 0, rr.w + 28, rr.h + 12), border_radius=(rr.h + 12) // 2)
+            scr.blit(bgs, (rr.x - 14, rr.y - 6))
             text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
             y -= 40
         if self.talk:
@@ -1004,7 +1029,7 @@ class BigIslandMap:
         mw, mh = int(MW * k), int(MH * k)
         mx, my = r.x + 20, r.y + 50
         scr.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
-        pygame.draw.rect(scr, (230, 220, 190), (mx, my, mw, mh), 3)
+        pygame.draw.rect(scr, (230, 220, 190), (mx - 2, my - 2, mw + 4, mh + 4), 3, border_radius=8)
         text(scr, "PETA KEPULAUAN", r.x + 20, r.y + 12, 36, YELLOW)
         for iid, (icx, icy, irx, iry) in ISLANDS.items():
             text(scr, ISLAND_NAME[iid], mx + icx * k, my + (icy + iry) * k - 6, 24, (200, 230, 255), "center")

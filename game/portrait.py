@@ -329,6 +329,15 @@ SPECS.update({
               "face_w": 18},
     "Debt Collector": {"skin": (170, 116, 78), "hair": (20, 20, 22), "hairstyle": "pendek", "cloth": (36, 34, 36),
                        "top": "jaket", "mustache": True, "glasses": "hitam", "jaw": 3.1, "blush": False},
+    "Pak Sarip": {"skin": (168, 112, 74), "hair": (200, 200, 200), "hat": "caping", "hatc": (214, 186, 110),
+                  "cloth": (120, 140, 110), "mustache": True, "stubble": True, "jaw": 2.8},
+    "Yusuf": {"skin": (190, 138, 96), "hair": (30, 24, 22), "hairstyle": "pendek", "cloth": (230, 120, 40)},
+    "Reza": {"skin": (226, 178, 132), "hair": (30, 24, 24), "hairstyle": "rapi", "cloth": (40, 50, 70),
+             "top": "jaket", "face_w": 19},
+    "Bagas": {"skin": (206, 152, 106), "hair": (40, 30, 26), "hairstyle": "keriting", "cloth": (250, 196, 120),
+              "top": "kaos", "stubble": True},
+    "Juragan Harto": {"skin": (190, 140, 100), "hair": (220, 220, 220), "hat": "peci", "hatc": (30, 30, 34),
+                      "cloth": (160, 120, 40), "top": "batik", "mustache": True, "jaw": 3.0},
     "Bu Wati": {"skin": (210, 160, 116), "hat": "hijab", "hatc": (200, 180, 210), "cloth": (150, 110, 160),
                 "top": "batik", "face_w": 19},
     "Kang Ujang": {"skin": (196, 140, 96), "hair": (30, 24, 22), "hairstyle": "gondrong",
@@ -354,9 +363,22 @@ def spec_for(name):
             "top": rng.choice(["kaos", "kemeja", "jaket"])}
 
 
+PLAYER_KEY = "Raka"
+
+
+def set_player_spec(spec):
+    """spec None = Raka (cowok); selain itu potret pemain cewek."""
+    global PLAYER_KEY
+    if spec:
+        SPECS["Pemain Cewek"] = spec
+        PLAYER_KEY = "Pemain Cewek"
+    else:
+        PLAYER_KEY = "Raka"
+
+
 def get(name, expr="normal", scale=1.0, player=None):
-    """Potret siap pakai (di-cache). player: nama tokoh pemain (dipetakan ke spesifikasi Raka)."""
-    key = ("Raka" if (player and name == player) else name, expr, scale)
+    """Potret siap pakai (di-cache). player: nama tokoh pemain (dipetakan ke spesifikasi pemain)."""
+    key = (PLAYER_KEY if (player and name == player) else name, expr, scale)
     img = _cache.get(key)
     if img is None:
         base = make(spec_for(key[0]), expr)

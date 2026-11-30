@@ -2,7 +2,7 @@
 import math
 import pygame
 
-from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (hilite, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, UP, DOWN, LEFT, RIGHT, text, panel, rupiah, save_game)
 from scenes import Scene, ResultScene, EndingScene, bg_bus
 import buildings as bl
@@ -110,7 +110,7 @@ class TravelScene(Scene):
             cost, dur, veh = self.info(cid)
             sel = k == self.i
             if sel:
-                pygame.draw.rect(scr, (60, 60, 100), (60, y - 4, SW - 120, 36))
+                hilite(scr, (60, y - 4, SW - 120, 36))
             ok = self.st["money"] >= cost
             label = (f"{'>' if sel else ' '} {world.CITIES[cid]['name']:14}  {veh:6}  {rupiah(cost):>11}   "
                      f"lama {dur} waktu")

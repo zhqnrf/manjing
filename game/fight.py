@@ -638,6 +638,8 @@ class FightScene(Scene):
             dfn.meter = min(100, dfn.meter + 6)
             self.sfx.play("block")
             self.spark(hx, hy, (200, 220, 255), 5)
+            import fx
+            fx.boom(hx * S, hy * S - 30, "TANGKIS!", 0.6, (170, 210, 255))
             self.hitstop = 3
         else:
             att.combo = att.combo + 1 if chained else 1
@@ -660,6 +662,12 @@ class FightScene(Scene):
             dfn.meter = min(100, dfn.meter + 8)
             self.sfx.play("kick" if att.state != "punch" else "punch")
             self.spark(hx, hy, (255, 230, 120), 9 if att.state == "special" else 6)
+            import fx
+            if att.state == "special":
+                fx.explode(hx * S, hy * S, 0.55)
+            else:
+                fx.boom(hx * S, hy * S - 30, "tendang" if att.state == "kick" else "pukul",
+                        1.0 if not finisher else 1.3)
             self.hitstop = 7 if att.state == "special" else 4
             self.shake = 8 if att.state == "special" else 5
         if dfn.hp <= 0:
@@ -668,6 +676,10 @@ class FightScene(Scene):
             dfn.vy = -3.2
             dfn.vx = att.facing * 2.6
             self.hitstop = 14
+            import fx
+            fx.boom(dfn.x * S, (dfn.y - 30) * S, "ko", 1.5)
+            fx.dust(dfn.x * S, dfn.y * S, 16)
+            fx.shake(16)
 
     def spark(self, x, y, c, n):
         for _ in range(n):

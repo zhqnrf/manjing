@@ -2,7 +2,7 @@
 import random
 import pygame
 
-from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
+from engine import (hilite, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
                     CONFIRM, UP, DOWN, text, wrap, panel, bar, rupiah)
 from scenes import Scene, bg_sky, skyline
 import sprites as sp
@@ -302,17 +302,22 @@ class WarungScene(Scene):
         self.release(best, c, 1 if best > 0 else -1)
 
     def draw(self, low):
-        bg_sky(low, (130, 200, 250), (230, 240, 255))
-        skyline(low, 0, (150, 165, 190), 4, 120, 30, 80)
-        pygame.draw.rect(low, (150, 150, 150), (0, 112, W, 20))
-        # tenda warung
-        for k in range(0, W, 16):
-            pygame.draw.rect(low, (220, 50, 50) if (k // 16) % 2 == 0 else (240, 240, 240), (k, 0, 16, 16))
-        for k in range(0, W, 16):
-            pygame.draw.polygon(low, (220, 50, 50) if (k // 16) % 2 == 0 else (240, 240, 240),
-                                [(k, 16), (k + 16, 16), (k + 8, 22)])
-        pygame.draw.rect(low, (110, 75, 45), (0, 0, 8, H))
-        pygame.draw.rect(low, (110, 75, 45), (W - 8, 0, 8, H))
+        # langit & kota di belakang (lembut, membulat)
+        bg_sky(low, (120, 190, 245), (236, 244, 255))
+        for k, (x, w, h, c) in enumerate(((10, 40, 70, (170, 186, 214)), (56, 34, 52, (186, 200, 224)),
+                                          (96, 50, 84, (160, 178, 208)), (152, 38, 60, (186, 200, 224)),
+                                          (196, 56, 92, (164, 180, 210)), (258, 44, 66, (182, 196, 222)))):
+            pygame.draw.rect(low, c, (x, 120 - h, w, h + 4), border_top_left_radius=6, border_top_right_radius=6)
+            for wy in range(120 - h + 8, 112, 10):
+                for wx in range(x + 6, x + w - 6, 9):
+                    pygame.draw.rect(low, (214, 226, 242), (wx, wy, 4, 5), border_radius=1)
+        for i in range(3):
+            cx = (i * 120 + self.t // 6) % (W + 80) - 40
+            for dx, r in ((0, 9), (10, 12), (22, 8)):
+                pygame.draw.circle(low, (250, 252, 255), (cx + dx, 26 + i * 9), r)
+        pygame.draw.rect(low, (176, 172, 166), (0, 104, W, 24))
+        for k in range(0, W, 20):
+            pygame.draw.line(low, (160, 156, 150), (k, 104), (k, 128))
         low.set_clip((0, 0, W, 125))
         for c in self.leaving + [c for c in self.cust if c]:
             walking = not c.get("arrived") or c in self.leaving
@@ -320,57 +325,112 @@ class WarungScene(Scene):
             sp.draw_big(low, c["lk"], c["x"], 152, "walk" if walking else "idle",
                         (self.t // 7) % 4 if walking else (self.t // 30) % 2, d)
         low.set_clip(None)
-        # meja
-        pygame.draw.rect(low, (150, 100, 60), (0, 124, W, 8))
-        pygame.draw.rect(low, (120, 80, 50), (0, 132, W, 48))
-        for k in range(0, W, 24):
-            pygame.draw.line(low, (100, 65, 40), (k, 132), (k, H))
-        for k in range(4):
-            x = 40 + k * 80
-            pygame.draw.rect(low, (90, 60, 35), (x - 14, 140, 28, 26))
-            sp.icon(low, k, x, 151)
-        for i, c in enumerate(self.cust):
-            if c and c["arrived"]:
-                x = SPOTS[i]
-                by = 34
-                pygame.draw.rect(low, WHITE, (x + 10, by, 22, 20))
-                pygame.draw.polygon(low, WHITE, [(x + 10, by + 14), (x + 10, by + 20), (x + 4, by + 22)])
-                pygame.draw.rect(low, BLACK, (x + 10, by, 22, 20), 1)
-                sp.icon(low, c["want"], x + 21, by + 10)
-                f = c["pat"] / c["max"]
-                col = GREEN if f > 0.5 else (ORANGE if f > 0.25 else RED)
-                pygame.draw.rect(low, (40, 40, 40), (x + 10, by - 6, 22, 4))
-                pygame.draw.rect(low, col, (x + 10, by - 6, int(22 * f), 4))
-        if self.flash:
-            fl = pygame.Surface((W, H), pygame.SRCALPHA)
-            fl.fill((255, 0, 0, 50))
-            low.blit(fl, (0, 0))
+
+    _icons = {}
+
+    def icon_img(self, k, size):
+        key = (k, size)
+        img = WarungScene._icons.get(key)
+        if img is None:
+            base = pygame.Surface((14, 14), pygame.SRCALPHA)
+            sp.icon(base, k, 7, 7)
+            out = pygame.Surface((14, 14), pygame.SRCALPHA)
+            m = pygame.mask.from_surface(base).to_surface(setcolor=(40, 24, 20, 255), unsetcolor=(0, 0, 0, 0))
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                out.blit(m, (dx, dy))
+            out.blit(base, (0, 0))
+            img = WarungScene._icons[key] = pygame.transform.scale(out, (size, size))
+        return img
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 60), alpha=200)
-        secs = max(0, self.time // 60)
-        text(scr, f"Waktu {secs}", 30, 28, 36, YELLOW if secs > 10 else RED)
-        text(scr, f"Dilayani {self.served}", 250, 28, 36, WHITE)
-        text(scr, f"Kesal {self.angry}", 480, 28, 36, WHITE)
-        text(scr, rupiah(self.money), SW - 40, 28, 36, GREEN, "right")
+        # tiang kayu & tenda bergelombang
+        for x in (0, SW - 34):
+            pygame.draw.rect(scr, (60, 36, 22), (x, 0, 34, SH), border_radius=10)
+            pygame.draw.rect(scr, (124, 82, 50), (x + 4, 0, 26, SH), border_radius=8)
+            pygame.draw.rect(scr, (150, 104, 66), (x + 8, 0, 6, SH), border_radius=3)
+        pygame.draw.rect(scr, (30, 16, 20), (0, 0, SW, 70))
+        for k, x in enumerate(range(-20, SW + 80, 80)):
+            col = (214, 52, 60) if k % 2 == 0 else (250, 240, 226)
+            pygame.draw.rect(scr, col, (x, 0, 80, 64))
+            pygame.draw.circle(scr, (30, 16, 20), (x + 40, 66), 42)
+            pygame.draw.circle(scr, col, (x + 40, 62), 40)
+            pygame.draw.rect(scr, (255, 255, 255, 60) if k % 2 else (236, 90, 96), (x + 6, 6, 68, 8), border_radius=4)
+        pygame.draw.rect(scr, (30, 16, 20), (0, 0, SW, 4))
+        # meja kayu membulat
+        top = 488
+        pygame.draw.rect(scr, (40, 22, 16), (-20, top - 6, SW + 40, SH - top + 30), border_radius=28)
+        pygame.draw.rect(scr, (176, 114, 64), (-20, top, SW + 40, 40), border_radius=22)
+        pygame.draw.rect(scr, (206, 146, 90), (0, top + 6, SW, 8), border_radius=4)
+        pygame.draw.rect(scr, (128, 80, 46), (-20, top + 34, SW + 40, SH - top), border_radius=18)
+        for k in range(14):
+            y = top + 60 + (k * 37) % 170
+            x0 = (k * 173) % SW
+            pygame.draw.line(scr, (112, 68, 38), (x0, y), (x0 + 160, y + 4), 3)
+        # kartu menu 1-4
         for k in range(4):
-            x = (40 + k * 80) * S
-            text(scr, f"[{k + 1}] {ITEMS[k]}", x, 167 * S, 28, YELLOW, "center")
-        for x, y, tm, s, c in self.pops:
-            text(scr, s, x * S, y * S, 32, c, "center")
+            cx = (40 + k * 80) * S
+            r = pygame.Rect(cx - 86, 560, 172, 140)
+            sh = pygame.Surface((r.w, r.h), pygame.SRCALPHA)
+            pygame.draw.rect(sh, (0, 0, 0, 70), (0, 0, r.w, r.h), border_radius=24)
+            scr.blit(sh, (r.x + 4, r.y + 8))
+            pygame.draw.rect(scr, (30, 18, 14), r.inflate(6, 6), border_radius=26)
+            pygame.draw.rect(scr, (255, 244, 224), r, border_radius=24)
+            pygame.draw.rect(scr, (255, 255, 255), (r.x + 12, r.y + 8, r.w - 24, 10), border_radius=5)
+            img = self.icon_img(k, 70)
+            scr.blit(img, img.get_rect(center=(cx, r.y + 56)))
+            text(scr, ITEMS[k], cx, r.y + 100, 28, (70, 40, 30), "center", shadow=False)
+            pygame.draw.circle(scr, (30, 18, 14), (r.x + 16, r.y + 16), 24)
+            pygame.draw.circle(scr, (255, 196, 60), (r.x + 16, r.y + 16), 21)
+            text(scr, str(k + 1), r.x + 16, r.y + 2, 32, (60, 30, 20), "center", shadow=False)
+        # gelembung pesanan
+        for i, c in enumerate(self.cust):
+            if c and c["arrived"]:
+                x = SPOTS[i] * S + 40
+                y = 150
+                r = pygame.Rect(x, y, 120, 104)
+                pygame.draw.rect(scr, (30, 18, 24), r.inflate(8, 8), border_radius=30)
+                pygame.draw.polygon(scr, (30, 18, 24), [(x + 10, y + 80), (x - 22, y + 128), (x + 44, y + 96)])
+                pygame.draw.rect(scr, (255, 255, 255), r, border_radius=28)
+                pygame.draw.polygon(scr, (255, 255, 255), [(x + 14, y + 80), (x - 12, y + 118), (x + 42, y + 92)])
+                pygame.draw.circle(scr, (255, 236, 200), (r.centerx, r.y + 42), 34)
+                img = self.icon_img(c["want"], 64)
+                scr.blit(img, img.get_rect(center=(r.centerx, r.y + 42)))
+                f = c["pat"] / c["max"]
+                col = (90, 210, 110) if f > 0.5 else ((250, 170, 60) if f > 0.25 else (235, 70, 70))
+                bar_r = pygame.Rect(r.x + 14, r.bottom - 22, r.w - 28, 12)
+                pygame.draw.rect(scr, (220, 220, 226), bar_r, border_radius=6)
+                pygame.draw.rect(scr, col, (bar_r.x, bar_r.y, max(12, int(bar_r.w * f)), bar_r.h), border_radius=6)
+        # HUD: kapsul-kapsul
+        secs = max(0, self.time // 60)
+        chips = [(f"Waktu {secs}", YELLOW if secs > 10 else RED, 24, 210),
+                 (f"Dilayani {self.served}", WHITE, 250, 230),
+                 (f"Kesal {self.angry}", (255, 150, 150) if self.angry else WHITE, 496, 190),
+                 (rupiah(self.money), GREEN, SW - 264, 240)]
+        for label, col, x, w in chips:
+            r = pygame.Rect(x, 14, w, 52)
+            pygame.draw.rect(scr, (12, 10, 20), r.inflate(6, 6), border_radius=29)
+            pygame.draw.rect(scr, (34, 30, 54), r, border_radius=26)
+            text(scr, label, r.centerx, r.y + 8, 32, col, "center")
+        for x, y, tm, s_, c in self.pops:
+            text(scr, s_, x * S, y * S + 60, 34, c, "center")
+        if self.flash:
+            fl = pygame.Surface((SW, SH), pygame.SRCALPHA)
+            fl.fill((255, 0, 0, 40))
+            scr.blit(fl, (0, 0))
         if self.count > 0:
+            panel(scr, (SW // 2 - 380, SH // 2 - 140, 760, 170))
             text(scr, "Tekan 1-4 sesuai pesanan!" if self.count > 60 else "BUKA!",
-                 SW // 2, SH // 2 - 100, 56, YELLOW, "center")
-            text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 40,
-                 32, WHITE, "center")
+                 SW // 2, SH // 2 - 116, 52, YELLOW, "center")
+            text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 46,
+                 30, WHITE, "center")
         if self.time <= 0:
-            panel(scr, (SW // 2 - 330, SH // 2 - 120, 660, 240))
-            text(scr, "WARUNG TUTUP!", SW // 2, SH // 2 - 95, 56, YELLOW, "center")
+            panel(scr, (SW // 2 - 330, SH // 2 - 140, 660, 240))
+            text(scr, "WARUNG TUTUP!", SW // 2, SH // 2 - 115, 56, YELLOW, "center")
             text(scr, f"{self.served} dilayani, {self.angry} kesal, {self.wrong} salah", SW // 2,
-                 SH // 2 - 25, 36, WHITE, "center")
-            text(scr, f"Dapat {rupiah(self.money)}", SW // 2, SH // 2 + 20, 40, GREEN, "center")
+                 SH // 2 - 45, 36, WHITE, "center")
+            text(scr, f"Dapat {rupiah(self.money)}", SW // 2, SH // 2, 40, GREEN, "center")
             if self.over > 40:
-                text(scr, "Enter: lanjut", SW // 2, SH // 2 + 75, 30, CREAM, "center")
+                text(scr, "Enter: lanjut", SW // 2, SH // 2 + 55, 30, CREAM, "center")
 
 
 # ================================================================ WAWANCARA
@@ -499,7 +559,7 @@ class InterviewScene(Scene):
         for i, o in enumerate(opts):
             sel = i == self.sel
             if sel:
-                pygame.draw.rect(scr, (60, 60, 100), (x - 10, yy - 4, r[2] - 40, 40))
+                hilite(scr, (x - 10, yy - 4, r[2] - 40, 40))
             text(scr, ("> " if sel else "  ") + o, x, yy, 32, YELLOW if sel else WHITE)
             yy += 46
 

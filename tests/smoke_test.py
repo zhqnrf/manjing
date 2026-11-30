@@ -189,14 +189,15 @@ tap(pygame.K_RETURN, 12)                     # Main Cerita
 assert scene() == "ProfileScene", scene()
 shot("02_profiles")
 tap(pygame.K_RETURN, 12)                     # profil 1 kosong
+assert scene() == "GenderScene", scene()
+shot("02b_gender")
+tap(pygame.K_RETURN, 12)                     # cowok
 assert scene() == "NameScene", scene()
 for ch in "budi":
     frames(1, [(getattr(pygame, "K_" + ch), ch)])
 frames(3)
 shot("03_name")
 tap(pygame.K_RETURN, 12)
-assert scene() == "DifficultyScene"
-tap(pygame.K_RETURN, 12)                     # Normal
 assert scene() == "DialogScene"
 frames(40)
 shot("04_intro")
@@ -261,6 +262,8 @@ go_to("masjid")
 pick("Istirahat")
 frames(3)
 go_to("terminal_desa")
+finish_talk()
+assert st["flags"].get("pamitan")
 settle()
 assert scene() == "TravelScene", scene()
 shot("09_peta")
@@ -311,11 +314,14 @@ play_ojol()
 confirm_result()
 st["slot"] = 0
 st["energy"] = 100
+sk0 = st["skill"]
+st["skill"] = 0                              # pasti ditolak (uji alur penolakan)
 go_to("karir_bdg")
 shot("13_karir")
 pick("Staf Gudang")
 confirm_result()
 assert st["mq"] == 7, st["mq"]
+st["skill"] = sk0
 st["slot"] = 3
 go_to("gang_bdg")
 shot("14_gang")
@@ -601,3 +607,104 @@ assert G.scene.bigmap is None
 frames(5)
 shot("25_gps")
 print("peta ok, waypoint", G.state["waypoint"])
+
+# ================================================================= kisah tambahan
+import kisah
+for ev, choice in [("dimas_judi", "Tolak, tapi"), ("dimas_lanjut", None), ("dinda_lomba", "Pulang nonton"),
+                   ("dinda_beasiswa", None), ("rumah_bocor", "Kirim"), ("ibu_telepon", None)]:
+    G.state = engine.new_state("Uji", 1, 3)
+    st = G.state
+    st.update(job="bank", mq=12, city="bandung", money=2000000, b2=1, day=20)
+    st["flags"].update(beat_dimas_judi=True, dimas_tegur=True, dinda_juara=True)
+    st["events"] = [ev]
+    G.change(city.CityScene(G))
+    settle()
+    for _ in range(60):
+        sc = G.scene
+        if scene() == "IslandScene" and sc.menu and choice:
+            pick(choice)
+            choice = None
+        elif scene() == "IslandScene" and sc.talk:
+            tap(pygame.K_RETURN, 1)
+            tap(pygame.K_RETURN, 1)
+        else:
+            break
+    assert scene() == "IslandScene" and not G.scene.talk and not G.scene.menu, (ev, scene())
+f = G.state["flags"]
+print("kisah events ok, sembuh", f.get("dimas_sembuh"))
+# Pak Sarip -> Yusuf di Kantor Pos Jakarta
+G.state = engine.new_state("Uji", 1, 3)
+G.state.update(job="bank", mq=14, city="jakarta", money=2000000, b2=1, day=20)
+G.state["flags"].update(sarip_titip=True, visit_jkt=True, copet=True, visit_nusa=True)
+G.change(city.CityScene(G))
+settle()
+finish_talk()
+m0 = G.state["money"]
+go_to("pos_jkt")
+finish_talk()
+assert G.state["flags"].get("sarip_done") and G.state["money"] == m0 + 100000
+# Mbak Ayu: 3 obrolan lalu liburan
+G.state.update(city="nusa", slot=0, energy=100)
+G.state["flags"].update(married=True, met_kafe_pantai=True)
+G.change(city.CityScene(G))
+settle()
+finish_talk()
+for k in range(3):
+    G.state["day"] += 1
+    go_to("kafe_pantai")
+    pick("Ngobrol")
+    finish_talk()
+assert G.state["flags"]["ayu_n"] == 3
+go_to("kafe_pantai")
+pick("liburan")
+finish_talk()
+assert G.state["flags"].get("liburan")
+assert len(kisah.epilog(G.state, "rumah")) >= 2, kisah.epilog(G.state, "rumah")
+print("kisah Sarip, Ayu, liburan ok")
+
+# ================================================================= tokoh cewek
+import gender, saga
+G.change(scenes.ProfileScene(G))
+settle()
+G.scene.i = 2
+tap(pygame.K_RETURN, 12)
+if scene() != "GenderScene":
+    tap(pygame.K_RETURN, 12)
+assert scene() == "GenderScene", scene()
+tap(pygame.K_RIGHT, 4)
+shot("02c_gender_cewek")
+tap(pygame.K_RETURN, 12)
+assert scene() == "NameScene"
+tap(pygame.K_RETURN, 12)                     # nama kosong -> Sekar
+assert scene() == "DialogScene"
+assert G.state["gender"] == "p" and G.state["name"] == "Sekar", (G.state["gender"], G.state["name"])
+assert any("Juragan Harto" in m for _, _, m in G.scene.lines)
+frames(30)
+shot("04b_bapak_marah_cewek")
+assert gender.tx("Ketemu Laras dan Rani, Mas.") == "Ketemu Bagas dan Reza, Mbak.", gender.tx("Ketemu Laras dan Rani, Mas.")
+assert gender.tx("Mas Joko") == "Mas Joko"
+G.state.update(job="bank", mq=12, city="bandung", money=5000000, b2=1, day=20)
+for ev, choice in [("jodoh_p", "Tolak"), ("hamil", None)]:
+    G.state["events"] = [ev]
+    G.change(city.CityScene(G))
+    settle()
+    for _ in range(60):
+        sc = G.scene
+        if scene() == "IslandScene" and sc.menu and choice:
+            pick(choice)
+            choice = None
+        elif scene() == "IslandScene" and sc.talk:
+            tap(pygame.K_RETURN, 1)
+            tap(pygame.K_RETURN, 1)
+        else:
+            break
+assert G.state["flags"].get("tolak_harto")
+assert city.stand_npc(G.state, {"type": "kedai"}) in ("Bagas", None)
+G.state.update(mq=13, debt=0)
+saga.propose(G.scene)
+frames(5)
+assert scene() == "DialogScene" and any("Bagas" in w for _, w, _ in G.scene.lines)
+shot("27_nikah_cewek")
+G.state = None
+frames(3)
+print("tokoh cewek ok")

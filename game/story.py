@@ -8,7 +8,8 @@ LAST_DAY = 21
 
 
 def N(st, s):
-    return s.replace("{N}", st.get("name") or "Raka")
+    import gender
+    return gender.tx(s.replace("{N}", st.get("name") or "Raka"))
 
 
 def lines(st, raw):
@@ -74,6 +75,8 @@ def side_quests(st):
     if f.get("sari_ask"):
         out.append(("Dompet Sari", "Rebut dompet Sari dari Bang Codet di Gang Senen (malam hari).",
                     bool(f.get("sari_done"))))
+    import kisah
+    out += kisah.side_quests(st)
     return out
 
 

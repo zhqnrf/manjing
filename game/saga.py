@@ -35,6 +35,7 @@ ENDINGS = [
     ("rani", "Pesta Semalam, Utang Seumur Hidup", "Menuruti Rani dan meminjam pinjol untuk resepsi."),
     ("pinjol", "Lingkaran Pinjol", "Utang keluarga dibiarkan menumpuk sampai Rp 10 juta."),
     ("dipecat", "Kehilangan Pekerjaan", "Terlalu sering tidak masuk kerja."),
+    ("jodoh", "Istri Kedua Juragan", "(Tokoh cewek) Menerima perjodohan demi utang Bapak."),
     ("berbakti", "Anak Berbakti", "Menunda menikah demi membangun rumah untuk Ibu."),
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
     ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
@@ -256,7 +257,8 @@ def new_day(st):
         f["spp_lunas"] = False
         st["spp_due"] = st["day"] + SPP_TIAP
     # alur cerita berurutan
-    beats = [(2, "dinda_cireng"), (4, "ibu_cincin"), (7, "ibu_sakit"), (9, "bapak_diusir")]
+    beats = [(2, "dinda_cireng"), (3, "jodoh_p" if st.get("gender") == "p" else "penjamin"),
+             (4, "ibu_cincin"), (7, "ibu_sakit"), (9, "bapak_diusir")]
     for d, key in beats:
         if since >= d and not f.get("beat_" + key):
             f["beat_" + key] = True
@@ -275,6 +277,8 @@ def new_day(st):
     if f.get("bapak_berubah_siap") and not f.get("beat_bapak_berubah") and mq >= 12:
         f["beat_bapak_berubah"] = True
         ev.append("bapak_berubah")
+    import kisah
+    kisah.new_day(st, since, ev, out)
     # kejadian acak
     if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
         ev.append("bapak_minta")
@@ -324,6 +328,7 @@ def hp_menu(scene):
         opts.append((f"Bayar SPP Dinda {rupiah(SPP)} (jatuh tempo hari {st.get('spp_due')})", "spp",
                      st["money"] >= SPP))
     opts.append(("Kirim Rp 100.000 untuk Ibu", "ibu", st["money"] >= 100000))
+    opts.append(("Telepon Ibu", "telepon"))
     mq = st.get("mq", 0)
     if mq in (9, 10) and not f.get("chat_rani_" + str(st["day"])):
         opts.append(("Chat Rani", "rani"))
@@ -344,6 +349,9 @@ def hp_menu(scene):
             f["spp_lunas"] = True
             scene.sfx.play("coin")
             scene.say([("Dinda", "Makasih, Kak. Dinda janji nggak akan sia-siain. Nanti Dinda yang gantian jagain Kakak.")])
+        elif v == "telepon":
+            import ibu
+            scene.say([("", "Tuut... tuut... Halo? Assalamualaikum, Nak?")] + ibu.talk(st))
         elif v == "ibu":
             st["money"] -= 100000
             st["rep"] += 1
@@ -411,6 +419,17 @@ def _menu(scene, title, opts, pick, info=None):
 
 
 def run_event(scene, ev):
+    import kisah
+    import gender
+    if ev == "jodoh_p":
+        gender.dijodohkan(scene)
+        return
+    if ev == "penjamin":
+        gender.penjamin(scene)
+        return
+    if ev in kisah.EVENTS:
+        kisah.run_event(scene, ev)
+        return
     st = scene.st
     f = st["flags"]
     r_ = rel(st)
@@ -503,6 +522,10 @@ def run_event(scene, ev):
                    ("{N}", "...Pak. Aku cuma mau Bapak pulang ke Ibu. Itu saja."),
                    ("", "Malam itu kamu menangis lama. Bukan karena sedih.")])
     elif ev == "dc":
+        import fx
+        from engine import SW, SH
+        fx.boom(SW // 2, SH // 3, "BRAK! BRAK!", 1.1, (255, 90, 80))
+        fx.shake(10)
         f["dc_day"] = st["day"]
 
         def pick(v):
@@ -536,6 +559,10 @@ def run_event(scene, ev):
                    ("", "Telepon terputus. Kamu duduk di lantai kos sampai azan subuh."),
                    ("", "BAB 3: HATI YANG PATAH. Mungkin kamu butuh udara segar... dan secangkir kopi.")])
     elif ev == "kebakaran":
+        import fx
+        from engine import SW, SH
+        fx.explode(SW // 2, SH // 2 - 60, 1.4)
+        fx.smoke(SW // 2, SH // 2, 24, 1.6)
         def pick(v):
             if v == "dana":
                 st["money"] -= 500000
@@ -554,6 +581,9 @@ def run_event(scene, ev):
                   lambda: _menu(scene, "KEDAI LARAS TERBAKAR", [("Bantu dana Rp 500.000", "dana", st["money"] >= 500000),
                                                                 ("Bantu bersih-bersih & cat ulang (-40 energi)", "tenaga")],
                                 pick))
+    elif ev == "hamil" and st.get("gender") == "p":
+        import gender
+        scene.say(gender.HAMIL_P)
     elif ev == "hamil":
         scene.say([("Laras", "Sayang... duduk dulu. Aku mau kasih lihat sesuatu."),
                    ("", "Laras menyodorkan alat tes kehamilan. Dua garis merah."),
@@ -620,11 +650,8 @@ def at_pasar(scene, b):
                        ("Ibu", "(menangis di tengah pasar) Kamu ini... Ibu nggak minta, Nak... Ibu nggak minta..."),
                        ("", "Pedagang sebelah ikut menyeka mata. Reputasi +2.")])
         elif v == "ngobrol":
-            scene.say([("Ibu", random.choice([
-                "Dagangan sayur lagi ramai. Alhamdulillah, cukup buat makan.",
-                "Bapakmu... ya begitulah. Ibu cuma bisa doa. Kamu jangan ikut-ikutan, ya.",
-                "Kalau capek, pulang. Rumah ini selalu terbuka buat kamu.",
-                "Dinda tiap malam belajar. Katanya mau jadi guru, biar bisa bantu Kakaknya."]))])
+            import ibu
+            scene.say(ibu.talk(st))
     scene.menu = Menu("PASAR DESA", opts, pick, lambda: None, ["Ibu berjualan sayur dan bumbu dapur di sini."])
 
 
@@ -730,6 +757,12 @@ def propose(scene):
     f["married"] = True
     f["married_day"] = st["day"]
     bapak = f.get("bapak_berubah")
+    import gender
+    if st.get("gender") == "p":
+        from city import CityScene
+        save_game(st)
+        g.change(DialogScene(g, gender.propose_lines_p(bapak), lambda: g.change(CityScene(g))))
+        return
     lines = [
         ("kota", "", "Malam itu, kedai sudah tutup. Lampu gantung masih menyala."),
         ("kota", "{N}", "Laras. Aku bukan orang kaya. Gajiku pas-pasan, keluargaku penuh masalah."),
@@ -866,13 +899,21 @@ def ending(scene, eid):
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
         "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
+        "jodoh": f"{name} menerima perjodohan demi utang Bapak. Keluarga selamat, dirinya hilang. Ending buruk.",
         "dipecat": f"{name} kehilangan pekerjaan tetapnya. Ending buruk.",
         "berbakti": f"{name} membangun rumah untuk Ibu dan menyekolahkan adik, merelakan cintanya. Ending pahit-manis.",
         "rumah": f"{name} keluar dari lingkaran utang, menikahi Laras, dan membangun rumah sendiri.",
         "juragan": f"{name} dan Laras membangun usaha kue terbesar di Rejoso. Ending wirausaha.",
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
     }[eid]
-    lines = END_TEXT.get(eid, [])
+    import kisah
+    lines = list(END_TEXT.get(eid, []))
+    if eid == "jodoh":
+        import gender
+        lines = list(gender.JODOH_END)
+    extra = kisah.epilog(st, eid)
+    if extra:
+        lines = lines[:-1] + extra + lines[-1:] if len(lines) > 1 else lines + extra
     end = lambda: g.change(EndingScene(g, good, f"{title}  {stars}", body, eid))
     if lines:
         g.change(DialogScene(g, lines, end))

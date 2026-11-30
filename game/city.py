@@ -33,6 +33,11 @@ def find_building(st, btype):
 
 
 def stand_npc(st, b):
+    import gender
+    return gender.cast(_stand_npc(st, b))
+
+
+def _stand_npc(st, b):
     """Tokoh yang berdiri di depan bangunan (nama, sisi x)."""
     t = b["type"]
     f = st["flags"]
@@ -279,6 +284,9 @@ class StreetScene(Scene):
                     self.talk = None
                     if then:
                         then()
+                else:
+                    import fx
+                    fx.on_line(tk["lines"][tk["i"]][1])
 
     def update_journal(self):
         if self.inp.p(LEFT):
@@ -300,7 +308,8 @@ class StreetScene(Scene):
             story.advance(st, 3)
         if c in ("bandung", "jakarta", "surabaya") and not f.get("copet"):
             f["copet"] = True
-            self.say([("", "Pulau Jawa. Pertama kali kakimu menginjak tanah rantau. Pelabuhan sesak dan bising."),
+            import kisah
+            self.say(kisah.sarip_lines(st) + [("", "Pulau Jawa. Pertama kali kakimu menginjak tanah rantau. Pelabuhan sesak dan bising."),
                       ("", "Turun dari kapal... tiba-tiba seseorang menyenggol {N} dengan keras."),
                       ("{N}", "Hei! Dompetku! COPEEET!"),
                       ("Copet Terminal", "Hehehe, anak kampung. Mau ngejar? Sini kalau berani!")],
@@ -408,11 +417,12 @@ class StreetScene(Scene):
             elif v == "talk":
                 if st.get("mq", 0) == 0:
                     self.say([("Ibu", "Jangan lupa minta surat ke Pak Kades di Balai Desa, Nak.")])
-                elif st.get("mq", 0) <= 2:
-                    self.say([("Ibu", "Tiket kapal ke Jawa Rp 150.000, belum bekal makan. Kumpulkan Rp 200.000 dulu, bantu panen Pak Darmo.")])
                 else:
-                    self.say([("Ibu", "Kamu pulang, Nak? Ibu senang. Jaga kesehatan, jangan lupa makan."),
-                              ("Ibu", "Pamanmu Darto di Surabaya bisa bantu kalau kamu kesulitan.")])
+                    import ibu
+                    extra = []
+                    if st.get("mq", 0) <= 2:
+                        extra = [("Ibu", "Ingat, tiket kapal Rp 150.000 plus bekal. Kumpulkan Rp 200.000 dulu, ya.")]
+                    self.say(ibu.talk(st) + extra)
             elif v == "give":
                 self.give_mom()
             elif v == "save":
@@ -503,6 +513,10 @@ class StreetScene(Scene):
         def start():
             g.change(WarungScene(g, lambda r: self.warung_done(r, b), self.pay(b)))
         key = "met_" + b["id"]
+        if owner == "Mbak Ayu" and st["flags"].get(key):
+            import kisah
+            kisah.at_ayu(self, b, start)
+            return
         if not st["flags"].get(key):
             st["flags"][key] = True
             self.say([(owner, "Lagi cari kerja? Bantuin jaga warung, ya!"),
@@ -605,6 +619,9 @@ class StreetScene(Scene):
     def at_kantorpos(self, b):
         st = self.st
         f = st["flags"]
+        import kisah
+        if kisah.at_kantorpos(self, b):
+            return
         if f.get("ibu_minta") and not f.get("kirim"):
             def pick(v):
                 if v == "send":
@@ -943,7 +960,12 @@ class StreetScene(Scene):
             return
         from travel import TravelScene
         save_game(st)
-        self.game.change(TravelScene(self.game, b["type"]))
+        go = lambda: self.game.change(TravelScene(self.game, b["type"]))
+        if st["city"] == "desa" and b["type"] == "kapal" and not st["flags"].get("merantau"):
+            import kisah
+            kisah.pamitan(self, go)
+        else:
+            go()
 
     at_stasiun = at_terminal
     at_kapal = at_terminal
@@ -1060,9 +1082,10 @@ class StreetScene(Scene):
         if self.settings.get("hints", True):
             goal = "Tujuan: " + story.objective(st)
             gw = text(scr, goal, 30, 88, 28, YELLOW, shadow=False).w
-            strip = pygame.Surface((gw + 24, 34), pygame.SRCALPHA)
-            strip.fill((10, 10, 30, 190))
-            scr.blit(strip, (18, 82))
+            strip = pygame.Surface((gw + 28, 36), pygame.SRCALPHA)
+            pygame.draw.rect(strip, (10, 10, 30, 200), (0, 0, gw + 28, 36), border_radius=18)
+            pygame.draw.rect(strip, (255, 206, 90, 150), (0, 0, gw + 28, 36), 2, border_radius=18)
+            scr.blit(strip, (16, 81))
             text(scr, goal, 30, 88, 28, YELLOW)
         # peta ala GTA: radar + panah GPS
         import gamemap
@@ -1135,7 +1158,7 @@ class StreetScene(Scene):
             x = r[0] + 30 + i * 260
             col = YELLOW if i == page else GREY
             if i == page:
-                pygame.draw.rect(scr, (80, 64, 44), (x - 10, r[1] + 14, 240, 40))
+                pygame.draw.rect(scr, (90, 72, 50), (x - 14, r[1] + 14, 240, 40), border_radius=20)
             text(scr, tname, x, r[1] + 20, 32, col)
         text(scr, "< > ganti halaman   TAB/Esc tutup", r[0] + r[2] - 24, r[1] + 24, 24, GREY, "right")
         y = r[1] + 76
@@ -1177,7 +1200,7 @@ class StreetScene(Scene):
                 y += 8
         else:
             stt = st["stats"]
-            rows = [f"Nama: {st.get('name')}    Kesulitan: {diff_of(st)['name']}    Kota: {self.city['name']}",
+            rows = [f"Nama: {st.get('name')}    Kota: {self.city['name']}",
                     f"Uang {rupiah(st['money'])}   Energi {st['energy']}   Skill {st['skill']}/10   Reputasi {st['rep']}",
                     f"CV: {'ada' if st['cv'] else 'belum'}    Sisa waktu: {story.LAST_DAY - st['day']} hari",
                     f"Ojol {stt.get('ojol', 0)}x   Warung {stt.get('warung', 0)}x   Kerja total {stt.get('kerja', 0)}x   "

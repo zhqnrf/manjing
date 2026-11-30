@@ -57,9 +57,13 @@ class Game:
         self.next_scene = scene
 
     def step(self, events):
+        import gender
+        gender.apply(self.state)
         if self.next_scene is not None:
             self.scene = self.next_scene
             self.next_scene = None
+            import fx
+            fx.clear()
             self.fade = 255
         self.input.begin()
         for e in events:
@@ -79,10 +83,15 @@ class Game:
         if self.fade > 120:
             self.input.pressed.clear()
         self.scene.update()
+        import fx
+        fx.update()
         import sprites
         sprites.begin_frame(self.low)
         self.scene.draw(self.low)
         ox, oy = getattr(self.scene, "shake_off", (0, 0))
+        if self.settings.get("shake", True):
+            fx_ox, fx_oy = fx.shake_offset()
+            ox, oy = ox + fx_ox, oy + fx_oy
         if ox or oy:
             self.screen.fill((0, 0, 0))
             self.screen.blit(pygame.transform.scale(self.low, (SW, SH)), (ox, oy))
@@ -90,6 +99,7 @@ class Game:
             pygame.transform.scale(self.low, (SW, SH), self.screen)
         sprites.flush(self.screen, SW // W, ox, oy)
         self.scene.draw_ui(self.screen)
+        fx.draw(self.screen)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)
             self.screen.blit(self.fade_surf, (0, 0))

@@ -55,3 +55,20 @@ Pindah kota di Pulau Jawa lewat terminal (bus) atau stasiun (kereta). Pindah pul
 - Pengaturan: volume musik & efek, layar penuh, kecepatan teks, getar layar, petunjuk Tujuan, hapus semua data
 - Tata Cara Main: 6 halaman panduan di menu utama & menu jeda
 - Buku Catatan (TAB): misi, pesan HP, status, daftar semua lowongan & syaratnya
+
+## Tokoh utama: cowok atau cewek
+Di awal pilih tokoh. Teks dan sebagian cerita berbeda:
+- **Cowok** (Raka): Bapak menuntutnya menanggung utang sebagai anak laki-laki pertama, lalu diam-diam memakai KTP-nya jadi penjamin pinjol. Pacar Rani, jodoh Laras (Kedai Kue Laras).
+- **Cewek** (Sekar): Bapak mau menjodohkannya dengan Juragan Harto (60 tahun) supaya utang lunas. Bisa ditolak, atau diterima (ending buruk "Istri Kedua Juragan"). Pacar Reza, jodoh Bagas.
+Keduanya dibuka dengan adegan Bapak pulang marah-marah dan menyuruh ikut bayar utangnya.
+
+## Kisah tambahan
+- Pamitan di Pelabuhan Rejoso (Ibu & Dinda, gelang manik), Pak Sarip di kapal menitip surat untuk anaknya Yusuf (Kantor Pos Jakarta).
+- Dimas terjerat judi online: pinjami, temani berhenti, atau cuek. Hasilnya muncul di ending.
+- Lomba cerdas cermat Dinda vs lembur kantor; kalau Dinda juara, ia dapat beasiswa (SPP gratis).
+- Atap rumah bocor, telepon Ibu, obrolan berseri dengan Ibu (di rumah, pasar, atau HP > Telepon Ibu).
+- Nusa Indah: kisah Mbak Ayu (3 obrolan) dan liburan keluarga setelah menikah.
+- Epilog ending menyesuaikan pilihan-pilihan di atas.
+
+## Efek
+Tulisan komik saat gelut (BUK!, DUAK!, GEDEBUM!), ledakan & asap (kebakaran kedai, jurus), debu saat lari, kabut pagi & malam, bayangan awan di siang hari, getar layar.

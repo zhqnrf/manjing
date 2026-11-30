@@ -53,6 +53,8 @@ def font(size):
 
 
 def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
+    import gender
+    s = gender.tx(s)
     f = font(size)
     img = f.render(s, False, color)
     r = img.get_rect()
@@ -86,13 +88,61 @@ def wrap(s, size, maxw):
     return out
 
 
+_PANEL_CACHE = {}
+
+
+def _panel_surface(w, h, color, border, alpha):
+    key = (w, h, color, border, alpha)
+    img = _PANEL_CACHE.get(key)
+    if img is not None:
+        return img
+    if len(_PANEL_CACHE) > 120:
+        _PANEL_CACHE.clear()
+    pad = 10                                   # ruang untuk bayangan
+    rad = max(6, min(22, w // 6, h // 3))
+    img = pygame.Surface((w + pad * 2, h + pad * 2), pygame.SRCALPHA)
+    # bayangan lembut di bawah
+    for i in range(4, 0, -1):
+        pygame.draw.rect(img, (0, 0, 0, 28), (pad - i + 2, pad - i + 8, w + i * 2, h + i * 2),
+                         border_radius=rad + i)
+    # isi bergradasi (atas sedikit lebih terang)
+    body = pygame.Surface((w, h), pygame.SRCALPHA)
+    top = tuple(min(255, c + 26) for c in color)
+    for y in range(h):
+        k = y / max(1, h - 1)
+        c = tuple(int(top[j] + (color[j] - top[j]) * k) for j in range(3))
+        pygame.draw.line(body, (*c, alpha), (0, y), (w, y))
+    mask = pygame.Surface((w, h), pygame.SRCALPHA)
+    pygame.draw.rect(mask, (255, 255, 255, 255), (0, 0, w, h), border_radius=rad)
+    body.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    # garis luar gelap, bingkai krem, kilau tipis di dalam
+    pygame.draw.rect(img, (12, 10, 20, 255), (pad - 3, pad - 3, w + 6, h + 6), border_radius=rad + 3)
+    img.blit(body, (pad, pad))
+    pygame.draw.rect(img, border, (pad, pad, w, h), 3, border_radius=rad)
+    pygame.draw.rect(img, (255, 255, 255, 40), (pad + 5, pad + 5, w - 10, h - 10), 2, border_radius=max(2, rad - 5))
+    _PANEL_CACHE[key] = img
+    return img
+
+
 def panel(surf, rect, color=(20, 20, 40), border=CREAM, alpha=230):
     r = pygame.Rect(rect)
-    box = pygame.Surface(r.size, pygame.SRCALPHA)
-    box.fill((*color, alpha))
-    surf.blit(box, r.topleft)
-    pygame.draw.rect(surf, border, r, 4)
-    pygame.draw.rect(surf, BLACK, r.inflate(4, 4), 2)
+    if r.w < 8 or r.h < 8:
+        return
+    surf.blit(_panel_surface(r.w, r.h, tuple(color), tuple(border), alpha), (r.x - 10, r.y - 10))
+
+
+def pill(surf, rect, color=(255, 196, 60), glow=True):
+    """Sorotan pilihan menu: kapsul membulat."""
+    r = pygame.Rect(rect)
+    rad = r.h // 2
+    if glow:
+        g = pygame.Surface((r.w + 12, r.h + 12), pygame.SRCALPHA)
+        pygame.draw.rect(g, (*color, 50), (0, 0, r.w + 12, r.h + 12), border_radius=rad + 6)
+        surf.blit(g, (r.x - 6, r.y - 6))
+    pygame.draw.rect(surf, (12, 10, 20), r.inflate(4, 4), border_radius=rad + 2)
+    pygame.draw.rect(surf, color, r, border_radius=rad)
+    hi = tuple(min(255, c + 50) for c in color)
+    pygame.draw.rect(surf, hi, (r.x + rad // 2, r.y + 3, r.w - rad, max(2, r.h // 5)), border_radius=rad)
 
 
 def bar(surf, x, y, w, h, frac, color, back=(40, 40, 50)):
@@ -424,3 +474,13 @@ def wipe_all():
             os.remove(os.path.join(data_dir(), name))
         except OSError:
             pass
+
+
+def hilite(surf, rect):
+    """Sorotan baris terpilih (teks tetap kuning): kapsul transparan berbingkai."""
+    r = pygame.Rect(rect)
+    rad = r.h // 2
+    g = pygame.Surface(r.size, pygame.SRCALPHA)
+    pygame.draw.rect(g, (255, 196, 60, 46), (0, 0, r.w, r.h), border_radius=rad)
+    surf.blit(g, r.topleft)
+    pygame.draw.rect(surf, (255, 206, 90), r, 2, border_radius=rad)
