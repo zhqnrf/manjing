@@ -162,7 +162,7 @@ class OjolScene(Scene):
         if not (self.inv > 0 and (self.t // 4) % 2):
             sp.motor(low, 62, self.y + 1, (30, 160, 80), 1)
             sp.draw_person(low, data.PLAYER_LOOK | {"hat": "helm", "hatc": (30, 160, 80)},
-                           56, self.y - 4, "ride", 0, 1)
+                           55, self.y - 2, "ride", 0, 1)
 
     def draw_ui(self, scr):
         panel(scr, (12, 12, SW - 24, 60), alpha=200)
@@ -313,11 +313,13 @@ class WarungScene(Scene):
                                 [(k, 16), (k + 16, 16), (k + 8, 22)])
         pygame.draw.rect(low, (110, 75, 45), (0, 0, 8, H))
         pygame.draw.rect(low, (110, 75, 45), (W - 8, 0, 8, H))
+        low.set_clip((0, 0, W, 125))
         for c in self.leaving + [c for c in self.cust if c]:
             walking = not c.get("arrived") or c in self.leaving
             d = c.get("d", 1 if c["x"] < 160 else -1) if walking else (1 if c["x"] < 160 else -1)
             sp.draw_big(low, c["lk"], c["x"], 152, "walk" if walking else "idle",
                         (self.t // 7) % 4 if walking else (self.t // 30) % 2, d)
+        low.set_clip(None)
         # meja
         pygame.draw.rect(low, (150, 100, 60), (0, 124, W, 8))
         pygame.draw.rect(low, (120, 80, 50), (0, 132, W, 48))
@@ -449,8 +451,10 @@ class InterviewScene(Scene):
             pygame.draw.line(low, (150, 150, 150), (255, y), (283, y))
         pygame.draw.rect(low, (60, 120, 70), (30, 60, 14, 42))
         pygame.draw.circle(low, (70, 150, 80), (37, 56), 10)
-        sp.draw_big(low, data.LOOK_HRD, 218, 104, "idle", (self.t // 40) % 2, -1)
-        sp.draw_big(low, data.PLAYER_LOOK, 102, 104, "idle", (self.t // 35) % 2, 1)
+        low.set_clip((0, 0, W, 76))
+        sp.draw_big(low, data.LOOK_HRD, 218, 112, "idle", (self.t // 40) % 2, -1)
+        sp.draw_big(low, data.PLAYER_LOOK, 102, 112, "idle", (self.t // 35) % 2, 1)
+        low.set_clip(None)
         pygame.draw.rect(low, (110, 75, 50), (128, 70, 64, 8))
         pygame.draw.rect(low, (90, 60, 40), (132, 78, 56, 26))
         pygame.draw.rect(low, (240, 240, 240), (150, 66, 14, 4))

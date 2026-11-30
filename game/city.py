@@ -73,6 +73,7 @@ class CityScene(Scene):
         self.menu = None
         self.talk = None
         self.journal = None
+        self.bigmap = None
         self.toasts = []
         rng = random.Random()
         n = 6 if st["city"] == "desa" else 11
@@ -82,7 +83,8 @@ class CityScene(Scene):
         self.cars = []
         self.car_t = 60
         if intro:
-            self.toast("A/D atau Panah: jalan.  E: masuk / ngobrol.  TAB: Buku Catatan.")
+            self.toast("A/D atau Panah: jalan.  E: masuk / ngobrol.  TAB: Buku Catatan.  P: Peta.")
+            self.toast("Ikuti bintang kuning di radar & panah di layar untuk menuju tujuan misi.")
         if arrived:
             self.arrival()
         self.check_quests()
@@ -183,6 +185,10 @@ class CityScene(Scene):
         if self.journal is not None:
             self.update_journal()
             return
+        if self.bigmap is not None:
+            if self.bigmap.update(self.inp, self.sfx):
+                self.bigmap = None
+            return
         if self.menu:
             m = self.menu
             m.update(self.inp, self.sfx)
@@ -194,6 +200,11 @@ class CityScene(Scene):
             return
         if self.inp.p(pygame.K_TAB, pygame.K_q):
             self.journal = 0
+            self.sfx.play("select")
+            return
+        if self.inp.p(pygame.K_p):
+            import gamemap
+            self.bigmap = gamemap.BigMap(self)
             self.sfx.play("select")
             return
 
@@ -911,7 +922,8 @@ class CityScene(Scene):
                     bl.R(low, (60, 60, 70), x, GROUND - 46, 2, 48)
                     bl.R(low, (60, 60, 70), x, GROUND - 46, 9, 2)
                     bl.R(low, (255, 240, 170) if night else (210, 210, 210), x + 7, GROUND - 44, 3, 2)
-        # tokoh berdiri
+        # tokoh berdiri (malam: digelapkan)
+        sp.TINT = (150, 150, 196) if night else None
         for b in self.city["buildings"]:
             who = stand_npc(st, b)
             if not who:
@@ -936,6 +948,7 @@ class CityScene(Scene):
         sp.shadow(low, px, WALK_Y + 1)
         sp.draw_person(low, data.PLAYER_LOOK, px, WALK_Y, "walk" if self.walking else "idle",
                        (self.t // 7) % 4 if self.walking else (self.t // 30) % 2, self.face)
+        sp.TINT = None
         for c in self.cars:
             x = int(c["x"] - cam)
             if -60 < x < W + 60:
@@ -983,17 +996,12 @@ class CityScene(Scene):
             strip.fill((10, 10, 30, 190))
             scr.blit(strip, (18, 82))
             text(scr, goal, 30, 88, 28, YELLOW)
-        # peta mini
-        mw = SW - 200
-        mx, my = 100, SH - 22
-        pygame.draw.rect(scr, (10, 10, 25), (mx - 8, my - 10, mw + 16, 20))
-        pygame.draw.line(scr, (120, 120, 140), (mx, my), (mx + mw, my), 2)
-        for b in self.city["buildings"]:
-            bx = mx + int(door_x(b) / self.city["w"] * mw)
-            pygame.draw.rect(scr, (200, 200, 120), (bx - 2, my - 5, 4, 10))
-        pxm = mx + int(self.px / self.city["w"] * mw)
-        pygame.draw.circle(scr, (90, 200, 255), (pxm, my), 7)
-        pygame.draw.circle(scr, BLACK, (pxm, my), 7, 2)
+        # peta ala GTA: radar + panah GPS
+        import gamemap
+        quiet = self.talk or self.menu or self.journal is not None or self.bigmap is not None
+        if not quiet:
+            gamemap.draw_gps(scr, self)
+            gamemap.draw_radar(scr, self)
 
         b = self.near()
         if b and not self.menu and not self.talk and self.journal is None:
@@ -1013,6 +1021,8 @@ class CityScene(Scene):
             self.draw_journal(scr)
         if self.menu:
             self.menu.draw(scr)
+        if self.bigmap is not None:
+            self.bigmap.draw(scr)
 
     def sign_y(self, b):
         t = b["type"]

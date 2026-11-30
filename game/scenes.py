@@ -156,7 +156,7 @@ def bg_bus(low, t):
     pygame.draw.circle(low, (20, 20, 20), (bx + 25, by - 5), 7)
     pygame.draw.circle(low, (20, 20, 20), (bx + 115, by - 5), 7)
     low.set_clip((bx + 50, by - 38, 16, 12))
-    sp.draw_person(low, data.PLAYER_LOOK, bx + 57, by - 10, "idle", 0, 1)
+    sp.draw_person(low, data.PLAYER_LOOK, bx + 57, by + 12, "idle", 0, 1)
     low.set_clip(None)
 
 
@@ -237,6 +237,7 @@ class DialogScene(Scene):
         bg = self.lines[self.k][0]
         BACKGROUNDS.get(bg, bg_kota)(low, self.t)
         low.scroll(0, -30)
+        sp.shift_queue(0, -30)
         low.fill(low.get_at((0, H - 31)), (0, H - 30, W, 30))
 
     def draw_ui(self, scr):
@@ -653,7 +654,8 @@ HELP_PAGES = [
         "Gelut LAN: satu PC jadi Host, PC lain Gabung (WiFi sama). Lihat menu Gelut LAN.",
     ]),
     ("TOMBOL & AKUN", [
-        "Di kota: A/D jalan, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, Esc menu jeda.",
+        "Di kota: A/D jalan, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, P Peta, Esc menu jeda.",
+        "Radar bundar (kanan bawah) & bintang kuning menunjukkan tujuan misi. Di Peta (P) bisa pasang tanda GPS.",
         "Buku Catatan: daftar misi, pesan HP, status, dan semua lowongan beserta syaratnya.",
         "Profil: 3 slot save. Bisa lanjut, reset dari awal, atau hapus lewat menu Main Cerita.",
         "Game tersimpan otomatis saat tidur, pindah kota, dan menyelesaikan kerja.",

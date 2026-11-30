@@ -255,14 +255,8 @@ class Fighter:
     def draw(self, low):
         pose, fr = self.pose()
         sp.shadow(low, self.x, FLOOR + 1, 26)
-        img = big_person(self.look, pose, fr, self.facing)
-        if self.flash and (self.flash // 2) % 2:
-            img = img.copy()
-            img.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
-        if pose == "ko":
-            low.blit(img, (int(self.x) - 48, int(self.y) - 46))
-        else:
-            low.blit(img, (int(self.x) - 32, int(self.y) - 94))
+        sp.draw_big(low, self.look, self.x, self.y, pose, fr, self.facing, scale=3,
+                    flash=bool(self.flash and (self.flash // 2) % 2))
 
 
 # ================================================================== AI CPU
@@ -424,7 +418,6 @@ class CharSelectScene(Scene):
         for k, f in enumerate(data.FIGHTERS):
             x = 160 - (n * 16) // 2 + k * 16 + 8
             pygame.draw.rect(low, (40, 40, 60), (x - 7, 4, 14, 20))
-            low.blit(sp.person(f["look"], "idle", 0, 1), (x - 8, 5), (8, 6, 16, 19))
             if k == self.sel[0]:
                 pygame.draw.rect(low, (90, 150, 255), (x - 7, 4, 14, 20), 1)
             if k == self.sel[1]:
@@ -433,6 +426,15 @@ class CharSelectScene(Scene):
     def draw_ui(self, scr):
         text(scr, "PILIH JAGOAN", SW // 2, 112, 50, YELLOW, "center")
         import portrait
+        n = len(data.FIGHTERS)
+        for k, f in enumerate(data.FIGHTERS):
+            x = (160 - (n * 16) // 2 + k * 16 + 8) * S
+            face = portrait.get(portrait.FIGHTER_NAMES.get(f["id"], f["name"]), "normal", 0.62)
+            scr.blit(face, (x - 26, 18), (2, 4, 52, 74))
+            if k == self.sel[0]:
+                pygame.draw.rect(scr, (90, 150, 255), (x - 28, 16, 56, 80), 4)
+            if k == self.sel[1]:
+                pygame.draw.rect(scr, (235, 75, 75), (x - 32, 12, 64, 88), 4)
         for i in range(2):
             f = data.FIGHTERS[self.sel[i]]
             pn = portrait.FIGHTER_NAMES.get(f["id"], f["name"])

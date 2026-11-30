@@ -222,3 +222,55 @@ def ending_text(st, cid):
 
 def tip(owner):
     return random.choice(world.TIPS.get(owner, ["Semangat, Nak!"]))
+
+
+# ------------------------------------------------------------------ penanda tujuan (untuk peta/GPS)
+def _first(city, types):
+    for t in types:
+        for b in world.CITIES[city]["buildings"]:
+            if b["type"] == t:
+                return b["id"]
+    return None
+
+
+def target(st):
+    """(kota, id_bangunan, label) tujuan misi saat ini, atau None."""
+    city = st["city"]
+    mq = st.get("mq", 0)
+
+    def go(c, bid, label):
+        if c == city:
+            return (city, bid, label)
+        stn = _first(city, ("terminal", "stasiun"))
+        return (city, stn, f"Naik bus/kereta ke {world.CITIES[c]['name']}") if stn else None
+    if st["slot"] >= 3 and mq >= 3:
+        bid = _first(city, ("rumah", "kos", "masjid"))
+        return (city, bid, "Tempat tidur") if bid else None
+    if mq == 0:
+        return go("desa", "balai", "Pak Kades")
+    if mq == 1:
+        return go("desa", "sawah", "Bantu panen")
+    if mq == 2:
+        return (city, _first(city, ("terminal", "stasiun")), "Berangkat ke Bandung")
+    if mq == 3:
+        return go("bandung", "alun", "Temui Dimas")
+    if mq == 4:
+        bid = _first(city, ("warung", "ojol"))
+        return (city, bid, "Cari uang") if bid and city != "desa" else go("bandung", "warung_bdg", "Cari uang")
+    if mq == 5:
+        bid = _first(city, ("kursus",))
+        return (city, bid, "CV & kursus") if bid else go("bandung", "kursus_bdg", "CV & kursus")
+    if mq == 6:
+        bid = _first(city, ("karir",))
+        return (city, bid, "Melamar kerja") if bid else go("bandung", "karir_bdg", "Melamar kerja")
+    if mq == 7 and st["day"] <= 12:
+        if st["day"] >= 10:
+            return go("jakarta", "mal", "Job Fair")
+        bid = _first(city, ("kursus",))
+        return (city, bid, "Naikkan Skill") if bid else None
+    ok = eligible(st)
+    if ok:
+        c = max(ok, key=lambda c: c["tier"])
+        return go(c["city"], _first(c["city"], ("karir",)), f"Lamar {c['pos']}")
+    bid = _first(city, ("kursus",))
+    return (city, bid, "Naikkan Skill") if bid else None

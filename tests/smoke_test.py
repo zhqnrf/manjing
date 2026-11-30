@@ -417,3 +417,22 @@ assert scene() == "FightScene"
 frames(200)
 shot("22_fight_vs")
 print("SEMUA TES LULUS. frames:", G.frames)
+
+# ================================================================= peta ala GTA
+G.state = engine.new_state("Peta", 1, 3)
+G.state.update(city="jakarta", x=300, mq=6)
+G.change(city.CityScene(G))
+settle()
+shot("23_radar")
+tap(pygame.K_p, 4)
+assert G.scene.bigmap is not None
+tap(pygame.K_RIGHT, 2)
+tap(pygame.K_RIGHT, 2)
+tap(pygame.K_RETURN, 2)
+assert G.state.get("waypoint"), "tanda GPS harus terpasang"
+shot("24_peta_besar")
+tap(pygame.K_p, 4)
+assert G.scene.bigmap is None
+frames(5)
+shot("25_gps")
+print("peta ok, waypoint", G.state["waypoint"])

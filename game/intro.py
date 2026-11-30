@@ -152,6 +152,11 @@ class SplashScene(Scene):
         self.walkers = [(random.uniform(-40, W), random.choice([-1, 1]), sp.random_look(), random.uniform(0.3, 0.6))
                         for _ in range(4)]
         letters()
+        import data
+        self.warm = [(data.PLAYER_LOOK, p, f) for p, f in (("idle", 0), ("idle", 1), ("walk", 0), ("walk", 1),
+                                                            ("walk", 2), ("walk", 3))]
+        for lk in sp.look_pool():
+            self.warm += [(lk, "walk", f) for f in range(4)] + [(lk, "idle", 0), (lk, "idle", 1)]
         self.done_t = self.START + self.PER * len(NAME) + 120
 
     def reveal(self):
@@ -167,6 +172,11 @@ class SplashScene(Scene):
 
     def update(self):
         super().update()
+        import hdpeople
+        for _ in range(3):
+            if self.warm:
+                lk, p, f = self.warm.pop()
+                hdpeople.person(lk, p, f, 1)
         if self.t > 10 and (self.inp.pressed or self.t >= self.done_t):
             self.finish()
             return

@@ -39,7 +39,22 @@ STYLES = ["pendek", "pendek", "rapi", "jabrik", "keriting", "gondrong"]
 TOPS = ["kaos", "kaos", "kemeja", "jaket", "batik", "belang"]
 
 
+_POOL = []
+
+
+def look_pool():
+    if not _POOL:
+        r = random.Random(2024)
+        for _ in range(16):
+            _POOL.append(_gen_look(r))
+    return _POOL
+
+
 def random_look(rng=random):
+    return rng.choice(look_pool())
+
+
+def _gen_look(rng):
     hat = rng.choice(HATS)
     female = hat == "hijab" or rng.random() < 0.3
     style = rng.choice(["kuncir", "gondrong"]) if female and hat != "hijab" else rng.choice(STYLES)
@@ -457,8 +472,75 @@ def big(lk, pose="idle", frame=0, facing=1, scale=2):
     return img
 
 
-def draw_big(surf, lk, x, y, pose="idle", frame=0, facing=1):
-    """Orang ukuran 2x, kaki di (x, y)."""
+# ------------------------------------------------------------------ tokoh HD (digambar di layar)
+LOW = None          # surface dunia 320x180 (diset Game)
+TINT = None         # warna pengali untuk tokoh (mis. malam hari)
+_queue = []
+_scaled = {}
+
+
+def begin_frame(low):
+    global LOW, TINT
+    LOW = low
+    TINT = None
+    _queue.clear()
+
+
+def shift_queue(dx, dy):
+    for q in _queue:
+        q["x"] += dx
+        q["y"] += dy
+
+
+def _push(surf, lk, x, y, pose, frame, facing, scale, flash=False):
+    clip = surf.get_clip()
+    full = clip == surf.get_rect()
+    _queue.append({"lk": lk, "x": x, "y": y, "pose": pose, "frame": frame, "facing": facing, "scale": scale,
+                   "clip": None if full else clip, "tint": TINT, "flash": flash})
+
+
+def _hd(q):
+    import hdpeople
+    key = (look_key(q["lk"]), q["pose"], q["frame"], q["facing"], q["scale"], q["tint"], q["flash"])
+    img = _scaled.get(key)
+    if img is None:
+        base = hdpeople.person(q["lk"], q["pose"], q["frame"], q["facing"])
+        img = pygame.transform.scale(base, (base.get_width() * q["scale"], base.get_height() * q["scale"]))
+        if q["tint"]:
+            img = img.copy()
+            img.fill((*q["tint"], 255), special_flags=pygame.BLEND_RGBA_MULT)
+        if q["flash"]:
+            img = img.copy()
+            img.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
+        if len(_scaled) > 3000:
+            _scaled.clear()
+        _scaled[key] = img
+    return img
+
+
+def flush(screen, S, ox=0, oy=0):
+    """Gambar semua tokoh yang diantre ke layar (dipanggil Game setelah dunia dibesarkan)."""
+    for q in _queue:
+        img = _hd(q)
+        sc = q["scale"]
+        if q["pose"] == "ko":
+            pos = (int(q["x"] * S) - 52 * sc + ox, int(q["y"] * S) - 46 * sc + oy)
+        else:
+            pos = (int(q["x"] * S) - 32 * sc + ox, int(q["y"] * S) - 102 * sc + oy)
+        if q["clip"]:
+            cx, cy, cw, ch = q["clip"]
+            screen.set_clip(pygame.Rect(cx * S + ox, cy * S + oy, cw * S, ch * S))
+        screen.blit(img, pos)
+        if q["clip"]:
+            screen.set_clip(None)
+    _queue.clear()
+
+
+def draw_big(surf, lk, x, y, pose="idle", frame=0, facing=1, scale=4, flash=False):
+    """Tokoh besar (minigame/gelut), kaki di (x, y)."""
+    if surf is LOW:
+        _push(surf, lk, x, y, pose, frame, facing, scale, flash)
+        return
     if pose == "ko":
         surf.blit(big(lk, pose, frame, facing), (int(x) - 48, int(y) - 46))
     else:
@@ -466,6 +548,9 @@ def draw_big(surf, lk, x, y, pose="idle", frame=0, facing=1):
 
 
 def draw_person(surf, lk, x, y, pose="idle", frame=0, facing=1):
+    if surf is LOW:
+        _push(surf, lk, x, y, pose, frame, facing, 2)
+        return
     img = person(lk, pose, frame, facing)
     if pose == "ko":
         surf.blit(img, (int(x) - 24, int(y) - 23))

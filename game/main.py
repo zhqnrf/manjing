@@ -68,6 +68,8 @@ class Game:
         if self.fade > 120:
             self.input.pressed.clear()
         self.scene.update()
+        import sprites
+        sprites.begin_frame(self.low)
         self.scene.draw(self.low)
         ox, oy = getattr(self.scene, "shake_off", (0, 0))
         if ox or oy:
@@ -75,6 +77,7 @@ class Game:
             self.screen.blit(pygame.transform.scale(self.low, (SW, SH)), (ox, oy))
         else:
             pygame.transform.scale(self.low, (SW, SH), self.screen)
+        sprites.flush(self.screen, SW // W, ox, oy)
         self.scene.draw_ui(self.screen)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)
