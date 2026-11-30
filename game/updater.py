@@ -135,11 +135,18 @@ class Updater:
             f'start "" "{exe}"\r\n'
             'del "%~f0"\r\n'
         )
-        with open(bat, "w", encoding="ascii", errors="replace") as f:
+        with open(bat, "w", encoding="ascii", errors="replace", newline="") as f:
             f.write(script)
-        flags = 0x08000000 | 0x00000008   # CREATE_NO_WINDOW | DETACHED_PROCESS
-        subprocess.Popen(["cmd", "/c", bat], creationflags=flags, close_fds=True)
-        return True
+        base = 0x08000000 | 0x00000200   # CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP
+        for flags in (base | 0x01000000, base):   # coba lepas dari job object dulu
+            try:
+                subprocess.Popen(["cmd", "/c", bat], creationflags=flags, close_fds=True,
+                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                                 stderr=subprocess.DEVNULL)
+                return True
+            except OSError:
+                continue
+        return False
 
     @staticmethod
     def _nice(e):
