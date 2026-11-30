@@ -244,13 +244,10 @@ class DialogScene(Scene):
         r = (40, SH - 210, SW - 80, 190)
         panel(scr, r)
         tx = r[0] + 30
-        import world
-        lk = data.PLAYER_LOOK if who == self.name else world.LOOKS.get(who)
-        if lk:
-            pygame.draw.rect(scr, (40, 40, 70), (r[0] + 16, r[1] + 14, 128, 162))
-            scr.blit(sp.portrait(lk, 5), (r[0] + 20, r[1] + 18), (0, 0, 120, 154))
-            pygame.draw.rect(scr, CREAM, (r[0] + 16, r[1] + 14, 128, 162), 3)
-            tx = r[0] + 170
+        if who:
+            import portrait
+            w = portrait.draw_box(scr, r[0] + 18, r[1] + r[3] - 12, who, portrait.auto_expr(who, msg), self.name)
+            tx = r[0] + 18 + w + 24
         y = r[1] + 20
         if who:
             text(scr, who, tx, y, 36, YELLOW)
@@ -743,6 +740,12 @@ class EndingScene(Scene):
         st = self.st or {}
         text(scr, "SELAMAT!" if self.good else "PULANG KAMPUNG...", SW // 2, 30, 80,
              YELLOW if self.good else RED, "center")
+        import portrait
+        portrait.draw_box(scr, 40, SH - 70, st.get("name") or "Raka", "ketawa" if self.good else "sedih",
+                          st.get("name") or "Raka", scale=1.6)
+        if self.good:
+            portrait.draw_box(scr, SW - 40 - int(portrait.PW * 1.6) - 12, SH - 70, "Ibu", "ketawa", scale=1.6,
+                              flip=True, bg=((240, 190, 120), (255, 230, 180)))
         text(scr, self.title, SW // 2, 115, 36, WHITE, "center")
         panel(scr, (100, 170, SW - 200, 290))
         y = 190

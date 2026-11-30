@@ -1027,18 +1027,16 @@ class CityScene(Scene):
     def draw_talk(self, scr):
         tk = self.talk
         who, msg = tk["lines"][tk["i"]]
-        r = (40, SH - 250, SW - 80, 200)
+        r = (40, SH - 236, SW - 80, 200)
         panel(scr, r)
         tx = r[0] + 30
-        lk = data.PLAYER_LOOK if who == self.st.get("name") else world.LOOKS.get(who)
-        if who.startswith("Copet"):
-            lk = data.fighter("copet")["look"]
-        if lk:
-            img = sp.portrait(lk, 5)
-            pygame.draw.rect(scr, (40, 40, 70), (r[0] + 16, r[1] + 16, 128, 168))
-            scr.blit(img, (r[0] + 20, r[1] + 20), (0, 0, 120, 160))
-            pygame.draw.rect(scr, CREAM, (r[0] + 16, r[1] + 16, 128, 168), 3)
-            tx = r[0] + 170
+        if who:
+            import portrait
+            expr = tk.setdefault("expr", {}).get(tk["i"])
+            if expr is None:
+                expr = tk["expr"][tk["i"]] = portrait.auto_expr(who, msg)
+            w = portrait.draw_box(scr, r[0] + 18, r[1] + r[3] - 12, who, expr, self.st.get("name"))
+            tx = r[0] + 18 + w + 24
         y = r[1] + 22
         if who:
             text(scr, who, tx, y, 36, YELLOW)

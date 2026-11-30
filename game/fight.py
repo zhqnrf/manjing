@@ -420,13 +420,6 @@ class CharSelectScene(Scene):
         dark = pygame.Surface((W, H), pygame.SRCALPHA)
         dark.fill((0, 0, 20, 140))
         low.blit(dark, (0, 0))
-        for i in range(2):
-            f = data.FIGHTERS[self.sel[i]]
-            x = 64 if i == 0 else 256
-            pose = "punch" if self.ready[i] else "idle"
-            img = big_person(f["look"], pose, (self.t // 24) % 2, 1 if i == 0 else -1)
-            sp.shadow(low, x, 101, 26)
-            low.blit(img, (x - 32, 100 - 94))
         n = len(data.FIGHTERS)
         for k, f in enumerate(data.FIGHTERS):
             x = 160 - (n * 16) // 2 + k * 16 + 8
@@ -439,12 +432,23 @@ class CharSelectScene(Scene):
 
     def draw_ui(self, scr):
         text(scr, "PILIH JAGOAN", SW // 2, 112, 50, YELLOW, "center")
+        import portrait
+        for i in range(2):
+            f = data.FIGHTERS[self.sel[i]]
+            pn = portrait.FIGHTER_NAMES.get(f["id"], f["name"])
+            sc = 2.3
+            bw = int(portrait.PW * sc) + 12
+            bx = (80 * S if i == 0 else 240 * S) - bw // 2
+            portrait.draw_box(scr, bx, 400, pn, "ketawa" if self.ready[i] else ("senyum" if (self.t // 90) % 2
+                                                                                 else "normal"),
+                              scale=sc, flip=(i == 1),
+                              bg=((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130)))
         for i in range(2):
             f = data.FIGHTERS[self.sel[i]]
             x = 80 * S if i == 0 else 240 * S
             col = BLUE if i == 0 else RED
             if self.ready[i]:
-                text(scr, "SIAP!", 64 * S if i == 0 else 256 * S, 200, 56, GREEN, "center")
+                text(scr, "SIAP!", x, 360, 56, GREEN, "center")
             text(scr, f"P{i + 1}", x, 412, 36, col, "center")
             text(scr, f["name"], x, 446, 44, WHITE, "center")
             text(scr, f["title"], x, 486, 28, CREAM, "center")
@@ -735,6 +739,22 @@ class FightScene(Scene):
                 cx = (x + 10 + k * 26) if i == 0 else (x + w - 20 - k * 26)
                 pygame.draw.circle(scr, YELLOW if fx.wins > k else (60, 60, 60), (cx, 112), 9)
                 pygame.draw.circle(scr, BLACK, (cx, 112), 9, 2)
+            import portrait
+            pn = portrait.FIGHTER_NAMES.get(fx.d["id"], fx.d["name"])
+            if self.phase in ("roundend", "match"):
+                won = (self.round_winner == i) if self.phase == "roundend" else (self.match_winner == i)
+                ex = "ketawa" if won else "sedih"
+            elif fx.state in ("hurt", "blockstun"):
+                ex = "kaget"
+            elif fx.state == "ko":
+                ex = "sedih"
+            elif fx.attacking():
+                ex = "marah"
+            else:
+                ex = "normal"
+            bw = int(portrait.PW * 0.9) + 12
+            portrait.draw_box(scr, 40 if i == 0 else SW - 40 - bw, 236, pn, ex, scale=0.9, flip=(i == 1),
+                              bg=((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130)))
             mx = 40 if i == 0 else SW - 40 - 300
             bar(scr, mx, SH - 50, 300, 20, fx.meter / 100,
                 YELLOW if fx.meter >= 100 and (self.t // 8) % 2 else ORANGE)

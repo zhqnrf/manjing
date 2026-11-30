@@ -428,9 +428,11 @@ class InterviewScene(Scene):
             if self.sel == right:
                 self.score += 1
                 self.react = random.choice(GOOD_REACT)
+                self.react_good = True
                 self.sfx.play("coin")
             else:
                 self.react = random.choice(BAD_REACT)
+                self.react_good = False
                 self.sfx.play("bad")
             self.react_t = 90
 
@@ -457,6 +459,15 @@ class InterviewScene(Scene):
         text(scr, f"Wawancara: {self.c['pos']} - {self.c['name']}", SW // 2, 20, 34, BLACK, "center",
              shadow=False)
         r = (40, SH - 300, SW - 80, 270)
+        import portrait
+        if self.finished:
+            hx = "ketawa" if self.score >= self.c["need"] else "sedih"
+        elif self.react:
+            hx = "senyum" if getattr(self, "react_good", False) else "kaget"
+        else:
+            hx = "normal" if self.k >= 0 else "senyum"
+        portrait.draw_box(scr, SW - 270, r[1] + 16, "HRD", hx, scale=2.0,
+                          bg=((200, 196, 184), (236, 232, 222)))
         panel(scr, r)
         x, y = r[0] + 30, r[1] + 22
         if self.finished:
