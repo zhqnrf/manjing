@@ -1,3 +1,4 @@
+import math
 """Minigame: narik ojol, jaga warung, wawancara kerja."""
 import random
 import pygame
@@ -190,6 +191,36 @@ class OjolScene(Scene):
 SPOTS = [70, 160, 250]
 WARUNG_TIME = 45 * 60
 ITEMS = ["Kopi", "Es Teh", "Mie Rebus", "Gorengan"]
+ITEMS_SAYUR = ["Bayam", "Tomat", "Cabai", "Wortel"]
+
+
+def icon_sayur(surf, k, x, y):
+    """Ikon sayur 12x12 berpusat (x, y)."""
+    x, y = int(x) - 6, int(y) - 6
+    r = lambda c, a, b, w, h: pygame.draw.rect(surf, c, (x + a, y + b, w, h))
+    if k == 0:      # seikat bayam
+        for a, b in ((2, 1), (6, 0), (9, 2), (4, 3), (8, 4)):
+            r((60, 150, 60), a, b, 3, 4)
+        r((90, 180, 80), 5, 1, 2, 3)
+        r((150, 200, 110), 5, 6, 2, 5)
+        r((200, 60, 60), 4, 7, 4, 1)
+    elif k == 1:    # tomat
+        r((210, 50, 40), 2, 3, 9, 8)
+        r((230, 80, 60), 1, 4, 11, 6)
+        r((250, 150, 130), 3, 4, 2, 2)
+        r((60, 140, 60), 4, 1, 5, 2)
+        r((60, 140, 60), 6, 0, 1, 2)
+    elif k == 2:    # cabai
+        for i, (a, b) in enumerate(((1, 3), (5, 2), (8, 4))):
+            r((220, 40, 40), a, b + 2, 3, 7)
+            r((240, 80, 70), a, b + 2, 1, 5)
+            r((70, 150, 60), a, b, 3, 2)
+    else:           # wortel
+        for a in (2, 6):
+            pygame.draw.polygon(surf, (240, 130, 40), [(x + a, y + 4), (x + a + 4, y + 4), (x + a + 2, y + 12)])
+            r((80, 170, 70), a, 0, 1, 4)
+            r((80, 170, 70), a + 2, 1, 1, 3)
+            r((80, 170, 70), a + 3, 0, 1, 4)
 ITEM_KEYS = [
     (pygame.K_1, pygame.K_KP1, pygame.K_j),
     (pygame.K_2, pygame.K_KP2, pygame.K_k),
@@ -199,10 +230,16 @@ ITEM_KEYS = [
 
 
 class WarungScene(Scene):
-    def __init__(self, game, done, pay=1.0):
+    def __init__(self, game, done, pay=1.0, mode="warung"):
         super().__init__(game)
         self.done = done
         self.pay = pay
+        self.mode = mode
+        self.items = ITEMS_SAYUR if mode == "sayur" else ITEMS
+        self.fly = []            # barang yang melayang ke pembeli
+        self.press = [0, 0, 0, 0]
+        self.scale_t = 0         # jarum timbangan bergoyang
+        self.coins = []
         self.cust = [None, None, None]
         self.delay = [20, 70, 130]
         self.time = WARUNG_TIME
@@ -222,6 +259,21 @@ class WarungScene(Scene):
 
     def update(self):
         super().update()
+        self.press = [max(0, p - 1) for p in self.press]
+        for f in self.fly:
+            f[5] += 1
+        self.fly = [f for f in self.fly if f[5] < 22]
+        for c in self.coins:
+            c[0] += c[2]
+            c[1] += c[3]
+            c[3] += 0.6
+            c[4] -= 1
+        self.coins = [c for c in self.coins if c[4] > 0]
+        if self.scale_t:
+            self.scale_t -= 1
+        for c in self.leaving:
+            if c.get("hop"):
+                c["hop"] -= 1
         for p in self.pops:
             p[2] -= 1
             p[1] -= 0.4
@@ -250,9 +302,13 @@ class WarungScene(Scene):
                 if self.delay[i] <= 0:
                     mp = self.max_pat()
                     side = -1 if i == 0 else (1 if i == 2 else random.choice([-1, 1]))
+                    lk = sp.random_look()
+                    if self.mode == "sayur" and random.random() < 0.75:
+                        lk = dict(lk, hat="hijab", hatc=random.choice([(200, 120, 160), (120, 160, 200), (220, 200, 150),
+                                                                         (150, 200, 150)]), skirt=True)
                     self.cust[i] = {"want": random.randrange(4), "pat": mp, "max": mp,
-                                    "lk": sp.random_look(), "x": -16 if side < 0 else W + 16,
-                                    "arrived": False}
+                                    "lk": lk, "x": -16 if side < 0 else W + 16,
+                                    "arrived": False, "hop": 0}
                 continue
             tx = SPOTS[i]
             if not c["arrived"]:
@@ -270,6 +326,7 @@ class WarungScene(Scene):
 
         for k, keys in enumerate(ITEM_KEYS):
             if self.inp.p(keys):
+                self.press[k] = 10
                 self.serve(k)
 
     def release(self, i, c, d):
@@ -294,6 +351,12 @@ class WarungScene(Scene):
                     c["pat"] = max(1, c["pat"] - 60)
             return
         c = self.cust[best]
+        sx, sy = (40 + k * 80) * S, 600
+        self.fly.append([k, sx, sy, SPOTS[best] * S + 100, 210, 0])
+        self.scale_t = 40 if self.mode == "sayur" else 0
+        for _ in range(8):
+            self.coins.append([SPOTS[best] * S, 300, random.uniform(-4, 4), random.uniform(-9, -5), 30])
+        c["hop"] = 16
         gain = int((1500 + 1000 * c["pat"] / c["max"]) * self.pay) // 500 * 500
         self.money += gain
         self.served += 1
@@ -322,18 +385,23 @@ class WarungScene(Scene):
         for c in self.leaving + [c for c in self.cust if c]:
             walking = not c.get("arrived") or c in self.leaving
             d = c.get("d", 1 if c["x"] < 160 else -1) if walking else (1 if c["x"] < 160 else -1)
-            sp.draw_big(low, c["lk"], c["x"], 152, "walk" if walking else "idle",
+            hop = c.get("hop", 0)
+            yy = 152 - (int(abs(math.sin(hop / 16 * math.pi)) * 6) if hop else 0)
+            sp.draw_big(low, c["lk"], c["x"], yy, "jump" if hop > 8 else ("walk" if walking else "idle"),
                         (self.t // 7) % 4 if walking else (self.t // 30) % 2, d)
         low.set_clip(None)
 
     _icons = {}
 
     def icon_img(self, k, size):
-        key = (k, size)
+        key = (self.mode, k, size)
         img = WarungScene._icons.get(key)
         if img is None:
             base = pygame.Surface((14, 14), pygame.SRCALPHA)
-            sp.icon(base, k, 7, 7)
+            if self.mode == "sayur":
+                icon_sayur(base, k, 7, 7)
+            else:
+                sp.icon(base, k, 7, 7)
             out = pygame.Surface((14, 14), pygame.SRCALPHA)
             m = pygame.mask.from_surface(base).to_surface(setcolor=(40, 24, 20, 255), unsetcolor=(0, 0, 0, 0))
             for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
@@ -349,12 +417,14 @@ class WarungScene(Scene):
             pygame.draw.rect(scr, (124, 82, 50), (x + 4, 0, 26, SH), border_radius=8)
             pygame.draw.rect(scr, (150, 104, 66), (x + 8, 0, 6, SH), border_radius=3)
         pygame.draw.rect(scr, (30, 16, 20), (0, 0, SW, 70))
+        tent = (60, 150, 80) if self.mode == "sayur" else (214, 52, 60)
         for k, x in enumerate(range(-20, SW + 80, 80)):
-            col = (214, 52, 60) if k % 2 == 0 else (250, 240, 226)
+            col = tent if k % 2 == 0 else (250, 240, 226)
             pygame.draw.rect(scr, col, (x, 0, 80, 64))
             pygame.draw.circle(scr, (30, 16, 20), (x + 40, 66), 42)
             pygame.draw.circle(scr, col, (x + 40, 62), 40)
-            pygame.draw.rect(scr, (255, 255, 255, 60) if k % 2 else (236, 90, 96), (x + 6, 6, 68, 8), border_radius=4)
+            pygame.draw.rect(scr, (255, 255, 255, 60) if k % 2 else tuple(min(255, c + 24) for c in tent), (x + 6, 6, 68, 8),
+                             border_radius=4)
         pygame.draw.rect(scr, (30, 16, 20), (0, 0, SW, 4))
         # meja kayu membulat
         top = 488
@@ -366,10 +436,38 @@ class WarungScene(Scene):
             y = top + 60 + (k * 37) % 170
             x0 = (k * 173) % SW
             pygame.draw.line(scr, (112, 68, 38), (x0, y), (x0 + 160, y + 4), 3)
+        if self.mode == "sayur":
+            # tumpukan sayur di atas meja
+            for k in range(4):
+                cx = (40 + k * 80) * S
+                pygame.draw.ellipse(scr, (90, 60, 36), (cx - 80, top - 26, 160, 40))
+                pygame.draw.ellipse(scr, (176, 130, 80), (cx - 76, top - 24, 152, 34))
+                img = self.icon_img(k, 44)
+                for j in range(5):
+                    scr.blit(img, (cx - 70 + j * 26, top - 46 + (j % 2) * 10))
+            # timbangan gantung
+            sx_, sy_ = SW - 210, 150
+            pygame.draw.line(scr, (60, 50, 40), (sx_, 70), (sx_, sy_ - 30), 4)
+            pygame.draw.circle(scr, (30, 24, 20), (sx_, sy_), 40)
+            pygame.draw.circle(scr, (240, 236, 226), (sx_, sy_), 36)
+            ang = -math.pi / 2 + (math.sin(self.scale_t / 3) * 0.6 * self.scale_t / 40 if self.scale_t else 0) + 0.4
+            pygame.draw.line(scr, (200, 50, 50), (sx_, sy_), (sx_ + math.cos(ang) * 30, sy_ + math.sin(ang) * 30), 4)
+            pygame.draw.circle(scr, (30, 24, 20), (sx_, sy_), 5)
+            pygame.draw.line(scr, (60, 50, 40), (sx_, sy_ + 40), (sx_, sy_ + 70 + (6 if self.scale_t else 0)), 3)
+            pygame.draw.ellipse(scr, (190, 190, 196), (sx_ - 40, sy_ + 66 + (6 if self.scale_t else 0), 80, 22))
+            # Ibu berseru menawarkan dagangan (gelembung bicara di bawah timbangan)
+            msg = ["Ibu: Sayur, sayur! Seger-seger!", "Ibu: Murah, Bu! Baru metik tadi subuh!",
+                   "Ibu: Bayamnya bagus, Bu!", "Ibu: Cabainya pedes, dijamin!"][(self.t // 150) % 4]
+            w = text(scr, msg, 0, -100, 26, WHITE).w
+            bx_ = SW - 250 - w
+            pygame.draw.rect(scr, (30, 20, 20), (bx_ - 4, 116, w + 40, 46), border_radius=23)
+            pygame.draw.rect(scr, (60, 150, 80), (bx_, 120, w + 32, 38), border_radius=19)
+            pygame.draw.polygon(scr, (60, 150, 80), [(SW - 220, 128), (SW - 196, 140), (SW - 220, 150)])
+            text(scr, msg, bx_ + 16, 126, 26, WHITE)
         # kartu menu 1-4
         for k in range(4):
             cx = (40 + k * 80) * S
-            r = pygame.Rect(cx - 86, 560, 172, 140)
+            r = pygame.Rect(cx - 86, 560 + (6 if self.press[k] else 0), 172, 140)
             sh = pygame.Surface((r.w, r.h), pygame.SRCALPHA)
             pygame.draw.rect(sh, (0, 0, 0, 70), (0, 0, r.w, r.h), border_radius=24)
             scr.blit(sh, (r.x + 4, r.y + 8))
@@ -378,7 +476,14 @@ class WarungScene(Scene):
             pygame.draw.rect(scr, (255, 255, 255), (r.x + 12, r.y + 8, r.w - 24, 10), border_radius=5)
             img = self.icon_img(k, 70)
             scr.blit(img, img.get_rect(center=(cx, r.y + 56)))
-            text(scr, ITEMS[k], cx, r.y + 100, 28, (70, 40, 30), "center", shadow=False)
+            text(scr, self.items[k], cx, r.y + 100, 28, (70, 40, 30), "center", shadow=False)
+            if self.mode == "warung" and k in (0, 2):
+                for j in range(3):
+                    ph = (self.t + j * 14) % 42
+                    sx2 = cx - 12 + j * 12 + math.sin((self.t + j * 20) / 8) * 4
+                    s2 = pygame.Surface((10, 10), pygame.SRCALPHA)
+                    pygame.draw.circle(s2, (255, 255, 255, max(0, 160 - ph * 4)), (5, 5), 4)
+                    scr.blit(s2, (sx2, r.y + 10 - ph))
             pygame.draw.circle(scr, (30, 18, 14), (r.x + 16, r.y + 16), 24)
             pygame.draw.circle(scr, (255, 196, 60), (r.x + 16, r.y + 16), 21)
             text(scr, str(k + 1), r.x + 16, r.y + 2, 32, (60, 30, 20), "center", shadow=False)
@@ -411,6 +516,21 @@ class WarungScene(Scene):
             pygame.draw.rect(scr, (12, 10, 20), r.inflate(6, 6), border_radius=29)
             pygame.draw.rect(scr, (34, 30, 54), r, border_radius=26)
             text(scr, label, r.centerx, r.y + 8, 32, col, "center")
+        for k, x0, y0, x1, y1, ft in self.fly:
+            a = ft / 22
+            fx_ = x0 + (x1 - x0) * a
+            fy_ = y0 + (y1 - y0) * a - math.sin(a * math.pi) * 160
+            if self.mode == "sayur":
+                pygame.draw.rect(scr, (30, 20, 20), (fx_ - 26, fy_ - 24, 52, 52), border_radius=14)
+                pygame.draw.rect(scr, (250, 250, 246), (fx_ - 23, fy_ - 21, 46, 46), border_radius=12)
+                pygame.draw.line(scr, (30, 20, 20), (fx_ - 12, fy_ - 21), (fx_ - 6, fy_ - 32), 3)
+                pygame.draw.line(scr, (30, 20, 20), (fx_ + 12, fy_ - 21), (fx_ + 6, fy_ - 32), 3)
+            img = self.icon_img(k, 40)
+            scr.blit(img, img.get_rect(center=(int(fx_), int(fy_))))
+        for x, y, vx, vy, life in self.coins:
+            pygame.draw.circle(scr, (60, 40, 10), (int(x), int(y)), 10)
+            pygame.draw.circle(scr, (250, 210, 70), (int(x), int(y)), 8)
+            pygame.draw.circle(scr, (255, 245, 180), (int(x) - 2, int(y) - 2), 3)
         for x, y, tm, s_, c in self.pops:
             text(scr, s_, x * S, y * S + 60, 34, c, "center")
         if self.flash:
@@ -419,13 +539,15 @@ class WarungScene(Scene):
             scr.blit(fl, (0, 0))
         if self.count > 0:
             panel(scr, (SW // 2 - 380, SH // 2 - 140, 760, 170))
-            text(scr, "Tekan 1-4 sesuai pesanan!" if self.count > 60 else "BUKA!",
+            text(scr, ("Tekan 1-4 sesuai pesanan!" if self.count > 60 else
+                       ("LAPAK IBU BUKA!" if self.mode == "sayur" else "BUKA!")),
                  SW // 2, SH // 2 - 116, 52, YELLOW, "center")
             text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 46,
                  30, WHITE, "center")
         if self.time <= 0:
             panel(scr, (SW // 2 - 330, SH // 2 - 140, 660, 240))
-            text(scr, "WARUNG TUTUP!", SW // 2, SH // 2 - 115, 56, YELLOW, "center")
+            text(scr, "DAGANGAN HABIS!" if self.mode == "sayur" else "WARUNG TUTUP!", SW // 2, SH // 2 - 115, 56,
+                 YELLOW, "center")
             text(scr, f"{self.served} dilayani, {self.angry} kesal, {self.wrong} salah", SW // 2,
                  SH // 2 - 45, 36, WHITE, "center")
             text(scr, f"Dapat {rupiah(self.money)}", SW // 2, SH // 2, 40, GREEN, "center")

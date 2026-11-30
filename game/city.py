@@ -47,7 +47,11 @@ def _stand_npc(st, b):
     if t == "ojol" and slot < 3:
         return "Bang Jali"
     if t == "rumah":
-        return "Ibu" if slot == 3 or not st.get("job") else ("Bapak" if st.get("mq", 0) <= 13 else None)
+        if slot == 3:
+            return None                                   # malam: semua di dalam rumah
+        if st.get("job") and st.get("mq", 0) <= 13:
+            return "Bapak"
+        return "Dinda"                                    # siang: Ibu di pasar, Dinda menyapu halaman
     if t == "pasar" and slot < 3:
         return "Ibu"
     if t == "kedai" and slot < 3:

@@ -37,6 +37,9 @@ DISTRICTS = {
 }
 LINKS = [("jakarta", "bandung"), ("bandung", "surabaya")]
 PORT_TYPES = ("pelabuhan", "kapal", "nelayan")
+# bangunan berpintu yang bisa dimasuki (ada animasi masuk & interior)
+ENTERABLE = ("rumah", "warung", "kos", "kursus", "karir", "kantorpos", "masjid", "mall", "pasar",
+             "kedai", "balai", "terminal", "stasiun", "ojol", "ronda")
 ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
     "merah": (17, 18, 19, 71, 72, 73, 98, 99, 100),
     "oranye": (125, 126, 127, 179, 180, 181, 206, 207, 208),
@@ -546,6 +549,11 @@ class IslandScene(citymod.StreetScene):
             st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
         st["pos"] = list(self.isl.free_near(float(st["pos"][0]), float(st["pos"][1])))
         self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
+        self.entering = None
+        self.inside = None
+        self.inside_b = None
+        self.inside_t = 0
+        self.fade_in = 0
         self.dir = "bawah"
         self.anim = 0
         self._ready = False
@@ -615,6 +623,31 @@ class IslandScene(citymod.StreetScene):
         cy = self.y * hw.F - hw.VH / 2 - 30
         return int(max(0, min(MW * hw.TS - hw.VW, cx))), int(max(0, min(MH * hw.TS - hw.VH, cy)))
 
+    def update_entering(self):
+        """Animasi masuk: jalan ke pintu, pintu terbuka & menyala, masuk, layar gelap, tampil interior."""
+        e = self.entering
+        e["t"] += 1
+        b = e["b"]
+        ddx, ddy = b["door"]
+        tx, ty = ddx * T + 8, (ddy + 1) * T + 2
+        self.dir = "atas"
+        self.anim += 1
+        if e["t"] <= 24:
+            self.x += (tx - self.x) * 0.2
+            self.y += (ty - self.y) * 0.2
+        else:
+            self.y -= 0.6
+        if e["t"] == 12:
+            self.sfx.play("blip")
+        if e["t"] >= 40:
+            self.entering = None
+            self.inside = b
+            self.inside_b = b
+            self.inside_t = 0
+            st = self.st
+            st["pos"] = [round(self.x, 1), round(self.y, 1)]
+            getattr(self, "at_" + e["wb"]["type"])(e["wb"])
+
     def to_screen(self, px, py):
         """Titik logika pulau -> koordinat layar."""
         import hdworld as hw
@@ -635,6 +668,21 @@ class IslandScene(citymod.StreetScene):
         if self.inp.p(pygame.K_TAB, pygame.K_q):
             self.journal = 0
             return
+        import aktivitas
+        aktivitas.update_dirt()
+        if self.entering:
+            self.update_entering()
+            return
+        if self.inside is not None:
+            self.inside = None
+            self.fade_in = 16
+            b = self.inside_b
+            if b:
+                ddx, ddy = b["door"]
+                self.x, self.y = self.isl.free_near(ddx * T + 8, (ddy + 1) * T + 10)
+                self.dir = "bawah"
+        if self.fade_in:
+            self.fade_in -= 1
         if self.inp.p(pygame.K_p):
             self.bigmap = BigIslandMap(self)
             self.sfx.play("select")
@@ -666,7 +714,12 @@ class IslandScene(citymod.StreetScene):
             b = self.near()
             if b:
                 self.sfx.play("select")
-                getattr(self, "at_" + b["type"])(b)
+                ib = self.isl.building_by_id(b["id"])
+                if ib is not None and b["type"] in ENTERABLE:
+                    self.entering = {"b": ib, "wb": b, "t": 0}
+                    self.walking = False
+                else:
+                    getattr(self, "at_" + b["type"])(b)
         self.update_walkers()
 
     def try_move(self, dx, dy):
@@ -738,26 +791,49 @@ class IslandScene(citymod.StreetScene):
             wx, wy = w["x"] * F, w["y"] * F
             if cx - 60 < wx < cx + hw.VW + 60 and cy - 20 < wy < cy + hw.VH + 120:
                 items.append((wy, 1, "person", (w["lk"], wx, wy, w["dir"], (self.t // 9) % 4, w["move"])))
+        import aktivitas
         for b in self.isl.buildings:
             who = citymod.stand_npc(st, b["b"])
             if who:
                 lk = data.fighter(who[1:])["look"] if who.startswith("@") else world.LOOKS.get(who)
                 if lk:
-                    dx, dy = b["door"]
-                    wx, wy = (dx + 1.6) * hw.TS, (dy + 1.8) * hw.TS
-                    items.append((wy, 1, "person", (lk, wx, wy, "bawah", (self.t // 30) % 2, False)))
-        items.append((self.y * F, 1, "person", (data.PLAYER_LOOK, self.x * F, self.y * F, self.dir,
-                                                (self.anim // 7) % 4 if self.walking else (self.t // 30) % 2,
-                                                self.walking)))
+                    wx, wy, d, fr, mv, act = aktivitas.plan(b, who, self.t)
+                    if cx - 80 < wx < cx + hw.VW + 80 and cy - 40 < wy < cy + hw.VH + 140:
+                        items.append((wy, 1, "npc", (lk, wx, wy, d, fr, mv, act)))
+        ent = self.entering
+        if not (ent and ent["t"] > 24):
+            items.append((self.y * F, 1, "person", (data.PLAYER_LOOK, self.x * F, self.y * F, self.dir,
+                                                    (self.anim // 7) % 4 if (self.walking or ent) else (self.t // 30) % 2,
+                                                    self.walking or bool(ent))))
         items.sort(key=lambda it: (it[0], it[1]))
+        if ent and ent["t"] > 6:
+            b = ent["b"]
+            ddx, ddy = b["door"]
+            ox, oy = (ddx + 0.5) * hw.TS - cx, (ddy + 1) * hw.TS - cy
+            op = min(1.0, (ent["t"] - 6) / 10)
+            glow = pygame.Surface((44, 70), pygame.SRCALPHA)
+            pygame.draw.rect(glow, (255, 214, 140, int(230 * op)), (0, 0, 44, 70), border_top_left_radius=20,
+                             border_top_right_radius=20)
+            view.blit(glow, (ox - 22, oy - 70))
         for bottom, _, kind, obj in items:
             if kind == "person":
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
                 view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
+            elif kind == "npc":
+                lk, wx, wy, d, fr, mv, act = obj
+                img = hdpeople.person_view(lk, d, fr, mv)
+                view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
+                if act == "cangkul":
+                    bob = 3 if self.t % 70 >= 40 else 0
+                    view.blit(img, (wx - cx - 32, wy - cy - 102 + bob))
+                else:
+                    view.blit(img, (wx - cx - 32, wy - cy - 102))
+                aktivitas.draw_prop(view, act, int(wx - cx), int(wy - cy), d, self.t, wx, wy)
             else:
                 hd.draw_sprite(view, kind, obj, cx, cy, self.t)
+        aktivitas.draw_dirt(view, cx, cy)
         slot = st["slot"]
         if slot == 2:
             ov = pygame.Surface((hw.VW, hw.VH))
@@ -824,9 +900,25 @@ class IslandScene(citymod.StreetScene):
 
     def draw_ui(self, scr):
         st = self.st
-        self.draw_world(scr)
-        import fx
-        fx.ambient(scr, self)
+        if self.inside is not None:
+            import interior
+            self.inside_t += 1
+            interior.draw(scr, self, self.inside, self.t, min(255, self.inside_t * 24))
+        else:
+            self.draw_world(scr)
+            import fx
+            fx.ambient(scr, self)
+        ent = self.entering
+        dark = 0
+        if ent and ent["t"] > 26:
+            dark = min(255, (ent["t"] - 26) * 20)
+        elif self.fade_in:
+            dark = self.fade_in * 15
+        if dark:
+            sh = pygame.Surface((SW, SH))
+            sh.fill((0, 0, 0))
+            sh.set_alpha(dark)
+            scr.blit(sh, (0, 0))
         # nama tempat di atas gedung
         for b in self.isl.buildings:
             sx, sy = self.to_screen((b["x"] + b["w"] / 2) * T, b["y"] * T)
@@ -852,7 +944,8 @@ class IslandScene(citymod.StreetScene):
             pygame.draw.rect(strip, (255, 206, 90, 150), (0, 0, gw + 28, 36), 2, border_radius=18)
             scr.blit(strip, (16, 81))
             text(scr, goal, 30, 88, 28, YELLOW)
-        quiet = self.talk or self.menu or self.journal is not None or self.bigmap is not None
+        quiet = (self.talk or self.menu or self.journal is not None or self.bigmap is not None
+                 or self.inside is not None or self.entering)
         if not quiet:
             draw_gps(scr, self)
             draw_radar(scr, self)
@@ -873,6 +966,7 @@ class IslandScene(citymod.StreetScene):
         if self.journal is not None:
             self.draw_journal(scr)
         if self.menu:
+            self.menu.bottom = self.inside is not None
             self.menu.draw(scr)
         if self.bigmap is not None:
             self.bigmap.draw(scr)

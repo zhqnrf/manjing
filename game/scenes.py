@@ -84,6 +84,8 @@ class Menu:
         h = 90 + len(lines) * 26 + len(self.options) * 40
         x = (SW - self.width) // 2
         y = getattr(self, "top", None) or (SH - h) // 2
+        if getattr(self, "bottom", False):
+            y = SH - h - 24
         panel(scr, (x, y, self.width, h))
         text(scr, self.title, SW // 2, y + 20, 40, YELLOW, "center")
         pygame.draw.line(scr, (90, 84, 120), (x + 40, y + 60), (x + self.width - 40, y + 60), 2)

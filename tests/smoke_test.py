@@ -92,6 +92,8 @@ def go_to(bid):
     isl = island.get_island()
     b = isl.building_by_id(bid)
     sc = G.scene
+    sc.inside = None
+    sc.entering = None
     if b["type"] in ("sawah", "taman", "pelabuhan", "gang", "kapal", "nelayan") or "door" not in b:
         sc.x, sc.y = b["x"] * 16 + b["w"] * 8, (b["y"] + b["h"]) * 16 + 4
     else:
@@ -100,6 +102,10 @@ def go_to(bid):
     frames(3)
     assert G.scene.near() is not None and G.scene.near()["id"] == bid, (bid, G.scene.near())
     tap(pygame.K_e, 6)
+    for _ in range(60):                      # animasi masuk bangunan
+        if not getattr(G.scene, "entering", None):
+            break
+        frames(1)
 
 
 def pick(label_part):

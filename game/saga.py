@@ -639,7 +639,7 @@ def at_pasar(scene, b):
     def pick(v):
         if v == "bantu":
             from minigames import WarungScene
-            scene.game.change(WarungScene(scene.game, lambda r: pasar_done(scene, r), 0.8))
+            scene.game.change(WarungScene(scene.game, lambda r: pasar_done(scene, r), 0.8, mode="sayur"))
         elif v == "cincin":
             st["money"] -= CINCIN
             f["cincin_tebus"] = True
