@@ -12,7 +12,7 @@ import threading
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.1.0"
+APP_VERSION = "3.2.0"
 REPO = "zhqnrf/manjing"
 ASSET = "Manjing.exe"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"

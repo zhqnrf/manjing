@@ -588,6 +588,20 @@ class TimingScene(Scene):
                     pygame.draw.rect(low, (200, 180, 70) if not cut else (150, 140, 60), (x, 150 - row * 9 - h, 3, h))
             pose = "punch" if self.anim > 10 else "idle"
             sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (210, 190, 120)}, 90, 172, pose, 0, 1)
+        elif self.kind == "kantor":
+            low.fill((214, 208, 196))
+            pygame.draw.rect(low, (190, 184, 172), (0, 0, W, 14))
+            for k in range(3):
+                pygame.draw.rect(low, (150, 196, 226), (30 + k * 100, 26, 70, 44), border_radius=4)
+                pygame.draw.rect(low, (240, 240, 240), (30 + k * 100, 26, 70, 44), 2, border_radius=4)
+            pygame.draw.rect(low, (150, 120, 90), (0, 132, W, 48))
+            pygame.draw.rect(low, (120, 86, 60), (110, 112, 160, 10), border_radius=3)
+            pygame.draw.rect(low, (100, 70, 50), (116, 122, 148, 30))
+            pygame.draw.rect(low, (40, 40, 48), (170, 80, 56, 34), border_radius=3)
+            pygame.draw.rect(low, (110, 190, 240) if self.anim else (80, 150, 210), (174, 84, 48, 26))
+            for k in range(min(8, self.perfect + self.good)):
+                pygame.draw.rect(low, (250, 250, 250), (232 + (k % 4) * 8, 104 - (k // 4) * 3, 7, 3))
+            sp.draw_big(low, data.PLAYER_LOOK, 90, 172, "punch" if self.anim > 10 else "idle", 0, 1)
         else:
             bg_sky(low, (120, 180, 230), (220, 235, 250))
             pygame.draw.rect(low, (60, 110, 160), (0, 110, W, 70))

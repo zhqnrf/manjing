@@ -1,87 +1,119 @@
-"""Bab 2-5: Sandwich generation. Utang pinjol Bapak, SPP adik, Ibu di pasar,
-pacar yang mendesak (Rani), lalu Laras: kedai kue, menikah, membangun rumah, punya anak.
+"""Bab 2-5: Sandwich Generation.
 
-Langkah misi utama melanjutkan story.MAIN (indeks 9 dst).
+Tokohmu tulang punggung keluarga: Bapak terjerat pinjol & judi, Ibu berjualan di pasar,
+Dinda masih sekolah. Rani mendesak menikah. Lalu Laras, pemilik kedai kue kecil.
+Langkah misi utama melanjutkan story.MAIN (indeks 9 dst). Banyak ending (lihat ENDINGS).
 """
 import random
 
-from engine import rupiah
+from engine import rupiah, save_game
 import world
 import story
 
 GAJI = {1: 600000, 2: 750000, 3: 1100000, 4: 1400000}
 PINJOL_AWAL = 2500000
-BUNGA = 0.01              # per hari
+BUNGA = 0.01
 SPP = 250000
 SPP_TIAP = 10
 NIKAH = 3000000
 RUMAH = 8000000
-DC_BATAS = 3500000        # utang segini -> debt collector datang ke kos
+DC_BATAS = 3500000
+PINJOL_KALAH = 10000000
+CINCIN = 600000
+JOBS = {  # judul minigame kantor
+    "gudang": ("ANGKAT & SUSUN KARDUS", "Susun kardus rapi di rak!"),
+    "barista": ("RACIK KOPI SUSU", "Tuang susu pas di garis hijau!"),
+    "ekspedisi": ("SORTIR PAKET", "Pindai barcode paket tepat waktu!"),
+    "admin": ("PERBAIKI KOMPUTER KANTOR", "Ketik perintah pas di zona hijau!"),
+    "bank": ("HITUNG UANG NASABAH", "Hitung lembar uang tanpa salah!"),
+    "hotel": ("LAYANI TAMU HOTEL", "Cek-in tamu dengan ramah & cepat!"),
+    "galangan": ("LAS LAMBUNG KAPAL", "Jaga nyala las tetap stabil!"),
+}
+
+ENDINGS = [
+    ("pulang", "Pulang Kampung", "Gagal mendapat kerja tetap dalam 21 hari."),
+    ("rani", "Pesta Semalam, Utang Seumur Hidup", "Menuruti Rani dan meminjam pinjol untuk resepsi."),
+    ("pinjol", "Lingkaran Pinjol", "Utang keluarga dibiarkan menumpuk sampai Rp 10 juta."),
+    ("dipecat", "Kehilangan Pekerjaan", "Terlalu sering tidak masuk kerja."),
+    ("berbakti", "Anak Berbakti", "Menunda menikah demi membangun rumah untuk Ibu."),
+    ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
+    ("juragan", "Juragan Kue Sukamaju", "Resign dan membesarkan kedai bersama Laras."),
+    ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
+]
 
 MAIN2 = [
-    ("Bab 2: Beban di Pundak", "Lunasi utang pinjol Bapak (HP: tekan H). Jangan lupa SPP Dinda tiap 10 hari."),
+    ("Bab 2: Beban di Pundak", "Masuk kerja tiap hari & lunasi utang pinjol Bapak (HP: tombol H)."),
     ("Bab 3: Rani Minta Kepastian", "Temui Rani di Alun-Alun Bandung. Dia ingin bicara serius."),
     ("Bab 3: Hati yang Patah", "Pergi ke Kedai Kue Laras di Bandung. Mungkin secangkir kopi bisa menghibur."),
-    ("Bab 4: Laras", "Dekat dengan Laras: ngobrol, bantu kedainya, kencan. (Hati Laras {L}/100)"),
-    ("Bab 4: Melamar Laras", "Siapkan biaya nikah " + rupiah(NIKAH) + ", utang harus lunas, lalu lamar Laras di kedai."),
+    ("Bab 4: Laras", "Dekat dengan Laras: ngobrol, bantu kedai, kencan, chat. (Hati Laras {L}/100)"),
+    ("Bab 4: Melamar Laras", "Utang lunas & biaya nikah " + rupiah(NIKAH) + ", lalu lamar Laras di kedai."),
     ("Bab 5: Rumah Impian", "Kumpulkan " + rupiah(RUMAH) + " lalu bangun rumah di Tanah Kavling (Desa Sukamaju)."),
 ]
 
-LOOKS = {}
 
-
-def chapter(st):
-    return 1 if not st.get("job") else 2
-
-
-def quest(st):
-    i = st.get("mq", 0) - 9
-    if 0 <= i < len(MAIN2):
-        t, d = MAIN2[i]
-        return t, d.replace("{L}", str(st.get("rel", {}).get("laras", 0)))
-    return None
+def rel(st):
+    return st.setdefault("rel", {"rani": 45, "laras": 0})
 
 
 def all_main(st):
-    """Semua langkah (Bab 1 + Bab 2-5) untuk Buku Catatan."""
     out = list(story.MAIN)
     for t, d in MAIN2:
-        out.append((t, d.replace("{L}", str(st.get("rel", {}).get("laras", 0)))))
+        out.append((t, d.replace("{L}", str(rel(st).get("laras", 0)))))
     return out
 
 
+def base_salary(st):
+    g = GAJI[world.COMPANIES[st["job"]]["tier"]]
+    return int(g * (1.3 if st["flags"].get("naik_jabatan") else 1.0))
+
+
+def job_building(st):
+    c = world.COMPANIES[st["job"]]
+    for b in world.CITIES[c["city"]]["buildings"]:
+        if b["type"] == "karir":
+            return c["city"], b["id"]
+    return None, None
+
+
 def objective(st):
+    f = st["flags"]
     mq = st.get("mq", 0)
     debt = st.get("debt", 0)
-    rel = st.get("rel", {})
+    work = ""
+    if st.get("job") and not f.get("resign") and st["slot"] < 2 and f.get("work_day") != st["day"]:
+        city, bid = job_building(st)
+        work = f" Jangan lupa masuk kerja di Pusat Karir {world.CITIES[city]['name']}."
     if mq == 9:
-        spp = st.get("spp_due", 0) - st["day"]
-        extra = f" SPP Dinda {spp} hari lagi." if 0 <= spp <= 3 and not st["flags"].get("spp_lunas") else ""
-        return f"Lunasi utang pinjol Bapak: {rupiah(debt)} (bunga 1%/hari). Bayar lewat HP (H).{extra}"
+        return f"Lunasi utang Bapak {rupiah(debt)} (bunga 1%/hari) lewat HP (H).{work}"
     if mq == 10:
-        return "Rani mengajak ketemu di Alun-Alun Bandung."
+        return "Rani mengajak ketemu di Alun-Alun Bandung." + work
     if mq == 11:
         return "Hatimu hancur. Jalan-jalan ke Kedai Kue Laras di Bandung."
     if mq == 12:
-        return f"Dekat dengan Laras: ngobrol, bantu kedai, kencan. Hati Laras {rel.get('laras', 0)}/100."
+        return f"Dekat dengan Laras. Hati Laras {rel(st).get('laras', 0)}/100.{work}"
     if mq == 13:
         need = []
         if debt > 0:
             need.append(f"lunasi utang {rupiah(debt)}")
         if st["money"] < NIKAH:
             need.append(f"kumpulkan {rupiah(NIKAH)}")
-        return ("Lamar Laras di Kedai Kue Laras!" if not need else "Sebelum melamar: " + ", ".join(need) + ".")
+        return "Lamar Laras di kedai!" if not need else "Sebelum melamar: " + ", ".join(need) + "." + work
     if mq == 14:
+        who = "Ibu" if f.get("rumah_ibu") else "kalian"
         if st["money"] < RUMAH:
-            return f"Tabung untuk rumah: {rupiah(st['money'])} / {rupiah(RUMAH)}. Gaji tiap 7 hari + kerja sampingan."
-        return "Uang cukup! Bangun rumah di Tanah Kavling, Desa Sukamaju."
+            return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(RUMAH)}.{work}"
+        return f"Uang cukup! Bangun rumah {who} di Tanah Kavling, Desa Sukamaju."
     return "Hidup terus berjalan."
 
 
 def target(st):
+    f = st["flags"]
     mq = st.get("mq", 0)
-    if mq == 9:
-        return None
+    if f.get("cincin_janji") and not f.get("cincin_tebus") and st["money"] >= CINCIN and mq >= 10:
+        return ("desa", "pasar", "Tebus cincin Ibu")
+    if st.get("job") and not f.get("resign") and st["slot"] < 2 and f.get("work_day") != st["day"] and mq in (9, 12, 13, 14):
+        city, bid = job_building(st)
+        return (city, bid, "Masuk kerja")
     if mq == 10:
         return ("bandung", "alun", "Temui Rani")
     if mq in (11, 12, 13):
@@ -91,77 +123,194 @@ def target(st):
     return None
 
 
-# ------------------------------------------------------------------ mulai bab 2
+# ================================================================== mulai bab 2
 def start(st, company):
     st["mq"] = 9
     st["debt"] = PINJOL_AWAL
     st["salary_day"] = st["day"] + 7
     st["spp_due"] = st["day"] + 5
-    st.setdefault("rel", {"rani": 45, "laras": 0})
+    st["b2"] = st["day"]
+    st["work_days"] = 0
+    st["work_total"] = 0
+    rel(st)
     st["flags"]["bab2"] = True
     return [
-        ("", f"Kamu diterima jadi {company['pos']} di {company['name']}! Gaji {rupiah(GAJI[company['tier']])} tiap 7 hari."),
-        ("", "Malamnya, HP berdering. Ibu menelepon sambil menahan tangis."),
-        ("Ibu", "Nak... Ibu senang sekali kamu dapat kerja. Tapi... Ibu harus jujur."),
-        ("Ibu", "Bapakmu pinjam uang di aplikasi pinjol. Sudah " + rupiah(PINJOL_AWAL) + ". Bunganya naik tiap hari."),
-        ("Ibu", "Penagihnya sudah telepon tetangga, ngancam mau datang. Ibu malu, Nak..."),
-        ("{N}", "(Gajiku belum turun, utang Bapak sudah segini...)"),
-        ("Bapak", "Halah, itu cuma sedikit! Kamu kan sudah kerja di kota. Bayarin lah, anak harus berbakti!"),
-        ("Dinda", "Kak, maaf ya... SPP Dinda juga belum dibayar. Dinda pengen bantu, tapi Dinda masih sekolah."),
-        ("Rani", "Sayang, selamat ya udah kerja! Berarti tahun ini kita nikah, kan? Aku udah bilang ke keluargaku lho."),
-        ("", "BAB 2: BEBAN DI PUNDAK. Tekan H untuk membuka HP: bayar utang, SPP, kirim uang, dan chat."),
+        ("", f"Kamu diterima jadi {company['pos']} di {company['name']}!"),
+        ("", f"Gaji {rupiah(GAJI[company['tier']])} per minggu, dihitung dari hari kamu masuk kerja (5 hari = penuh)."),
+        ("{N}", "(Akhirnya... Ibu pasti senang.)"),
+        ("", "Malamnya, HP berdering. Ibu. Suaranya bergetar."),
+        ("Ibu", "Nak... Ibu senang sekali dengar kabarmu. Tapi Ibu harus jujur, Ibu nggak bisa nutupin lagi."),
+        ("Ibu", "Bapakmu pinjam uang di aplikasi. Bukan cuma satu. Totalnya " + rupiah(PINJOL_AWAL) + "."),
+        ("Ibu", "Penagihnya telepon semua tetangga. Fotomu juga disebar, Nak. Katanya kamu penjaminnya."),
+        ("{N}", "Aku?! Aku bahkan nggak tahu, Bu!"),
+        ("Bapak", "Ah, ribut amat. Itu buat modal usaha. Nanti juga balik!"),
+        ("Ibu", "(lirih) Usaha apa, Pak... Itu buat judi di HP..."),
+        ("Bapak", "Diam kamu! ...Pokoknya kamu sudah kerja, Nak. Anak itu harus berbakti sama orang tua."),
+        ("", "Telepon ditutup. Lalu sebuah pesan masuk."),
+        ("Dinda", "Kak, maaf ganggu. SPP Dinda nunggak, wali kelas udah nanya. Dinda malu minta, tapi..."),
+        ("Dinda", "Dinda pengen bantu Kakak. Tapi Dinda masih SMA. Maaf ya, Kak."),
+        ("", "Pesan berikutnya. Dari Rani."),
+        ("Rani", "Sayang! Selamat ya udah kerja tetap! Berarti tahun ini kita lamaran, kan? Mama udah nanya terus."),
+        ("{N}", "(Gaji pertama belum turun, tapi semua orang sudah menagih.)"),
+        ("", "BAB 2: BEBAN DI PUNDAK"),
+        ("", "Masuk kerja di Pusat Karir tiap Pagi/Siang. Tekan H untuk HP: bayar utang, SPP, kirim uang, chat."),
     ]
 
 
-# ------------------------------------------------------------------ hari baru
+# ================================================================== kantor
+def at_kantor(scene, b):
+    from scenes import Menu
+    st = scene.st
+    f = st["flags"]
+    if f.get("resign"):
+        scene.say([("", "Kamu sudah resign. Sekarang kamu fokus membesarkan kedai bersama Laras.")])
+        return
+    title, hint = JOBS[st["job"]]
+    done_today = f.get("work_day") == st["day"]
+    opts = [("Masuk kerja (Pagi & Siang, -35 energi)", "kerja",
+             st["slot"] < 2 and st["energy"] >= 35 and not done_today)]
+    if st.get("mq") == 14 and f.get("married") and st.get("kedai_help", 0) >= 6 and not f.get("rumah_ibu"):
+        opts.append(("Resign & kelola kedai bersama Laras", "resign"))
+    opts.append(("Batal", "no"))
+    info = [f"Minggu ini masuk {st.get('work_days', 0)}/5 hari. Total {st.get('work_total', 0)} hari kerja.",
+            f"Gaji pokok {rupiah(base_salary(st))}/minggu." + ("  (Sudah naik jabatan!)" if f.get('naik_jabatan') else
+                                                              "  Naik jabatan setelah 12 hari kerja.")]
+    if done_today:
+        info.append("Hari ini kamu sudah masuk kerja.")
+
+    def pick(v):
+        if v == "kerja":
+            from minigames import TimingScene
+            if not f.get("kantor_1"):
+                f["kantor_1"] = True
+                scene.say([("HRD", f"Selamat datang di hari pertama! Ini meja kerjamu."),
+                           ("HRD", "Di sini kita kerja tim. Jujur, tepat waktu, dan jangan malu bertanya."),
+                           ("{N}", "(Meja sendiri. Kursi sendiri. Ibu, aku berhasil.)")],
+                          lambda: scene.game.change(TimingScene(scene.game, title, hint, "kantor", 8000,
+                                                                lambda r: work_done(scene, r))))
+                return
+            scene.game.change(TimingScene(scene.game, title, hint, "kantor", 8000, lambda r: work_done(scene, r)))
+        elif v == "resign":
+            f["resign"] = True
+            scene.say([("HRD", "Sayang sekali. Tapi saya doakan usahamu sukses."),
+                       ("Laras", "Kamu yakin? ...Ya Allah, makasih sudah percaya sama mimpiku. Kita besarkan bareng, ya!"),
+                       ("", "Mulai sekarang, bantu jaga kedai memberi hasil penuh. Gaji kantor berhenti.")])
+    scene.menu = Menu("KANTOR - " + world.COMPANIES[st["job"]]["name"].upper(), opts, pick, lambda: None, info,
+                      width=1000)
+
+
+def work_done(scene, r):
+    st = scene.st
+    f = st["flags"]
+    f["work_day"] = st["day"]
+    st["work_days"] = st.get("work_days", 0) + 1
+    st["work_total"] = st.get("work_total", 0) + 1
+    st["energy"] = max(0, st["energy"] - 35)
+    st["slot"] = min(3, st["slot"] + 2)
+    bonus = r["perfect"] * 5000
+    st["money"] += bonus
+    lines = [f"Hari kerja selesai. Kinerja: {r['perfect']} sempurna, {r['good']} bagus, {r['miss']} meleset.",
+             f"Bonus kinerja {rupiah(bonus)}. Masuk minggu ini: {st['work_days']}/5 hari."]
+    if r["perfect"] >= 9:
+        st["rep"] += 1
+        lines.append("Atasan memujimu di rapat. Reputasi +1")
+    if st["work_total"] >= 12 and not f.get("naik_jabatan"):
+        f["naik_jabatan"] = True
+        lines.append("NAIK JABATAN! Gaji pokok naik 30%. Kamu menelepon Ibu, dan Ibu menangis bangga.")
+    scene.result("PULANG KERJA", lines)
+
+
+# ================================================================== hari baru
 def new_day(st):
-    """Dipanggil tiap pagi setelah bab 2 dimulai."""
     out = []
     f = st["flags"]
-    rel = st.setdefault("rel", {"rani": 45, "laras": 0})
+    r_ = rel(st)
+    ev = st.setdefault("events", [])
+    since = st["day"] - st.get("b2", st["day"])
     if st.get("debt", 0) > 0:
         bunga = int(st["debt"] * BUNGA) // 1000 * 1000
         st["debt"] += bunga
-        out.append(f"Bunga pinjol Bapak bertambah {rupiah(bunga)}. Total utang {rupiah(st['debt'])}.")
+        out.append(f"Bunga pinjol bertambah {rupiah(bunga)}. Utang sekarang {rupiah(st['debt'])}.")
+        if st["debt"] >= PINJOL_KALAH:
+            ev.append("end_pinjol")
     if st["day"] >= st.get("salary_day", 9999):
-        g = GAJI[world.COMPANIES[st["job"]]["tier"]]
-        st["money"] += g
         st["salary_day"] = st["day"] + 7
-        out.append(f"GAJIAN! {rupiah(g)} masuk ke rekening. Gaji berikutnya 7 hari lagi.")
+        if not f.get("resign"):
+            wd = st.get("work_days", 0)
+            pay = int(base_salary(st) * min(wd, 5) / 5) + max(0, wd - 5) * base_salary(st) // 10
+            st["money"] += pay
+            out.append(f"GAJIAN! Masuk {wd} hari minggu ini: {rupiah(pay)}.")
+            st["work_days"] = 0
+            if wd == 0:
+                st["zero_weeks"] = st.get("zero_weeks", 0) + 1
+                out.append(f"Atasan: \"Kamu tidak masuk seminggu penuh. Ini peringatan ke-{st['zero_weeks']}.\"")
+                if st["zero_weeks"] >= 3:
+                    ev.append("end_dipecat")
+            else:
+                st["zero_weeks"] = 0
     if st["day"] == st.get("spp_due", 9999):
         if not f.get("spp_lunas"):
             st["rep"] = max(0, st["rep"] - 2)
-            out.append("SPP Dinda belum dibayar! Dinda dipanggil wali kelas. Reputasi -2.")
-            st.setdefault("events", []).append("spp_telat")
+            out.append("SPP Dinda belum dibayar. Reputasi -2.")
+            ev.append("spp_telat")
         f["spp_lunas"] = False
         st["spp_due"] = st["day"] + SPP_TIAP
-    r = random.random()
+    # alur cerita berurutan
+    beats = [(2, "dinda_cireng"), (4, "ibu_cincin"), (7, "ibu_sakit"), (9, "bapak_diusir")]
+    for d, key in beats:
+        if since >= d and not f.get("beat_" + key):
+            f["beat_" + key] = True
+            ev.append(key)
+            break
     mq = st.get("mq", 0)
-    if mq <= 13 and r < 0.28 and not f.get("bapak_today"):
-        st.setdefault("events", []).append("bapak_minta")
-    elif st.get("debt", 0) > 0 and r < 0.5:
-        out.append("Pesan dari nomor tak dikenal: \"BAYAR HUTANG BAPAK ANDA ATAU KAMI DATANG KE RUMAH!\"")
-    if st.get("debt", 0) >= DC_BATAS and not f.get("dc_day") == st["day"]:
-        st.setdefault("events", []).append("dc")
-    if mq in (9, 10) and random.random() < 0.4:
-        rel["rani"] = max(0, rel.get("rani", 45) - 3)
+    if mq >= 12 and r_.get("laras", 0) >= 60 and not f.get("beat_kebakaran"):
+        f["beat_kebakaran"] = True
+        ev.append("kebakaran")
+    if f.get("married") and not f.get("beat_hamil") and st["day"] >= f.get("married_day", 999) + 3:
+        f["beat_hamil"] = True
+        ev.append("hamil")
+    if f.get("married") and not f.get("beat_lebaran") and st["day"] >= f.get("married_day", 999) + 6:
+        f["beat_lebaran"] = True
+        ev.append("lebaran")
+    if f.get("bapak_berubah_siap") and not f.get("beat_bapak_berubah") and mq >= 12:
+        f["beat_bapak_berubah"] = True
+        ev.append("bapak_berubah")
+    # kejadian acak
+    if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
+        ev.append("bapak_minta")
+    elif st.get("debt", 0) > 0 and random.random() < 0.5:
+        out.append("SMS: \"BAYAR HUTANG BAPAK ANDA. KAMI TAHU ALAMAT KOS ANDA.\"")
+    if st.get("debt", 0) >= DC_BATAS and f.get("dc_day") != st["day"]:
+        ev.append("dc")
+    if mq in (9, 10) and random.random() < 0.45:
+        r_["rani"] = max(0, r_.get("rani", 45) - 3)
         out.append(random.choice([
-            "Rani: \"Temenku udah pada nikah semua. Kamu kapan?\"",
-            "Rani: \"Mama nanya terus, kapan kamu lamar aku. Resepsinya minimal di gedung ya.\"",
-            "Rani: \"Kok kamu kirim uang terus ke keluarga? Buat kita kapan?\"",
+            "Rani: \"Temen-temenku udah pada nikah. Aku capek ditanya kapan.\"",
+            "Rani: \"Mama minta mahar 30 juta. Katanya biar nggak malu sama keluarga besar.\"",
+            "Rani: \"Kamu kirim uang ke keluargamu terus. Buat masa depan kita kapan?\"",
         ]))
-    if mq == 10 and st["day"] >= f.get("rani_deadline", 999):
-        st.setdefault("events", []).append("rani_putus")
+    if mq == 10 and st["day"] >= f.get("rani_deadline", 999) and not f.get("rani_putus"):
+        ev.append("rani_putus")
     if mq >= 12 and random.random() < 0.35:
         out.append(random.choice([
-            "Laras: \"Pagi! Hari ini aku bikin kue lumpur, mampir ya kalau sempat.\"",
-            "Laras: \"Semangat kerjanya. Jangan lupa makan, ya.\"",
-            "Dinda: \"Kak, Dinda dapat juara 2 di kelas! Makasih udah bayarin SPP.\"",
+            "Laras: \"Pagi! Hari ini bikin kue lumpur pandan. Mampir ya kalau sempat.\"",
+            "Laras: \"Jangan lupa makan siang. Kerja boleh capek, tapi jangan sakit.\"",
+            "Dinda: \"Kak, Dinda masuk 3 besar di kelas! Makasih ya udah bayarin SPP.\"",
+            "Ibu: \"Nak, tadi dagangan Ibu laris. Ibu sisihkan sedikit buat kamu nikah nanti, hehe.\"",
         ]))
     return out
 
 
-# ------------------------------------------------------------------ HP
+# ================================================================== HP
+LARAS_CHAT = [
+    "Dulu waktu aku 10 tahun, ayahku pergi dan nggak pernah pulang. Ibu yang jualan kue keliling buat kami.",
+    "Resep kue lumpur di kedai itu resep almarhumah nenekku. Tiap bikin, rasanya kayak dipeluk nenek.",
+    "Aku pernah bangkrut sekali. Ditipu supplier. Tapi aku mulai lagi dari sepeda dan termos.",
+    "Kamu tahu kenapa aku nyaman sama kamu? Kamu nggak pernah malu cerita soal keluargamu.",
+    "Mimpiku sederhana: kedai yang ramai, rumah kecil yang hangat, dan nggak ada yang pergi lagi.",
+]
+
+
 def hp_menu(scene):
     from scenes import Menu
     st = scene.st
@@ -174,17 +323,18 @@ def hp_menu(scene):
     if not f.get("spp_lunas"):
         opts.append((f"Bayar SPP Dinda {rupiah(SPP)} (jatuh tempo hari {st.get('spp_due')})", "spp",
                      st["money"] >= SPP))
-    opts.append(("Kirim Rp 100.000 untuk Ibu jualan", "ibu", st["money"] >= 100000))
+    opts.append(("Kirim Rp 100.000 untuk Ibu", "ibu", st["money"] >= 100000))
     mq = st.get("mq", 0)
     if mq in (9, 10) and not f.get("chat_rani_" + str(st["day"])):
         opts.append(("Chat Rani", "rani"))
     if mq >= 12 and not f.get("chat_laras_" + str(st["day"])):
         opts.append(("Chat Laras", "laras"))
     opts.append(("Tutup HP", "no"))
-    info = [f"Saldo {rupiah(st['money'])}.  Utang pinjol {rupiah(debt)}.  Gaji berikutnya hari ke-{st.get('salary_day', '-')}."]
+    info = [f"Saldo {rupiah(st['money'])}.  Utang {rupiah(debt)}.  Gajian hari ke-{st.get('salary_day', '-')}"
+            f"  (masuk kerja {st.get('work_days', 0)}/5)."]
 
     def pick(v):
-        rel = st.setdefault("rel", {"rani": 45, "laras": 0})
+        r_ = rel(st)
         if v == "debt200":
             pay_debt(scene, 200000)
         elif v == "debtall":
@@ -193,28 +343,31 @@ def hp_menu(scene):
             st["money"] -= SPP
             f["spp_lunas"] = True
             scene.sfx.play("coin")
-            scene.say([("Dinda", "Makasih, Kak! Dinda janji belajar yang rajin. Nanti Dinda yang gantian bantu Kakak.")])
+            scene.say([("Dinda", "Makasih, Kak. Dinda janji nggak akan sia-siain. Nanti Dinda yang gantian jagain Kakak.")])
         elif v == "ibu":
             st["money"] -= 100000
             st["rep"] += 1
+            f["kirim_ibu"] = f.get("kirim_ibu", 0) + 1
             scene.sfx.play("coin")
-            scene.say([("Ibu", "Ya Allah, Nak... Ibu bisa beli dagangan lagi. Jaga dirimu di sana, ya. (Reputasi +1)")])
+            scene.say([("Ibu", "Ya Allah, Nak... Ibu bisa kulakan lagi besok. Kamu sendiri sudah makan? (Reputasi +1)")])
         elif v == "rani":
             f["chat_rani_" + str(st["day"])] = True
-            rel["rani"] = rel.get("rani", 45) + 2
+            r_["rani"] = r_.get("rani", 45) + 2
             scene.say([("Rani", random.choice([
-                "Aku lihat cincin bagus di mal, cuma 8 juta. Kode keras ya, Sayang.",
-                "Kamu sibuk terus sama urusan bapakmu. Aku kapan diprioritaskan?",
-                "Minggu depan temenku resepsi di hotel. Aku mau yang lebih mewah dari itu."]))])
+                "Aku lihat cincin di mal, 8 juta. Kode keras, ya.",
+                "Kamu tuh baik. Tapi baik aja nggak cukup buat nikah, Sayang.",
+                "Aku juga capek, tahu. Tiap hari Mama bandingin aku sama sepupuku yang udah nikah."]))])
         elif v == "laras":
             f["chat_laras_" + str(st["day"])] = True
-            rel["laras"] = min(100, rel.get("laras", 0) + 5)
-            scene.say([("Laras", random.choice([
-                "Hari ini kedai ramai! Ada pesanan 50 kotak kue buat arisan. (Hati Laras +5)",
-                "Aku baca pesanmu sambil senyum-senyum sendiri, lho. (Hati Laras +5)",
-                "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berusaha. (Hati Laras +5)"]))])
-            check_progress(scene)
-    return Menu("HP", opts, pick, lambda: None, info, width=980)
+            k = f.get("laras_chat_n", 0)
+            f["laras_chat_n"] = k + 1
+            r_["laras"] = min(100, r_.get("laras", 0) + 6)
+            msg = LARAS_CHAT[k] if k < len(LARAS_CHAT) else random.choice([
+                "Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
+                "Aku baca pesanmu sambil senyum-senyum sendiri, lho.",
+                "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berjuang."])
+            scene.say([("Laras", msg), ("", "Hati Laras +6.")], lambda: check_progress(scene))
+    return Menu("HP", opts, pick, lambda: None, info, width=1000)
 
 
 def pay_debt(scene, amount):
@@ -225,12 +378,14 @@ def pay_debt(scene, amount):
     scene.sfx.play("coin")
     if st["debt"] <= 0:
         st["debt"] = 0
-        scene.say([("", "Pembayaran terakhir terkirim. Notifikasi masuk: \"PINJAMAN ANDA LUNAS\"."),
-                   ("Ibu", "Alhamdulillah... Nak, Ibu nggak tahu harus ngomong apa. Terima kasih."),
-                   ("Bapak", "Ya sudah, memang tugasmu. ...Jangan bilang-bilang tetangga, ya."),
-                   ("{N}", "(Bahkan sekarang pun, Bapak tidak minta maaf.)"),
-                   ("", "Utang lunas! Reputasi +3.")], lambda: check_progress(scene))
         st["rep"] += 3
+        scene.say([("", "Pembayaran terakhir terkirim. Notifikasi: \"PINJAMAN ANDA TELAH LUNAS\"."),
+                   ("{N}", "(Lunas. Benar-benar lunas.)"),
+                   ("Ibu", "Alhamdulillah... Nak, Ibu nggak tahu harus ngomong apa. Ibu cuma bisa doain kamu."),
+                   ("Dinda", "KAKAK HEBAT! Dinda bangga banget punya Kakak!"),
+                   ("Bapak", "Ya sudah. Memang sudah tugasmu."),
+                   ("{N}", "(Bahkan sekarang pun, Bapak tidak bilang terima kasih.)"),
+                   ("", "Utang lunas! Reputasi +3.")], lambda: check_progress(scene))
     else:
         scene.toast(f"Cicilan {rupiah(amount)} terkirim. Sisa utang {rupiah(st['debt'])}.")
 
@@ -238,44 +393,115 @@ def pay_debt(scene, amount):
 def check_progress(scene):
     st = scene.st
     f = st["flags"]
-    rel = st.setdefault("rel", {"rani": 45, "laras": 0})
     if st.get("mq") == 9 and st.get("debt", 1) <= 0:
         st["mq"] = 10
         f["rani_deadline"] = st["day"] + 3
         scene.toast("Misi baru: Rani Minta Kepastian.")
-    if st.get("mq") == 12 and rel.get("laras", 0) >= 100:
+    if st.get("mq") == 12 and rel(st).get("laras", 0) >= 100:
         st["mq"] = 13
-        scene.toast("Laras juga sayang kamu. Misi baru: Melamar Laras!")
+        scene.toast("Laras juga menyayangimu. Misi baru: Melamar Laras!")
+    if f.get("bapak_tolak", 0) >= 3 and st.get("debt", 1) <= 0:
+        f["bapak_berubah_siap"] = True
 
 
-# ------------------------------------------------------------------ kejadian tertunda
-def run_event(scene, ev):
+# ================================================================== kejadian
+def _menu(scene, title, opts, pick, info=None):
     from scenes import Menu
+    scene.menu = Menu(title, opts, pick, None, info or [], width=980)
+
+
+def run_event(scene, ev):
     st = scene.st
     f = st["flags"]
-    rel = st.setdefault("rel", {"rani": 45, "laras": 0})
+    r_ = rel(st)
     if ev == "bapak_minta":
-        f["bapak_today"] = st["day"]
         amt = random.choice([150000, 200000, 300000])
 
         def pick(v):
             if v == "kasih":
                 st["money"] -= amt
-                if random.random() < 0.5:
+                f["bapak_kasih"] = f.get("bapak_kasih", 0) + 1
+                if random.random() < 0.55:
                     st["debt"] = st.get("debt", 0) + 400000
-                    scene.say([("", "Seminggu kemudian kamu tahu: uang itu habis untuk judi online, "
-                                    "dan Bapak pinjam lagi di aplikasi lain. Utang +" + rupiah(400000) + ".")])
+                    scene.say([("", "Tiga hari kemudian, notifikasi pinjol baru masuk atas nama Bapak. "
+                                    "Uangmu habis di aplikasi judi. Utang +" + rupiah(400000) + ".")])
                 else:
                     scene.say([("Bapak", "Nah gitu, baru anak Bapak.")])
             else:
-                scene.say([("Bapak", "Dasar anak durhaka! Sudah dibesarkan, pelit sama orang tua!"),
-                           ("Ibu", "(pesan) Nak, jangan dengarkan Bapak. Kamu sudah melakukan yang terbaik."),
-                           ("{N}", "(Menolak itu berat. Tapi aku harus.)")])
-        scene.say([("Bapak", f"Nak, Bapak butuh {rupiah(amt)}. Buat... urusan. Pokoknya penting!"),
-                   ("{N}", "(Bapak tidak pernah bilang buat apa.)")],
-                  lambda: setattr(scene, "menu", Menu("BAPAK MINTA UANG", [
-                      (f"Kasih {rupiah(amt)}", "kasih", st["money"] >= amt), ("Tolak dengan tegas", "tolak")],
-                      pick, None, ["Bapak sering memakai uang untuk hal yang tidak jelas."], width=900)))
+                f["bapak_tolak"] = f.get("bapak_tolak", 0) + 1
+                scene.say([("Bapak", "Anak durhaka! Dibesarkan susah payah, sekarang pelit sama orang tua!"),
+                           ("{N}", "Pak, aku bukan pelit. Aku bayar utang Bapak, SPP Dinda, kebutuhan Ibu."),
+                           ("{N}", "Tapi uang buat judi, aku nggak akan kasih. Itu bukan berbakti, Pak. Itu ikut menjerumuskan."),
+                           ("Ibu", "(pesan, larut malam) Nak, Ibu dengar semuanya. Kamu benar. Ibu bangga.")],
+                          lambda: check_progress(scene))
+        scene.say([("Bapak", f"Nak, Bapak butuh {rupiah(amt)}. Penting! Jangan banyak tanya."),
+                   ("{N}", "(Selalu \"penting\". Tidak pernah bilang untuk apa.)")],
+                  lambda: _menu(scene, "BAPAK MINTA UANG", [(f"Kasih {rupiah(amt)}", "kasih", st["money"] >= amt),
+                                                            ("Tolak dengan tegas", "tolak")], pick,
+                                ["Menolak itu berat. Memberi pun belum tentu menolong."]))
+    elif ev == "dinda_cireng":
+        scene.say([("", "Kamu menelepon Dinda. Di belakang suaranya ramai anak-anak."),
+                   ("{N}", "Dik, kamu di mana? Kok berisik?"),
+                   ("Dinda", "Eh... Dinda lagi jualan cireng di kantin, Kak. Titip ke Bu Kantin, untungnya lumayan."),
+                   ("Dinda", "Tadi dapat dua puluh ribu! Dinda kirim ke Kakak, ya. Buat ongkos."),
+                   ("{N}", "Dik... uangnya buat kamu jajan aja."),
+                   ("Dinda", "Nggak mau. Kakak udah nanggung semuanya. Dinda juga mau ikut nanggung, walau sedikit."),
+                   ("", "Kamu menerima Rp 20.000. Nilainya kecil, tapi rasanya lebih berat dari gaji sebulan.")])
+        st["money"] += 20000
+    elif ev == "ibu_cincin":
+        st["debt"] = max(0, st.get("debt", 0) - 400000)
+
+        def pick(v):
+            if v == "janji":
+                f["cincin_janji"] = True
+                scene.say([("{N}", "Bu, aku janji. Cincin itu akan kutebus. Itu cincin pernikahan Ibu."),
+                           ("Ibu", "...Iya, Nak. Ibu tunggu. (Tebus cincin di Pasar Desa: " + rupiah(CINCIN) + ")")])
+            else:
+                scene.say([("{N}", "(Maafkan aku, Bu. Aku belum sanggup menjanjikan apa-apa.)")])
+        scene.say([("", "Saat menelepon Ibu, kamu memperhatikan sesuatu di foto profil WhatsApp-nya yang baru."),
+                   ("{N}", "Bu... cincin Ibu mana? Cincin kawin yang selalu Ibu pakai?"),
+                   ("Ibu", "...Ibu jual, Nak. Kemarin penagih datang ke pasar, teriak-teriak di depan lapak."),
+                   ("Ibu", "Ibu malu. Ibu jual ke toko emas, empat ratus ribu. Langsung Ibu setor ke cicilan Bapak."),
+                   ("{N}", "Bu..."),
+                   ("Ibu", "Nggak apa-apa. Cincin itu cuma benda. Yang penting kamu nggak usah nanggung semuanya sendiri."),
+                   ("", "Utang berkurang Rp 400.000. Tapi dadamu terasa sesak.")],
+                  lambda: _menu(scene, "CINCIN IBU", [("Janji akan menebus cincin Ibu", "janji"),
+                                                       ("Diam saja", "diam")], pick))
+    elif ev == "ibu_sakit":
+        cost = 500000
+
+        def pick(v):
+            if v == "bayar":
+                st["money"] -= cost
+                f["ibu_dirawat"] = True
+                scene.say([("", "Kamu langsung transfer dan pulang naik bus malam itu juga."),
+                           ("Ibu", "(lemas) Kamu jauh-jauh pulang... Ibu cuma kecapekan, Nak."),
+                           ("{N}", "Bu, mulai sekarang jangan jualan dari subuh lagi. Biar aku yang kerja."),
+                           ("Ibu", "Iya, iya. Kamu persis almarhum kakekmu. Keras kepala kalau sayang.")])
+            else:
+                st["rep"] = max(0, st["rep"] - 2)
+                f["ibu_telat"] = True
+                scene.say([("Dinda", "Kak... Ibu dirawat pakai uang pinjaman tetangga. Dinda yang jaga di puskesmas."),
+                           ("{N}", "(Aku harus lebih kuat. Ini tidak boleh terulang.) Reputasi -2.")])
+        scene.say([("Dinda", "KAK! Ibu pingsan di pasar! Sekarang di puskesmas!"),
+                   ("Dinda", "Kata bidan kecapekan dan darah tinggi. Harus dirawat dua hari, biayanya lima ratus ribu..."),
+                   ("Bapak", "(dari belakang) Bapak nggak punya uang. Kamu kan sudah kerja.")],
+                  lambda: _menu(scene, "IBU SAKIT", [(f"Bayar biaya puskesmas {rupiah(cost)}", "bayar",
+                                                      st["money"] >= cost), ("Belum ada uang", "nanti")], pick))
+    elif ev == "bapak_diusir":
+        f["bapak_pergi"] = True
+        scene.say([("Dinda", "Kak, Bapak diusir dari pos ronda sama warga. Ketahuan main judi online pakai HP orang."),
+                   ("Dinda", "Sekarang Bapak tidur di rumah Pakde. Nggak mau pulang. Malu katanya."),
+                   ("Ibu", "Biarkan dulu, Nak. Mungkin Bapakmu perlu jatuh dulu supaya bisa bangun."),
+                   ("{N}", "(Untuk pertama kalinya, rumah terasa lebih tenang tanpa Bapak. Dan itu menyedihkan.)")])
+    elif ev == "bapak_berubah":
+        f["bapak_berubah"] = True
+        scene.say([("", "Sebuah nomor asing menelepon. Ternyata Bapak, pakai HP Pakde."),
+                   ("Bapak", "Nak... Bapak sudah dua bulan nggak main judi. Bapak kerja jadi kuli bangunan sama Pakde."),
+                   ("Bapak", "Kamu benar. Waktu kamu menolak, Bapak marah. Tapi Bapak juga malu."),
+                   ("Bapak", "Bapak minta maaf. Sama kamu, sama Ibumu, sama Dinda. Bapak nggak minta apa-apa lagi."),
+                   ("{N}", "...Pak. Aku cuma mau Bapak pulang ke Ibu. Itu saja."),
+                   ("", "Malam itu kamu menangis lama. Bukan karena sedih.")])
     elif ev == "dc":
         f["dc_day"] = st["day"]
 
@@ -283,31 +509,74 @@ def run_event(scene, ev):
             if v == "lawan":
                 from fight import FightScene
                 import data
-                lv = 2
                 scene.game.change(FightScene(scene.game, data.player_fighter(st), data.fighter("dc"), cpu=True,
-                                             on_end=lambda w: dc_done(scene, w), level=lv, arena="gang"))
+                                             on_end=lambda w: dc_done(scene, w), level=2, arena="gang"))
             else:
                 pay = min(st["money"], 300000)
                 st["money"] -= pay
                 st["debt"] = max(0, st["debt"] - pay)
-                scene.say([("Debt Collector", f"Nah, {rupiah(pay)} dulu. Minggu depan saya datang lagi!")])
-        scene.say([("", "Pintu kos digedor keras-keras. Dua pria berjaket kulit berdiri di depan."),
-                   ("Debt Collector", "Mana bapakmu?! Utangnya udah " + rupiah(st.get("debt", 0)) + "! Bayar sekarang!")],
-                  lambda: setattr(scene, "menu", Menu("DEBT COLLECTOR", [
-                      ("Bayar seadanya (maks Rp 300.000)", "bayar"), ("Usir mereka (gelut)", "lawan")],
-                      pick, None, ["Kalau utang terus menumpuk, mereka akan datang lagi."], width=900)))
+                scene.say([("Debt Collector", f"{rupiah(pay)} dulu. Minggu depan kami datang lagi. Ingat!")])
+        scene.say([("", "Pintu kos digedor keras. Dua pria berjaket kulit berdiri di depan."),
+                   ("Debt Collector", "Mana bapakmu?! Utang " + rupiah(st.get("debt", 0)) + "! Kamu penjaminnya!"),
+                   ("", "Tetangga kos mengintip dari balik pintu. Pemilik kos menatapmu tajam.")],
+                  lambda: _menu(scene, "DEBT COLLECTOR", [("Bayar seadanya (maks Rp 300.000)", "bayar"),
+                                                          ("Usir mereka (gelut)", "lawan")], pick))
     elif ev == "spp_telat":
-        scene.say([("Dinda", "Kak... tadi Dinda dipanggil ke ruang guru. Malu banget. Dinda nggak apa-apa kok."),
-                   ("{N}", "(Maafkan Kakak, Dik. Lain kali jangan sampai telat.)")])
+        scene.say([("Dinda", "Kak, tadi Dinda dipanggil ke ruang BK. Disuruh berdiri di depan kelas. Nggak apa-apa kok."),
+                   ("{N}", "(Maaf, Dik. Kakak janji nggak akan telat lagi.)")])
     elif ev == "rani_putus":
+        f["rani_putus"] = True
         st["mq"] = 11
-        rel["rani"] = 0
-        scene.say([("Rani", "Aku udah nunggu dua tahun. Kamu selalu bilang 'nanti'."),
-                   ("Rani", "Ada yang melamarku. Dia mapan, keluarganya nggak punya utang. Maaf."),
-                   ("{N}", "Rani... aku lagi berjuang. Buat keluargaku, buat kita juga."),
-                   ("Rani", "Aku nggak mau ikut menanggung bapakmu. Kita putus."),
-                   ("", "Telepon terputus. Malam itu terasa sangat panjang."),
+        r_["rani"] = 0
+        scene.say([("Rani", "Aku udah mikir tiga hari. Aku nggak tidur."),
+                   ("Rani", "Kamu orang baik. Tapi aku nggak sanggup nikah sama keluargamu. Utangnya, bapakmu..."),
+                   ("Rani", "Mama udah nerima lamaran orang lain. Dia PNS. Keluarganya... nggak ribet."),
+                   ("{N}", "Ran, tiga tahun kita..."),
+                   ("Rani", "Maaf. Semoga kamu ketemu orang yang mau berjuang bareng kamu. Aku bukan orangnya."),
+                   ("", "Telepon terputus. Kamu duduk di lantai kos sampai azan subuh."),
                    ("", "BAB 3: HATI YANG PATAH. Mungkin kamu butuh udara segar... dan secangkir kopi.")])
+    elif ev == "kebakaran":
+        def pick(v):
+            if v == "dana":
+                st["money"] -= 500000
+                r_["laras"] = min(100, r_.get("laras", 0) + 20)
+                scene.say([("Laras", "Ini kebanyakan! ...Aku catat ya. Aku janji kembalikan. (Hati Laras +20)")],
+                          lambda: check_progress(scene))
+            else:
+                st["energy"] = max(0, st["energy"] - 40)
+                r_["laras"] = min(100, r_.get("laras", 0) + 20)
+                scene.say([("", "Kamu mengecat ulang dinding kedai sampai larut malam, tangan penuh cat."),
+                           ("Laras", "Kamu tahu? Ini pertama kalinya ada orang yang tinggal waktu aku jatuh. (Hati Laras +20)")],
+                          lambda: check_progress(scene))
+        scene.say([("Laras", "(menelepon sambil menangis) Kedaiku... korsleting. Dapurnya kebakar."),
+                   ("Laras", "Oven, kulkas, semua. Aku nggak tahu harus mulai dari mana lagi."),
+                   ("{N}", "Aku ke sana sekarang. Tunggu.")],
+                  lambda: _menu(scene, "KEDAI LARAS TERBAKAR", [("Bantu dana Rp 500.000", "dana", st["money"] >= 500000),
+                                                                ("Bantu bersih-bersih & cat ulang (-40 energi)", "tenaga")],
+                                pick))
+    elif ev == "hamil":
+        scene.say([("Laras", "Sayang... duduk dulu. Aku mau kasih lihat sesuatu."),
+                   ("", "Laras menyodorkan alat tes kehamilan. Dua garis merah."),
+                   ("{N}", "Ini... beneran?! Ya Allah... aku mau jadi bapak!"),
+                   ("{N}", "(Aku akan jadi bapak yang berbeda. Bapak yang pulang. Bapak yang bisa dipercaya.)"),
+                   ("Ibu", "(di telepon, menangis bahagia) Ibu mau jadi nenek! Nanti Ibu yang ajari Laras bikin bubur bayi!")])
+    elif ev == "lebaran":
+        bapak = f.get("bapak_berubah")
+        lines = [("", "Lebaran tiba. Kalian mudik ke Desa Sukamaju naik bus yang penuh sesak."),
+                 ("Ibu", "Masuk, masuk! Ibu masak opor, ketupat, sambal goreng ati. Kesukaanmu semua!"),
+                 ("Dinda", "Kak Laras! Ajarin Dinda bikin kue nastar dong, yang kemarin enak banget!")]
+        if bapak:
+            lines += [("Bapak", "(menunduk, mencium tangan Ibu) Mohon maaf lahir batin, Bu. Bapak banyak salah."),
+                      ("", "Ibu memeluk Bapak lama sekali. Meja makan itu penuh untuk pertama kalinya dalam bertahun-tahun.")]
+        else:
+            lines += [("", "Kursi Bapak di ujung meja tetap kosong. Ibu menaruh sepiring opor di depannya, seperti biasa."),
+                      ("Ibu", "Biar saja. Kalau pulang, makanannya sudah ada.")]
+        lines.append(("{N}", "(Mohon maaf lahir dan batin, Bu. Terima kasih sudah tidak pernah menyerah.)"))
+        scene.say(lines)
+    elif ev == "end_pinjol":
+        ending(scene, "pinjol")
+    elif ev == "end_dipecat":
+        ending(scene, "dipecat")
 
 
 def dc_done(scene, winner):
@@ -320,31 +589,43 @@ def dc_done(scene, winner):
         lost = min(st["money"], 300000)
         st["money"] -= lost
         st["debt"] = max(0, st.get("debt", 0) - lost)
-        scene.result("KALAH...", [f"Mereka merampas {rupiah(lost)} (dihitung sebagai cicilan).",
+        scene.result("KALAH...", [f"Mereka merampas {rupiah(lost)} (dihitung cicilan).",
                                   "Badan memar. Kamu harus lebih kuat lagi."], good=False)
 
 
-# ------------------------------------------------------------------ tempat baru
+# ================================================================== tempat
 def at_pasar(scene, b):
     from scenes import Menu
     st = scene.st
+    f = st["flags"]
     if st["slot"] >= 3:
         scene.toast("Pasar sudah tutup. Ibu sudah pulang ke rumah.")
         return
+    opts = [("Bantu Ibu jualan", "bantu", st["energy"] >= 20), ("Ngobrol dengan Ibu", "ngobrol")]
+    if f.get("cincin_janji") and not f.get("cincin_tebus"):
+        opts.insert(0, (f"Tebus cincin kawin Ibu di toko emas ({rupiah(CINCIN)})", "cincin", st["money"] >= CINCIN))
+    opts.append(("Batal", "no"))
 
     def pick(v):
         if v == "bantu":
             from minigames import WarungScene
             scene.game.change(WarungScene(scene.game, lambda r: pasar_done(scene, r), 0.8))
+        elif v == "cincin":
+            st["money"] -= CINCIN
+            f["cincin_tebus"] = True
+            st["rep"] += 2
+            scene.say([("", "Kamu menebus cincin itu, lalu berjalan ke lapak Ibu dengan tangan gemetar."),
+                       ("{N}", "Bu, tangannya sini."),
+                       ("Ibu", "Apa sih, Nak... Ya Allah. Ini... cincin Ibu?!"),
+                       ("Ibu", "(menangis di tengah pasar) Kamu ini... Ibu nggak minta, Nak... Ibu nggak minta..."),
+                       ("", "Pedagang sebelah ikut menyeka mata. Reputasi +2.")])
         elif v == "ngobrol":
             scene.say([("Ibu", random.choice([
-                "Dagangan sayur lagi ramai, Nak. Alhamdulillah, cukup buat makan.",
+                "Dagangan sayur lagi ramai. Alhamdulillah, cukup buat makan.",
                 "Bapakmu... ya begitulah. Ibu cuma bisa doa. Kamu jangan ikut-ikutan, ya.",
                 "Kalau capek, pulang. Rumah ini selalu terbuka buat kamu.",
-                "Dinda tiap malam belajar. Katanya mau jadi guru, biar bisa bantu Kakak."]))])
-    scene.menu = Menu("PASAR DESA", [("Bantu Ibu jualan", "bantu", st["energy"] >= 20),
-                                     ("Ngobrol dengan Ibu", "ngobrol"), ("Batal", "no")], pick, lambda: None,
-                      ["Ibu berjualan sayur dan bumbu dapur di sini setiap hari."])
+                "Dinda tiap malam belajar. Katanya mau jadi guru, biar bisa bantu Kakaknya."]))])
+    scene.menu = Menu("PASAR DESA", opts, pick, lambda: None, ["Ibu berjualan sayur dan bumbu dapur di sini."])
 
 
 def pasar_done(scene, r):
@@ -362,16 +643,17 @@ def at_kedai(scene, b):
     st = scene.st
     f = st["flags"]
     mq = st.get("mq", 0)
-    rel = st.setdefault("rel", {"rani": 45, "laras": 0})
+    r_ = rel(st)
     if not f.get("laras_met"):
         f["laras_met"] = True
         if mq == 11:
             st["mq"] = 12
-        scene.say([("Laras", "Selamat datang! Mau kopi atau kue? ...Mas kelihatan capek banget."),
-                   ("{N}", "Kopi hitam satu. Hari ini... berat."),
-                   ("Laras", "Kopi ini aku traktir. Kadang yang kita butuhin cuma didengar."),
-                   ("", "Kalian mengobrol sampai kedai tutup. Namanya Laras. Kedai ini dia rintis sendiri dari nol."),
-                   ("Laras", "Mampir lagi ya. Aku butuh orang buat nyicip resep baru, hehe.")])
+        scene.say([("Laras", "Selamat datang! Mau kopi atau kue? ...Mas, maaf, matanya merah. Habis nangis?"),
+                   ("{N}", "Kopi hitam satu aja. Hari ini... berat."),
+                   ("Laras", "Kopinya aku traktir. Kadang yang kita butuhin bukan nasihat, cuma didengerin."),
+                   ("", "Kamu bercerita. Tentang utang Bapak, cincin Ibu, Dinda, Rani. Laras mendengarkan tanpa menyela."),
+                   ("Laras", "Kamu tahu? Kamu bukan orang gagal. Kamu orang yang lagi menanggung terlalu banyak sendirian."),
+                   ("Laras", "Mampir lagi, ya. Aku butuh orang buat nyicip resep baru. Hehe.")])
         return
     if st["slot"] >= 3:
         scene.toast("Kedai sudah tutup.")
@@ -383,119 +665,216 @@ def at_kedai(scene, b):
     if mq == 13:
         ok = st.get("debt", 0) <= 0 and st["money"] >= NIKAH
         opts.insert(0, (f"LAMAR LARAS ({rupiah(NIKAH)})", "lamar", ok))
+        opts.insert(1, ("Belum siap menikah. Bangun rumah untuk Ibu dulu", "tunda", st.get("debt", 0) <= 0))
     opts.append(("Batal", "no"))
 
     def pick(v):
         if v == "ngobrol":
             f["laras_talk_" + day] = True
-            rel["laras"] = min(100, rel.get("laras", 0) + 8)
+            r_["laras"] = min(100, r_.get("laras", 0) + 8)
             scene.say([("Laras", random.choice([
-                "Dulu aku jualan kue keliling pakai sepeda. Sekarang alhamdulillah punya kedai kecil ini.",
-                "Aku salut sama kamu. Nanggung keluarga itu nggak gampang.",
-                "Mimpiku? Punya kedai yang ramai, terus... punya keluarga kecil yang hangat.",
-                "Bapakmu jahat ya? Nggak apa-apa cerita. Aku dengerin."])), ("", "Hati Laras +8.")],
+                "Pelanggan pertama kedai ini tukang parkir depan. Sampai sekarang dia masih tiap pagi ke sini.",
+                "Aku salut sama kamu. Nanggung keluarga itu nggak gampang. Banyak yang kabur.",
+                "Kamu pernah mikir nggak, kamu juga boleh capek? Boleh istirahat?",
+                "Ceritain soal Dinda dong. Aku pengen kenal adikmu."])), ("", "Hati Laras +8.")],
                 lambda: check_progress(scene))
         elif v == "bantu":
             from minigames import WarungScene
-            scene.game.change(WarungScene(scene.game, lambda r: kedai_done(scene, r), 1.0))
+            scene.game.change(WarungScene(scene.game, lambda r: kedai_done(scene, r), 1.6 if f.get("resign") else 1.0))
         elif v == "kencan":
             f["laras_date_" + day] = True
             st["money"] -= 75000
-            rel["laras"] = min(100, rel.get("laras", 0) + 15)
+            r_["laras"] = min(100, r_.get("laras", 0) + 15)
             scene.next_slot()
             scene.say([("", random.choice([
-                "Kalian makan bakso di pinggir alun-alun, lalu jalan kaki sambil tertawa.",
+                "Kalian makan bakso di pinggir alun-alun, lalu jalan kaki sambil tertawa sampai perut sakit.",
                 "Kalian nonton layar tancap di lapangan. Laras menyandarkan kepalanya di bahumu.",
                 "Kalian naik motor keliling kota sore-sore. Langitnya oranye, hatimu hangat."])),
-                ("Laras", "Makasih ya, hari ini seneng banget."), ("", "Hati Laras +15.")],
+                ("Laras", "Makasih, ya. Udah lama aku nggak ketawa selepas ini."), ("", "Hati Laras +15.")],
                 lambda: check_progress(scene))
         elif v == "lamar":
             propose(scene)
+        elif v == "tunda":
+            f["rumah_ibu"] = True
+            st["mq"] = 14
+            scene.say([("{N}", "Laras... aku sayang kamu. Tapi rumah Ibu bocor, dindingnya retak. Ibu tidur kedinginan."),
+                       ("{N}", "Aku mau bangun rumah untuk Ibu dulu. Aku nggak tahu butuh berapa lama."),
+                       ("Laras", "(tersenyum, matanya basah) Pergilah. Laki-laki yang sayang ibunya... aku percaya."),
+                       ("Laras", "Tapi jangan janji aku akan menunggu. Hidup nggak bisa ditebak."),
+                       ("", "Tujuan baru: bangun rumah untuk Ibu di Tanah Kavling.")])
     scene.menu = Menu("KEDAI KUE LARAS", opts, pick, lambda: None,
-                      [f"Hati Laras: {rel.get('laras', 0)}/100"] if mq >= 12 else None)
+                      [f"Hati Laras: {r_.get('laras', 0)}/100"] if mq >= 12 else None, width=980)
 
 
 def kedai_done(scene, r):
     st = scene.st
-    rel = st.setdefault("rel", {"rani": 45, "laras": 0})
+    r_ = rel(st)
     st["energy"] = max(0, st["energy"] - 20)
-    rel["laras"] = min(100, rel.get("laras", 0) + 20)
-    st["money"] += r["money"] // 2
+    r_["laras"] = min(100, r_.get("laras", 0) + 20)
+    st["kedai_help"] = st.get("kedai_help", 0) + 1
+    share = r["money"] if st["flags"].get("resign") else r["money"] // 2
+    st["money"] += share
     scene.next_slot()
     check_progress(scene)
     scene.result("BANTU KEDAI LARAS", [f"Kedai ramai! {r['served']} pembeli dilayani.",
-                                      f"Laras membagi hasil {rupiah(r['money'] // 2)}. Hati Laras +20."])
+                                      f"Bagian kamu {rupiah(share)}. Hati Laras +20."])
 
 
 def propose(scene):
     from scenes import DialogScene
     st = scene.st
+    f = st["flags"]
     g = scene.game
     st["money"] -= NIKAH
     st["mq"] = 14
-    st["flags"]["married"] = True
+    f["married"] = True
+    f["married_day"] = st["day"]
+    bapak = f.get("bapak_berubah")
     lines = [
-        ("kota", "{N}", "Laras... aku bukan orang kaya. Aku masih menanggung keluargaku."),
-        ("kota", "{N}", "Tapi aku janji akan berusaha setiap hari. Maukah kamu menikah denganku?"),
-        ("kota", "Laras", "...Aku nggak butuh orang kaya. Aku butuh orang yang mau berjuang bareng. Iya, aku mau!"),
-        ("desa", "", "Sebulan kemudian, di Desa Sukamaju. Akad nikah sederhana di Masjid Al-Ikhlas."),
-        ("desa", "Ibu", "Nak... Ibu bahagia sekali. Laras, titip anak Ibu, ya."),
-        ("desa", "Dinda", "Kak Laras! Selamat datang di keluarga kami!"),
-        ("desa", "Bapak", "...Ya. Selamat."),
-        ("desa", "", "Bapak tidak banyak bicara. Tapi hari itu, untuk pertama kalinya, Bapak tidak minta apa-apa."),
-        ("desa", "", "BAB 5: RUMAH IMPIAN. Kalian masih mengontrak kamar kecil. Saatnya menabung untuk rumah sendiri."),
+        ("kota", "", "Malam itu, kedai sudah tutup. Lampu gantung masih menyala."),
+        ("kota", "{N}", "Laras. Aku bukan orang kaya. Gajiku pas-pasan, keluargaku penuh masalah."),
+        ("kota", "{N}", "Tapi aku janji pulang setiap hari. Nggak akan pergi seperti ayahmu."),
+        ("kota", "{N}", "Maukah kamu menikah denganku?"),
+        ("kota", "Laras", "...Kamu tahu itu satu-satunya janji yang aku butuhin? Iya. Aku mau."),
+        ("kota", "", "Seminggu kemudian, kamu bertemu ibunya Laras, Bu Wati, di rumah kontrakan mereka."),
+        ("kota", "Bu Wati", "Nak, Ibu nggak minta mahar mahal. Ibu cuma minta satu: jangan pernah tinggalkan anak Ibu."),
+        ("kota", "{N}", "Saya janji, Bu. Demi Allah."),
+        ("desa", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Sukamaju. Sederhana, tapi penuh."),
+        ("desa", "", "\"Saya terima nikahnya Laras binti almarhum...\" Suaramu bergetar. \"SAH!\" seru para saksi."),
+        ("desa", "", "Di saf perempuan paling depan, Ibu menutup mulutnya dengan ujung kerudung. Bahunya berguncang."),
+        ("desa", "Ibu", "(menangis tersedu-sedu) Anak Ibu... anak Ibu sudah menikah..."),
+        ("desa", "Ibu", "Dulu kamu Ibu gendong ke pasar subuh-subuh... sekarang..."),
+        ("desa", "", "Ibu tidak sanggup melanjutkan. Kamu berlutut dan memeluknya lama sekali."),
+        ("desa", "{N}", "Bu, semua ini karena Ibu. Karena Ibu nggak pernah menyerah sama aku."),
+        ("desa", "Ibu", "(sambil terisak) Laras... titip anak Ibu, ya. Dia keras kepala, tapi hatinya baik sekali."),
+        ("desa", "Laras", "(ikut menangis) Iya, Bu. Mulai hari ini, Laras juga anak Ibu."),
+        ("desa", "Dinda", "Kak Laras! Selamat datang di keluarga kami! ...Aduh, Dinda jadi ikut nangis."),
     ]
+    if bapak:
+        lines += [("desa", "", "Di pintu masjid, seorang lelaki berkemeja bersih berdiri ragu. Bapak."),
+                  ("desa", "Bapak", "(memelukmu) Maafkan Bapak, Nak. Kamu jadi laki-laki yang lebih baik dari Bapak."),
+                  ("desa", "", "Untuk pertama kalinya dalam hidupmu, kamu melihat Bapak menangis.")]
+    else:
+        lines += [("desa", "", "Kursi Bapak di barisan depan kosong. Ibu sempat menoleh ke pintu, berkali-kali."),
+                  ("desa", "{N}", "(Tidak apa-apa, Pak. Aku tetap memaafkanmu. Tapi aku tidak akan menunggumu lagi.)")]
+    lines.append(("desa", "", "BAB 5: RUMAH IMPIAN. Kalian masih mengontrak kamar kecil. Saatnya menabung untuk rumah sendiri."))
     from city import CityScene
+    save_game(st)
     g.change(DialogScene(g, lines, lambda: g.change(CityScene(g))))
 
 
 def at_kavling(scene, b):
     from scenes import Menu
     st = scene.st
-    if st["flags"].get("rumah_jadi"):
-        scene.say([("Laras", "Rumah kita. Kecil, tapi penuh cinta.")])
+    f = st["flags"]
+    if f.get("rumah_jadi"):
+        scene.say([("", "Rumah kecil bercat kuning itu berdiri kokoh.")])
         return
     if st.get("mq", 0) < 14:
-        scene.say([("", "Sebidang tanah kosong dengan papan: \"DIJUAL / DIBANGUN - hubungi Pak Kades\"."),
+        scene.say([("", "Sebidang tanah kosong dengan papan: \"DIJUAL - hubungi Pak Kades\"."),
                    ("{N}", "(Suatu hari nanti, aku mau bangun rumah di sini.)")])
         return
 
     def pick(v):
         if v == "bangun":
             st["money"] -= RUMAH
-            st["flags"]["rumah_jadi"] = True
-            ending(scene)
-    scene.menu = Menu("TANAH KAVLING", [(f"Bangun rumah ({rupiah(RUMAH)})", "bangun", st["money"] >= RUMAH),
+            f["rumah_jadi"] = True
+            if f.get("rumah_ibu"):
+                ending(scene, "berbakti")
+            elif f.get("resign"):
+                ending(scene, "juragan")
+            elif f.get("bapak_berubah"):
+                ending(scene, "utuh")
+            else:
+                ending(scene, "rumah")
+    who = "untuk Ibu" if f.get("rumah_ibu") else "untuk keluarga kecilmu"
+    scene.menu = Menu("TANAH KAVLING", [(f"Bangun rumah {who} ({rupiah(RUMAH)})", "bangun", st["money"] >= RUMAH),
                                         ("Batal", "no")], pick, lambda: None,
                       [f"Tabungan: {rupiah(st['money'])} / {rupiah(RUMAH)}"])
 
 
-def ending(scene):
+def at_taman_rani(scene):
+    st = scene.st
+    f = st["flags"]
+    f["rani_met_10"] = True
+
+    def pick(v):
+        if v == "turuti":
+            ending(scene, "rani")
+        else:
+            scene.say([("{N}", "Ran, aku nggak bisa. Utang bapakku baru lunas. Aku nggak mau mulai rumah tangga dengan utang baru."),
+                       ("Rani", "(diam lama) ...Kasih aku waktu mikir."),
+                       ("", "Rani pergi tanpa menoleh. Kamu merasa sesuatu akan berakhir.")])
+    scene.say([("Rani", "Makasih udah datang. Aku mau ngomong jujur."),
+               ("Rani", "Mama nangis tiap malam. Sepupuku nikah di hotel, Mama ditanya terus kapan giliranku."),
+               ("Rani", "Aku juga capek ditekan. Aku bukan matre. Aku cuma... takut hidup susah kayak keluargamu."),
+               ("Rani", "Keluargaku minta mahar 30 juta dan resepsi di gedung. Ada aplikasi pinjaman cepat, kok. Cair hari ini."),
+               ("{N}", "(Pinjol. Lagi.)")],
+              lambda: _menu(scene, "RANI MINTA KEPASTIAN", [
+                  ("Turuti Rani: pinjam pinjol Rp 30 juta untuk pesta", "turuti"),
+                  ("Jujur: aku belum mampu, aku nggak mau berutang lagi", "jujur")], pick,
+                  ["Pilihan ini akan mengubah hidupmu."]))
+
+
+# ================================================================== ending
+END_TEXT = {
+    "rani": [("kota", "", "Pinjaman cair dalam sepuluh menit. Resepsi digelar di gedung dengan 800 tamu."),
+             ("kota", "Rani", "Makasih, Sayang! Semua orang bilang pestaku paling mewah tahun ini!"),
+             ("kota", "", "Tiga bulan kemudian, cicilan menelan seluruh gajimu. Rani mulai jarang pulang."),
+             ("kota", "", "Setahun kemudian, penagih datang ke kantor. Kamu dipanggil HRD."),
+             ("kota", "{N}", "(Aku melakukan hal yang sama dengan Bapak. Tepat sama.)")],
+    "pinjol": [("desa", "", "Utang terus berlipat. Penagih datang ke pasar, ke sekolah Dinda, ke kantormu."),
+               ("desa", "", "Lapak Ibu terpaksa dijual. Dinda berhenti sekolah dan bekerja di pabrik."),
+               ("desa", "{N}", "(Seharusnya aku melawan lebih awal. Seharusnya aku bilang tidak.)")],
+    "dipecat": [("kota", "HRD", "Mohon maaf, dengan catatan kehadiran seperti ini, kontrak Anda tidak kami perpanjang."),
+                ("kota", "", "Kamu membereskan meja dengan kardus bekas, lalu duduk lama di halte."),
+                ("kota", "{N}", "(Aku terlalu sibuk memadamkan api di mana-mana, sampai lupa menjaga yang paling penting.)")],
+    "berbakti": [("desa", "", "Enam bulan kemudian, rumah kecil berdinding bata berdiri di kavling itu. Untuk Ibu."),
+                 ("desa", "Ibu", "(menangis) Rumah Ibu... nggak bocor lagi kalau hujan..."),
+                 ("desa", "Dinda", "Kak, Dinda diterima kuliah keguruan pakai beasiswa! Kakak nggak usah bayar apa-apa!"),
+                 ("desa", "", "Kabar terakhir tentang Laras datang dari Dimas: kedainya buka cabang. Ia menikah dengan orang baik."),
+                 ("desa", "{N}", "(Aku kehilangan sesuatu. Tapi Ibu tidur nyenyak malam ini. Aku tidak menyesal.)")],
+    "rumah": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Sukamaju."),
+              ("desa", "Laras", "Selamat datang di rumah kita, Sayang. Kecil, tapi punya kita sendiri."),
+              ("desa", "", "Dua tahun berlalu. Kedai Kue Laras punya dua cabang. Anak kalian, Bima, mulai belajar jalan."),
+              ("desa", "Dinda", "Kak! Dinda lulus kuliah keguruan! Gaji pertama Dinda buat kado ulang tahun Bima!"),
+              ("desa", "Ibu", "Ibu sekarang nggak jualan dari subuh lagi. Tapi tetap ke pasar, kangen teman-teman."),
+              ("desa", "", "Bapak tidak pernah benar-benar pulang. Tapi kamu sudah berdamai dengan itu.")],
+    "juragan": [("desa", "", "Dua tahun setelah kamu resign, Kedai Kue Laras punya lima cabang dan 23 karyawan."),
+                ("desa", "Laras", "Kamu ingat waktu dapur kita kebakar? Sekarang kita punya pabrik kue sendiri."),
+                ("desa", "", "Kalian membangun rumah di Desa Sukamaju, tepat di samping dapur produksi pertama."),
+                ("desa", "Ibu", "Ibu jadi kepala bagian rasa, katanya. Ibu cuma nyicip kue tiap pagi. Enak sekali pekerjaannya!"),
+                ("desa", "Dinda", "Dinda yang pegang pembukuan sambil kuliah. Akhirnya Dinda bisa bantu Kakak beneran!"),
+                ("desa", "", "Bima, anak kalian, tumbuh di antara aroma mentega dan gula. Hidup tidak pernah terasa semanis ini.")],
+    "utuh": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Sukamaju."),
+             ("desa", "Bapak", "Ini atapnya Bapak yang pasang. Bapak sekarang tukang, lho. Halal."),
+             ("desa", "", "Dua tahun berlalu. Kedai Laras punya dua cabang. Bima lahir sehat, tangisnya kencang sekali."),
+             ("desa", "Bapak", "(menggendong Bima) Kakek janji, kamu nggak akan pernah malu punya kakek seperti ini lagi."),
+             ("desa", "Ibu", "Lihat, Nak. Semua yang dulu hancur, pelan-pelan kita bangun lagi. Bersama-sama."),
+             ("desa", "Dinda", "Foto keluarga! Ayo semua merapat! Kak Laras, Bima, Ibu, Bapak... satu, dua, tiga!")],
+}
+
+
+def ending(scene, eid):
     from scenes import DialogScene, EndingScene
     st = scene.st
     g = scene.game
-    lines = [
-        ("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Sukamaju."),
-        ("desa", "Laras", "Selamat datang di rumah kita, Sayang."),
-        ("desa", "", "Dua tahun berlalu..."),
-        ("desa", "", "Kedai Kue Laras sekarang punya dua cabang. Pesanan kue untuk hajatan datang dari tiga kabupaten."),
-        ("desa", "", "Kalian dikaruniai seorang anak laki-laki yang lucu. Namanya Bima."),
-        ("desa", "Dinda", "Kak! Dinda lulus kuliah keguruan! Gaji pertama Dinda... buat kado ulang tahun Bima!"),
-        ("desa", "Ibu", "Ibu sekarang nggak perlu jualan dari subuh lagi. Tapi Ibu tetap ke pasar, kangen teman-teman."),
-        ("desa", "", "Bapak? Ia tetap Bapak. Tapi kamu sudah belajar memberi batas, tanpa berhenti menyayangi Ibu dan adikmu."),
-        ("desa", "{N}", "Dulu aku pikir hidup ini cuma soal bertahan. Ternyata juga soal menemukan orang yang tepat."),
-    ]
-    body = (st.get("name", "Raka") + " berhasil keluar dari lingkaran utang keluarga, menyekolahkan adik, "
-            "menikahi Laras, dan membangun rumah sendiri. Kedai Laras ramai, anak kalian tumbuh sehat. "
-            "Generasi sandwich itu akhirnya menemukan rumahnya sendiri.")
-    g.change(DialogScene(g, lines, lambda: g.change(EndingScene(g, True, "TAMAT - Rumah Impian ******", body))))
-
-
-def at_taman_rani(scene):
-    st = scene.st
-    st["flags"]["rani_met_10"] = True
-    scene.say([("Rani", "Akhirnya kamu datang. Aku mau to the point aja."),
-               ("Rani", "Keluargaku minta mahar 30 juta dan resepsi di gedung. Kapan kamu siap?"),
-               ("{N}", "Ran, utang bapakku baru lunas. Tabunganku belum ada. Kita nikah sederhana dulu, gimana?"),
-               ("Rani", "Sederhana?! Aku malu sama temen-temenku. Kasih aku waktu mikir."),
-               ("", "Rani pergi tanpa menoleh. Kamu merasa sesuatu akan berakhir.")])
+    title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
+    good = eid in ("berbakti", "rumah", "juragan", "utuh")
+    name = st.get("name", "Raka")
+    stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "berbakti": "***"}.get(eid, "")
+    body = {
+        "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
+        "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
+        "dipecat": f"{name} kehilangan pekerjaan tetapnya. Ending buruk.",
+        "berbakti": f"{name} membangun rumah untuk Ibu dan menyekolahkan adik, merelakan cintanya. Ending pahit-manis.",
+        "rumah": f"{name} keluar dari lingkaran utang, menikahi Laras, dan membangun rumah sendiri.",
+        "juragan": f"{name} dan Laras membangun usaha kue terbesar di Sukamaju. Ending wirausaha.",
+        "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
+    }[eid]
+    lines = END_TEXT.get(eid, [])
+    end = lambda: g.change(EndingScene(g, good, f"{title}  {stars}", body, eid))
+    if lines:
+        g.change(DialogScene(g, lines, end))
+    else:
+        end()

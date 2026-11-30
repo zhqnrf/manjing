@@ -16,7 +16,27 @@ Pacarnya (Rani) terus mendesak menikah dengan pesta mahal.
 | 4. Laras | Bertemu Laras di Kedai Kue Laras (Bandung). Ngobrol, bantu jaga kedai, kencan sampai hatinya 100. Lamar (Rp 3 juta, utang harus lunas) dan menikah |
 | 5. Rumah Impian | Tabung Rp 8 juta, bangun rumah di Tanah Kavling (Desa Sukamaju). Epilog: kedai Laras punya cabang, anak kalian lahir, Dinda lulus kuliah |
 
-Tempat baru: Pasar Desa (bantu Ibu jualan), Kedai Kue Laras, Tanah Kavling.
+Tempat baru: Pasar Desa (bantu Ibu jualan, tebus cincin Ibu), Kedai Kue Laras, Tanah Kavling.
+
+Setelah diterima kerja, kamu **masuk kantor** tiap hari (Pagi & Siang) dengan minigame sesuai jabatan.
+Gaji mingguan dihitung dari hari masuk (5 = penuh, lebih = lembur). 12 hari kerja = naik jabatan (+30%).
+3 minggu tidak masuk sama sekali = dipecat.
+
+Adegan cerita: Dinda jualan cireng, Ibu menjual cincin kawin (bisa ditebus), Ibu pingsan di pasar,
+Bapak diusir warga, Bapak berubah (kalau kamu 3x tegas menolak & utang lunas), Rani ditekan keluarganya,
+kisah Laras lewat chat, kedai Laras terbakar, bertemu Bu Wati, Ibu menangis di pernikahan, Laras hamil, Lebaran.
+
+### 8 Ending (lihat Galeri Ending di menu utama)
+| Ending | Cara |
+|---|---|
+| Pulang Kampung | Gagal dapat kerja dalam 21 hari |
+| Pesta Semalam, Utang Seumur Hidup | Menuruti Rani pinjam pinjol untuk resepsi |
+| Lingkaran Pinjol | Utang dibiarkan sampai Rp 10 juta |
+| Kehilangan Pekerjaan | 3 minggu tidak masuk kerja |
+| Anak Berbakti | Menunda melamar, bangun rumah untuk Ibu |
+| Rumah Impian | Menikahi Laras & bangun rumah |
+| Juragan Kue Sukamaju | Resign & kelola kedai bersama Laras (bantu kedai 6x), lalu bangun rumah |
+| Keluarga Utuh (terbaik) | Tegas menolak Bapak 3x, utang lunas, Bapak berubah, menikah & bangun rumah |
 
 ## Kota
 | Kota | Tempat | Kerja | Lowongan |

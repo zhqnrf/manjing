@@ -49,6 +49,8 @@ LOOKS = {
                        hatc=(236, 140, 160), apron=True, skirt=True),
     "Debt Collector": make_look(skin=(170, 116, 78), hair=(20, 20, 22), shirt=(36, 34, 36), pants=(40, 40, 46),
                                 style="pendek", top="jaket", mustache=True),
+    "Bu Wati": make_look(skin=(210, 160, 116), shirt=(150, 110, 160), pants=(90, 70, 90), hat="hijab",
+                         hatc=(200, 180, 210), top="batik", skirt=True),
     "Petugas": make_look(skin=(200, 150, 105), shirt=(70, 110, 170), pants=(40, 40, 60), hat="topi",
                          hatc=(40, 60, 110), top="seragam"),
 }

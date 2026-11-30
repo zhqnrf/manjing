@@ -313,6 +313,7 @@ class TitleScene(Scene):
                 ("Gelut LAN (2 PC)", "lan"),
                 ("Tata Cara Main", "help"),
                 ("Pengaturan", "settings"),
+                ("Galeri Ending", "gallery"),
                 ("Cek Update", "update"),
                 ("Keluar", "quit")]
         self.menu = Menu("MENU", opts, self.pick, width=560)
@@ -334,6 +335,8 @@ class TitleScene(Scene):
             g.change(SettingsScene(g))
         elif v == "update":
             g.change(UpdateScene(g))
+        elif v == "gallery":
+            g.change(GalleryScene(g))
         elif v == "quit":
             g.running = False
 
@@ -567,8 +570,10 @@ class SettingsScene(Scene):
             self.apply()
             self.sfx.play("select")
         elif key == "reset" and ok:
+            keep = list(self.s.get("endings", []))
             self.s.clear()
             self.s.update(DEFAULT_SETTINGS)
+            self.s["endings"] = keep
             self.apply()
             self.msg = "Pengaturan dikembalikan ke awal."
         elif key == "wipe" and ok:
@@ -580,6 +585,7 @@ class SettingsScene(Scene):
                 wipe_all()
                 self.s.clear()
                 self.s.update(DEFAULT_SETTINGS)
+                self.s["endings"] = []
                 self.apply()
                 self.confirm_wipe = False
                 self.msg = "Semua data sudah dihapus."
@@ -707,11 +713,17 @@ class HelpScene(Scene):
 
 # ------------------------------------------------------------------ ending
 class EndingScene(Scene):
-    def __init__(self, game, good, title, body):
+    def __init__(self, game, good, title, body, eid=None):
         super().__init__(game)
         self.good = good
         self.title = title
         self.body = body
+        self.eid = eid
+        if eid:
+            got = game.settings.setdefault("endings", [])
+            if eid not in got:
+                got.append(eid)
+                save_settings(game.settings)
         st = game.state or {}
         if st.get("profile"):
             if good:
@@ -837,3 +849,36 @@ class UpdateScene(Scene):
             text(scr, "Gagal cek/unduh update:", SW // 2, y, 36, RED, "center")
             text(scr, u.error, SW // 2, y + 50, 30, WHITE, "center")
             text(scr, "Enter/Esc: kembali", SW // 2, SH - 70, 28, GREY, "center")
+
+
+# ------------------------------------------------------------------ galeri ending
+class GalleryScene(Scene):
+    def update(self):
+        super().update()
+        if self.inp.p(BACK) or self.inp.p(CONFIRM):
+            self.game.change(TitleScene(self.game))
+
+    def draw(self, low):
+        low.fill((24, 22, 40))
+        for i in range(0, W, 16):
+            pygame.draw.line(low, (32, 30, 54), (i + (self.t // 3) % 16, 0), (i + (self.t // 3) % 16 - 60, H))
+
+    def draw_ui(self, scr):
+        import saga
+        got = self.game.settings.get("endings", [])
+        text(scr, "GALERI ENDING", SW // 2, 30, 60, YELLOW, "center")
+        text(scr, f"Terbuka {sum(1 for e in saga.ENDINGS if e[0] in got)} dari {len(saga.ENDINGS)}", SW // 2, 96, 30,
+             CREAM, "center")
+        y = 150
+        for i, (eid, title, desc) in enumerate(saga.ENDINGS):
+            ok = eid in got
+            x = 110 if i % 2 == 0 else SW // 2 + 20
+            if i % 2 == 0 and i:
+                y += 120
+            r = pygame.Rect(x, y, SW // 2 - 130, 104)
+            panel(scr, r, color=(40, 40, 70) if ok else (30, 30, 40), alpha=240)
+            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 16, 32, YELLOW if ok else GREY)
+            for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 24,
+                                          r.w - 40)[:2]):
+                text(scr, line, r.x + 20, r.y + 54 + k * 24, 24, WHITE if ok else GREY)
+        text(scr, "Enter/Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")

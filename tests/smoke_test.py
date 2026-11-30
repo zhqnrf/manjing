@@ -383,6 +383,18 @@ settle()
 st = G.state
 assert st["job"] == "bank" and st["mq"] == 9 and st["debt"] > 0, (st["job"], st["mq"], st.get("debt"))
 print("Bab 2 mulai, utang", st["debt"])
+# masuk kerja di kantor
+st.update(slot=0, energy=100, city="jakarta")
+go_to("karir_jkt")
+pick("Masuk kerja")
+finish_talk()
+assert scene() == "TimingScene", scene()
+frames(100)
+shot("18b_kantor")
+play_timing()
+confirm_result()
+assert st["work_days"] == 1, st["work_days"]
+print("masuk kerja ok")
 # tidur beberapa hari: gaji, bunga, kejadian Bapak/penagih
 st["money"] += 500000
 for _ in range(8):
@@ -423,6 +435,9 @@ print("utang lunas -> Bab 3")
 # Rani di alun-alun
 st.update(slot=0)
 go_to("alun")
+finish_talk()
+shot("19b_rani")
+pick("Jujur")
 finish_talk()
 assert st["flags"].get("rani_met_10")
 st["events"] = ["rani_putus"]
@@ -465,6 +480,32 @@ shot("18_ending")
 tap(pygame.K_RETURN, 20)
 assert scene() == "TitleScene"
 assert engine.load_game(1)["done"]
+assert "rumah" in G.settings["endings"], G.settings["endings"]
+# semua ending lain bisa tampil tanpa error
+import saga
+for eid, title, desc in saga.ENDINGS:
+    if eid == "pulang":
+        continue
+    G.state = engine.new_state("Uji", 1, 3)
+    G.state.update(job="bank", mq=14, city="bandung")
+    G.change(city.CityScene(G))
+    settle()
+    saga.ending(G.scene, eid)
+    frames(3)
+    for _ in range(40):
+        if scene() != "DialogScene":
+            break
+        tap(pygame.K_RETURN, 2)
+        tap(pygame.K_RETURN, 2)
+    assert scene() == "EndingScene", (eid, scene())
+    frames(65)
+    tap(pygame.K_RETURN, 12)
+assert len(G.settings["endings"]) >= 7, G.settings["endings"]
+G.change(scenes.GalleryScene(G))
+settle()
+shot("26_galeri")
+tap(pygame.K_RETURN, 12)
+print("semua ending ok:", G.settings["endings"])
 print("TAMAT: Rumah Impian")
 
 # ================================================================= profil: reset & hapus

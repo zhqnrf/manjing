@@ -141,9 +141,9 @@ class TransitScene(Scene):
                                                           (self.veh == "Kereta") == (bd["type"] == "stasiun")):
                 stn = bd
         st["x"] = stn["x"] + stn["w"] // 2 if stn else 100
-        if st["day"] > story.LAST_DAY:
-            g.change(EndingScene(g, False, "Waktu habis", story.N(
-                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Sukamaju. Coba lagi!")))
+        if st["day"] > story.LAST_DAY and not st.get("job"):
+            g.change(EndingScene(g, False, "Pulang Kampung", story.N(
+                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Sukamaju. Coba lagi!"), "pulang"))
             return
         save_game(st)
         from city import CityScene

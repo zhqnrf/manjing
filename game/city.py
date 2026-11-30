@@ -170,10 +170,10 @@ class StreetScene(Scene):
     def lose_day_check(self):
         st = self.st
         if st["day"] > story.LAST_DAY and not st.get("job"):
-            self.game.change(EndingScene(self.game, False, "Waktu habis",
+            self.game.change(EndingScene(self.game, False, "Pulang Kampung",
                                          story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
                                                      "Desa Sukamaju dengan banyak pengalaman. Coba lagi: kursus lebih "
-                                                     "rajin, kerja yang bagus, dan lamar lebih awal!")))
+                                                     "rajin, kerja yang bagus, dan lamar lebih awal!"), "pulang"))
             return True
         return False
 
@@ -616,6 +616,14 @@ class StreetScene(Scene):
 
     def at_karir(self, b):
         st = self.st
+        if st.get("job"):
+            import saga
+            city, bid = saga.job_building(st)
+            if b["id"] == bid:
+                saga.at_kantor(self, b)
+            else:
+                self.toast("Kamu sudah bekerja di " + world.COMPANIES[st["job"]]["name"] + ".")
+            return
         if st["slot"] >= 2:
             self.toast("Pusat Karir cuma buka Pagi dan Siang. Datang lagi besok.")
             self.sfx.play("bad")

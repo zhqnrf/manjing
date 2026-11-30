@@ -207,8 +207,11 @@ def make(spec, expr="normal"):
         c.line([(cx - 3, my - 2), (cx + 2, my - 2)], D)
     elif expr == "sedih":
         c.line([(cx - 5, my + 2), (cx - 3, my), (cx + 3, my), (cx + 5, my + 2)], mc)
-        c.dot(cx - 13, ey + 4, (140, 200, 255))
-        c.dot(cx - 13, ey + 5, (140, 200, 255))
+        for side in (-1, 1):
+            tx = cx + side * 11
+            for k in range(9):
+                c.dot(tx + (k // 4) * side, ey + 2 + k, (150, 210, 255))
+                c.dot(tx + 1 + (k // 4) * side, ey + 2 + k, (210, 236, 255) if k % 3 else (150, 210, 255))
     else:
         c.line([(cx - 5, my), (cx + 5, my)], mc)
         c.line([(cx - 3, my + 1), (cx + 3, my + 1)], sk[1])
@@ -324,6 +327,8 @@ SPECS.update({
               "face_w": 18},
     "Debt Collector": {"skin": (170, 116, 78), "hair": (20, 20, 22), "hairstyle": "pendek", "cloth": (36, 34, 36),
                        "top": "jaket", "mustache": True, "glasses": "hitam", "jaw": 3.1, "blush": False},
+    "Bu Wati": {"skin": (210, 160, 116), "hat": "hijab", "hatc": (200, 180, 210), "cloth": (150, 110, 160),
+                "top": "batik", "face_w": 19},
     "Kang Ujang": {"skin": (196, 140, 96), "hair": (30, 24, 22), "hairstyle": "gondrong",
                    "cloth": (120, 40, 40), "top": "jaket", "mustache": True, "brow_w": 3, "blush": False},
 })
@@ -366,8 +371,8 @@ def has(name, player=None):
 _MOOD = [
     ("ketawa", ("hahaha", "hehehe", "wkwk", "alhamdulillah", "selamat!", "akhirnya", "wih", "!!")),
     ("marah", ("woi", "bayar", "angkat kaki", "telat?", "kudu", "rek! mlaku", "uang keamanan", "jangan pulang")),
-    ("sedih", ("ampun", "maaf", "dicopet", "gagal", "keras", "nggak kuat", "belum bisa", "kesulitan", "lapar",
-               "...")),
+    ("sedih", ("menangis", "tersedu", "terisak", "nangis", "ampun", "maaf", "dicopet", "gagal", "nggak kuat",
+               "belum bisa", "kesulitan", "lapar", "malu", "...")),
     ("kaget", ("hei!", "lho", "copeeet", "?!", "ya ampun", "dompetku")),
     ("senyum", ("terima kasih", "makasih", "bagus", "senang", "bangga", "semangat", "tenang", "selamat datang",
                 "doakan", "boleh", "nak", "bro")),

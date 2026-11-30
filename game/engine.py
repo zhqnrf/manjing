@@ -386,7 +386,7 @@ def diff_of(st):
 
 # ---------------------------------------------------------------- pengaturan
 DEFAULT_SETTINGS = {"music": 6, "sfx": 8, "fullscreen": False, "text_speed": 1, "shake": True,
-                    "hints": True}
+                    "hints": True, "endings": []}
 
 
 def load_settings():
@@ -397,7 +397,12 @@ def load_settings():
         if isinstance(d, dict):
             for k in s:
                 if k in d and type(d[k]) is type(s[k]):
-                    s[k] = d[k]
+                    s[k] = list(d[k]) if isinstance(d[k], list) else d[k]
+    except (OSError, ValueError):
+        pass
+    s["endings"] = list(s.get("endings", []))
+    try:
+        pass
     except (OSError, ValueError):
         pass
     return s
