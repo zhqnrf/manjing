@@ -1,4 +1,4 @@
-"""Cek & pasang update dari GitHub Releases.
+"""Manjing: cek & pasang update dari GitHub Releases.
 
 Alur: cek rilis terbaru lewat API GitHub -> unduh .exe baru di samping .exe lama ->
 jalankan skrip kecil yang menunggu game tertutup, mengganti file, lalu membuka game lagi.
@@ -12,11 +12,11 @@ import threading
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "2.0.0"
-REPO = "zhqnrf/merantau-simulator-wni"
-ASSET = "Merantau-SimulatorWNI.exe"
+APP_VERSION = "2.1.0"
+REPO = "zhqnrf/manjing"
+ASSET = "Manjing.exe"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
-UA = {"User-Agent": "Merantau-Updater", "Accept": "application/vnd.github+json"}
+UA = {"User-Agent": "Manjing-Updater", "Accept": "application/vnd.github+json"}
 ALLOWED_HOSTS = ("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
 
 
@@ -88,7 +88,7 @@ class Updater:
 
     def _download(self):
         try:
-            path = os.path.join(self._target_dir(), "Merantau-SimulatorWNI.update.exe")
+            path = os.path.join(self._target_dir(), "Manjing.update.exe")
             req = urllib.request.Request(self.url, headers={"User-Agent": UA["User-Agent"]})
             with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
                 final = urlparse(r.geturl()).hostname

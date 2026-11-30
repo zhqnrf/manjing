@@ -83,7 +83,7 @@ class Menu:
             lines += wrap(s, 28, self.width - 60)
         h = 90 + len(lines) * 26 + len(self.options) * 40
         x = (SW - self.width) // 2
-        y = (SH - h) // 2
+        y = getattr(self, "top", None) or (SH - h) // 2
         panel(scr, (x, y, self.width, h))
         text(scr, self.title, SW // 2, y + 20, 40, YELLOW, "center")
         yy = y + 68
@@ -318,6 +318,7 @@ class TitleScene(Scene):
                 ("Cek Update", "update"),
                 ("Keluar", "quit")]
         self.menu = Menu("MENU", opts, self.pick, width=560)
+        self.menu.top = 205
 
     def pick(self, v):
         g = self.game
@@ -365,9 +366,14 @@ class TitleScene(Scene):
             sp.draw_person(low, lk, x, 166, "walk", int(self.t * spd / 6) % 4, d)
 
     def draw_ui(self, scr):
-        bob = int(math.sin(self.t / 25) * 6)
-        text(scr, "MERANTAU", SW // 2, 16 + bob, 120, YELLOW, "center")
-        text(scr, "Simulator WNI Cari Kerja", SW // 2, 112 + bob, 40, CREAM, "center")
+        import intro
+        if not hasattr(self, "_logo"):
+            self._logo = pygame.Surface((intro.LW, intro.LH), pygame.SRCALPHA)
+        self._logo.fill((0, 0, 0, 0))
+        intro.draw_logo(self._logo, intro.LW // 2, intro.LH // 2, self.t)
+        lw, lh = int(SW * 0.7), int(SH * 0.7)
+        scr.blit(pygame.transform.scale(self._logo, (lw, lh)), ((SW - lw) // 2, 92 - lh // 2))
+        text(scr, "Cerita perantau mencari kerja di Pulau Jawa", SW // 2, 172, 30, CREAM, "center")
         self.menu.draw(scr)
         text(scr, "F11 layar penuh  |  M musik", SW // 2, SH - 40, 26, GREY, "center")
         from updater import UPDATER, APP_VERSION

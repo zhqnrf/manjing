@@ -12,7 +12,7 @@ W, H = 320, 180          # resolusi dunia (pixel art)
 S = 4                    # skala ke layar
 SW, SH = W * S, H * S    # 1280 x 720
 FPS = 60
-TITLE = "Merantau: Simulator WNI"
+TITLE = "Manjing"
 
 WHITE = (255, 255, 255)
 BLACK = (0, 0, 0)
@@ -202,6 +202,7 @@ class Sfx:
         self.snd["win"] = t([523, 659, 784, 1046], 0.5, 0.2)
         self.snd["special"] = t([200, 400, 800, 1200], 0.25, 0.25)
         self.snd["jump"] = t([300, 500], 0.08, 0.12, "tri")
+        self.snd["spray"] = t([100], 0.09, 0.05, "noise", decay=False)
         # musik: lagu pentatonis (nuansa gamelan) yang diulang-ulang
         sr = self.rate
         notes = [0, 2, 4, 7, 4, 2, 9, 7, 0, 4, 7, 9, 7, 4, 2, 0,

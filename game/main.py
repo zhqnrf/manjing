@@ -1,4 +1,4 @@
-"""Merantau: Simulator WNI - titik masuk game."""
+"""Manjing - titik masuk game."""
 import os
 import sys
 
@@ -83,8 +83,8 @@ class Game:
         self.frames += 1
 
     def run(self):
-        from scenes import TitleScene
-        self.change(TitleScene(self))
+        from intro import SplashScene
+        self.change(SplashScene(self))
         self.sfx.start_music()
         while self.running:
             self.step(pygame.event.get())

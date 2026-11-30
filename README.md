@@ -1,10 +1,10 @@
-# Merantau: Simulator WNI
+# Manjing
 
 Game pixel 2D tentang Raka, perantau yang cari kerja di kota, plus mode gelut 2 pemain.
 Cerita, tokoh, dan kontrol lengkap ada di [KONSEP.md](KONSEP.md).
 
 ## Download & main
-Unduh `Merantau-SimulatorWNI.exe` dari halaman [Releases](https://github.com/zhqnrf/merantau-simulator-wni/releases/latest),
+Unduh `Manjing.exe` dari halaman [Releases](https://github.com/zhqnrf/manjing/releases/latest),
 lalu klik dua kali. Tidak perlu install apa-apa (Windows 64-bit).
 
 Kalau Windows menampilkan "Windows protected your PC", klik **More info** lalu **Run anyway**
@@ -17,12 +17,12 @@ Di menu utama pilih **Cek Update**. Kalau ada versi baru, game mengunduhnya, men
 mengganti file .exe, lalu terbuka lagi. Save tetap aman.
 
 Untuk merilis versi baru (developer):
-1. Naikkan `APP_VERSION` di `game/updater.py` (misal `2.1.0`).
+1. Naikkan `APP_VERSION` di `game/updater.py` (misal `2.2.0`).
 2. Build ulang .exe (perintah di bawah).
-3. `gh release create v2.1.0 dist\Merantau-SimulatorWNI.exe --title "v2.1.0" --notes "isi perubahan"`
+3. `gh release create v2.2.0 dist\Manjing.exe --title "v2.2.0" --notes "isi perubahan"`
 
 ## Gelut LAN (2 PC)
-1. Salin `Merantau-SimulatorWNI.exe` yang **sama** ke kedua PC. Kedua PC harus di WiFi/jaringan yang sama.
+1. Salin `Manjing.exe` yang **sama** ke kedua PC. Kedua PC harus di WiFi/jaringan yang sama.
 2. PC pertama: menu **Gelut LAN (2 PC)** > **Jadi Host**. Layar menampilkan IP-nya.
 3. PC kedua: **Gelut LAN (2 PC)** > **Gabung room teman**. Pilih room yang muncul, atau pilih **Ketik IP host manual**.
 4. Pertama kali jadi host, Windows bisa minta izin firewall: centang **Private networks**, lalu **Allow access**.
@@ -43,7 +43,7 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 .\.venv\Scripts\python.exe tests\lan_test.py
 
 # build ulang .exe
-.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name "Merantau-SimulatorWNI" --paths game game\main.py
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name "Manjing" --paths game game\main.py
 ```
 
 | File | Isi |
