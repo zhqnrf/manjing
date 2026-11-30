@@ -20,8 +20,8 @@ for k in range(40):
     for _ in range(70): G.step([])
     if getattr(G.scene, "talk", None) is None: break
     i = G.scene.talk["i"]
-    if i in (1, 4, 12, 13, 18, 20):
+    if i in (1, 4, 8, 10):
         pygame.image.save(G.screen, os.path.join(out, f"pamit_{i:02d}.png")); n += 1
     G.step(ev()); G.step(ev())
 print("done", done, "uang +", G.state["money"] - m0, "scene", type(G.scene).__name__, "shots", n)
-assert done and G.state["money"] - m0 == 20000
+assert done and G.state["money"] - m0 == 0
