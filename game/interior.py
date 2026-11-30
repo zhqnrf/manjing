@@ -12,7 +12,7 @@ FLOOR_Y = 214          # garis pertemuan dinding & lantai
 
 # tuan rumah di dalam tiap jenis bangunan
 HOST = {"rumah": "Ibu", "pasar": "Ibu", "kedai": "Laras", "balai": "Pak Kades", "karir": "HRD", "kursus": "Petugas",
-        "kantorpos": "Petugas", "terminal": "Petugas", "stasiun": "Petugas", "ojol": "Bang Jali", "mall": "Sari"}
+        "kantorpos": "Petugas", "terminal": "Petugas", "stasiun": "Petugas", "ojol": "Bang Jali", "mall": "Sari", "bengkel": "Bang Udin", "teman": "Bayu", "klinik": "Dokter Rina"}
 
 STYLE = {
     # jenis: (dinding, aksen dinding, lantai, garis lantai, perabot)
@@ -31,6 +31,12 @@ STYLE = {
     "ojol": ((60, 170, 100), (40, 140, 80), (120, 120, 126), (100, 100, 106), ["motor", "poster", "lampu"]),
     "ronda": ((170, 130, 90), (146, 108, 74), (130, 100, 70), (110, 84, 58), ["kentongan", "meja", "lampu"]),
 }
+STYLE["teman"] = ((186, 150, 110), (164, 128, 92), (140, 98, 66), (118, 82, 54),
+                  ["jendela", "poster", "meja", "lampu"])
+STYLE["bengkel"] = ((170, 176, 186), (150, 156, 166), (110, 110, 116), (92, 92, 98),
+                    ["motor", "rak_paket", "poster", "lampu"])
+STYLE["klinik"] = ((236, 244, 246), (210, 226, 232), (200, 210, 214), (180, 190, 196),
+                   ["kasur", "lemari", "poster", "tanaman", "lampu"])
 STYLE["stasiun"] = STYLE["terminal"]
 STYLE["kapal"] = STYLE["terminal"]
 

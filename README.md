@@ -61,3 +61,9 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 | `game/ibu.py` | Obrolan berseri dengan Ibu |
 | `game/gender.py` | Tokoh cowok/cewek & cerita khususnya |
 | `game/fx.py` | Efek: tulisan komik, ledakan, kabut, awan |
+
+## Baru di v3.6.0
+- **Pulau Kalimantan**: pulau terbesar di peta, dengan kota **Balikpapan** dan **Samarinda** (dihubungkan jalan & bus, sungai Mahakam membelah pulau). Naik kapal dari pelabuhan mana pun.
+- **Bangunan baru**: Tambang Batu Bara (kerja paling berat & paling mahal), Kebun Sawit, Bengkel Bang Udin, Klinik/Puskesmas (energi +60), BLK Migas, dll. Lowongan baru: Operator Alat Berat, Teknisi Kilang, Mandor Kebun.
+- **Sahabat di kampung**: Bayu (tokoh cewek: Wulan) di Rumah Bayu, Desa Rejoso. Obrolan bersambung, mancing bareng, patungan ongkos, dan ikut mengantar di dermaga.
+- **Layar penuh** jadi bawaan (F11 / Alt+Enter untuk ganti).

@@ -54,6 +54,14 @@ def _stand_npc(st, b):
         return "Dinda"                                    # siang: Ibu di pasar, Dinda menyapu halaman
     if t == "pasar" and slot < 3:
         return "Ibu"
+    if t == "teman" and slot < 3:
+        return "Bayu"
+    if t == "bengkel" and slot < 3:
+        return "Bang Udin"
+    if t == "tambang" and slot < 3:
+        return "Mandor Herman"
+    if t == "sawit" and slot < 3:
+        return "Pak Lansau"
     if t == "kedai" and slot < 3:
         return "Laras"
     if t == "taman" and st.get("mq", 0) == 10:
@@ -328,6 +336,15 @@ class StreetScene(Scene):
             f["visit_jkt"] = True
             self.say([("", "Jakarta. Gedung-gedung tinggi, klakson di mana-mana, dan udara yang... hangat."),
                       ("{N}", "Wah, kota ini besar sekali. Harus hemat, kosnya pasti mahal.")])
+        elif c == "balikpapan" and not f.get("visit_bpp"):
+            f["visit_bpp"] = True
+            self.say([("", "Balikpapan, Pulau Kalimantan. Cerobong kilang minyak berasap di kejauhan, truk tambang lalu-lalang."),
+                      ("{N}", "(Pulau ini besar sekali. Katanya gaji di sini tinggi... tapi kerjanya juga keras.)"),
+                      ("", "Tempat baru: Tambang Batu Bara, Bengkel, Klinik, dan bus ke Samarinda di Terminal Batu Ampar.")])
+        elif c == "samarinda" and not f.get("visit_smd"):
+            f["visit_smd"] = True
+            self.say([("", "Samarinda. Sungai Mahakam yang lebar membelah kota, kapal tongkang batu bara lewat pelan-pelan."),
+                      ("{N}", "(Di seberang sana kebun sawit sejauh mata memandang.)")])
         elif c == "surabaya" and not f.get("visit_sby"):
             f["visit_sby"] = True
             self.say([("", "Surabaya, Kota Pahlawan. Angin laut dari Tanjung Perak terasa panas."),
@@ -485,7 +502,8 @@ class StreetScene(Scene):
             if r["perfect"] >= 8:
                 st["rep"] += 1
                 lines.append("Kerjamu rapi sekali! Reputasi +1")
-            self.result({"sawah": "PANEN SELESAI", "nelayan": "MELAUT SELESAI"}.get(kind, "KERJA DI PELABUHAN SELESAI"),
+            self.result({"sawah": "PANEN SELESAI", "nelayan": "MELAUT SELESAI", "tambang": "SHIFT TAMBANG SELESAI",
+                         "sawit": "PANEN SAWIT SELESAI", "bengkel": "SERVIS SELESAI"}.get(kind, "KERJA DI PELABUHAN SELESAI"),
                         lines)
         return done
 
@@ -955,6 +973,7 @@ class StreetScene(Scene):
 
     def at_terminal(self, b):
         st = self.st
+        self.check_quests()          # uang bisa bertambah tanpa ganti layar (hadiah, jualan, dll.)
         if st["city"] == "desa" and st.get("mq", 0) < 1:
             self.say([("Petugas", "Mau merantau, Mas? Warga sini minta surat pengantar dulu ke Pak Kades.")])
             return
@@ -973,6 +992,86 @@ class StreetScene(Scene):
 
     at_stasiun = at_terminal
     at_kapal = at_terminal
+
+    def at_teman(self, b):
+        import teman
+        teman.at_teman(self, b)
+
+    def at_tambang(self, b):
+        if not self.can_work(30):
+            return
+        from minigames import TimingScene
+        st = self.st
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "GALI BATU BARA", "Ayunkan belincong & isi truk! SPASI pas di zona hijau.",
+                                 "tambang", int(7500 * self.pay()), self.timing_done("tambang")))
+        if not st["flags"].get("herman"):
+            st["flags"]["herman"] = True
+            self.say([("Mandor Herman", "Anak baru? Pakai helm, jangan jalan di belakang ekskavator!"),
+                      ("Mandor Herman", "Dibayar per bak truk. Paling capek se-pulau, tapi paling gede juga."),
+                      ("{N}", "(Tujuh ribu lima ratus per bak... lumayan buat cicil utang Bapak.)")], start)
+        else:
+            start()
+
+    def at_sawit(self, b):
+        if not self.can_work(25):
+            return
+        from minigames import TimingScene
+        st = self.st
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "PANEN SAWIT", "Dodos tandan buah pas di zona hijau!",
+                                 "sawit", int(4200 * self.pay()), self.timing_done("sawit")))
+        if not st["flags"].get("lansau"):
+            st["flags"]["lansau"] = True
+            self.say([("Pak Lansau", "Mau ikut panen? Pakai egrek ini, tarik tandannya yang sudah oranye."),
+                      ("Pak Lansau", "Hati-hati, durinya tajam. Dibayar per tandan.")], start)
+        else:
+            start()
+
+    def at_bengkel(self, b):
+        if not self.can_work(20):
+            return
+        from minigames import TimingScene
+        st = self.st
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "SERVIS MOTOR", "Kencangkan baut pas di zona hijau!",
+                                 "bengkel", int(4500 * self.pay()), self.timing_done("bengkel")))
+        if not st["flags"].get("udin"):
+            st["flags"]["udin"] = True
+            st["skill"] = min(10, st["skill"] + 1)
+            self.say([("Bang Udin", "Oi, bisa pegang kunci pas? Bengkel lagi rame, bantu Abang servis motor."),
+                      ("Bang Udin", "Abang ajari dulu: ganti oli, setel rantai, cek busi. Gampang."),
+                      ("", "Kamu belajar dasar mesin dari Bang Udin. Skill +1!")], start)
+        else:
+            start()
+
+    def at_klinik(self, b):
+        st = self.st
+        cost = 30000
+        key = "klinik_" + str(st["day"])
+        info = ["Periksa dokter, vitamin & istirahat sebentar.", f"Biaya {rupiah(cost)}. Energi +60 (1x sehari)."]
+        opts = [("Periksa & istirahat", "cek", st["money"] >= cost and not st["flags"].get(key)),
+                ("Ngobrol dengan Dokter Rina", "talk"), ("Batal", "no")]
+
+        def pick(v):
+            if v == "cek":
+                st["money"] -= cost
+                st["flags"][key] = True
+                st["energy"] = min(100, st["energy"] + 60)
+                self.say([("Dokter Rina", "Tensinya agak rendah. Kurang tidur, ya? Ini vitamin, istirahat dulu."),
+                          ("", "Badanmu terasa jauh lebih segar. Energi +60.")])
+            elif v == "talk":
+                self.say([("Dokter Rina", random.choice([
+                    "Banyak perantau ke sini karena kelelahan. Kerja boleh keras, tapi tidur jangan dikorbankan.",
+                    "Pekerja tambang wajib pakai masker. Debu batu bara itu bahaya buat paru-paru.",
+                    "Saya juga perantau, dari Makassar. Sudah sepuluh tahun di Kalimantan. Betah, kok."]))])
+        self.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
 
     def at_nelayan(self, b):
         if not self.can_work(25):

@@ -13,7 +13,7 @@ _dirt = []        # partikel tanah/debu/air: [x, y, vx, vy, life, color]  (koord
 # aktivitas per jenis bangunan (bisa ditimpa per nama tokoh)
 BY_TYPE = {"sawah": "cangkul", "rumah": "sapu", "masjid": "sapu", "kos": "siram", "balai": "siram",
            "warung": "lap", "kedai": "sapu", "pasar": "tata", "ojol": "hp", "taman": "jalan", "mall": "jalan",
-           "gang": "rokok", "ronda": "jaga"}
+           "gang": "rokok", "ronda": "jaga", "bengkel": "lap", "teman": "siram", "sawit": "cangkul", "tambang": "jaga"}
 
 
 def plan(b, who, t):

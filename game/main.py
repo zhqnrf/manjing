@@ -26,6 +26,7 @@ class Game:
         except (pygame.error, FileNotFoundError):
             pass
         self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED)
+        self.is_full = False
         self.low = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.input = Input()
@@ -46,12 +47,19 @@ class Game:
     def apply_settings(self):
         s = self.settings
         self.sfx.set_volumes(s.get("music", 6), s.get("sfx", 8))
+        want = bool(s.get("fullscreen"))
+        if want == self.is_full or os.environ.get("SDL_VIDEODRIVER") == "dummy":
+            return
+        flags = pygame.SCALED | (pygame.FULLSCREEN if want else 0)
         try:
-            full = bool(pygame.display.get_surface().get_flags() & pygame.FULLSCREEN)
-            if full != bool(s.get("fullscreen")):
+            self.screen = pygame.display.set_mode((SW, SH), flags)
+            self.is_full = want
+        except pygame.error:
+            try:
                 pygame.display.toggle_fullscreen()
-        except (pygame.error, AttributeError):
-            pass
+                self.is_full = want
+            except pygame.error:
+                pass
 
     def change(self, scene):
         self.next_scene = scene
@@ -70,7 +78,7 @@ class Game:
             if e.type == pygame.QUIT:
                 self.running = False
             elif e.type == pygame.KEYDOWN:
-                if e.key == pygame.K_F11:
+                if e.key == pygame.K_F11 or (e.key == pygame.K_RETURN and e.mod & pygame.KMOD_ALT):
                     self.settings["fullscreen"] = not self.settings.get("fullscreen")
                     self.apply_settings()
                     save_settings(self.settings)

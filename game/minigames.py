@@ -770,6 +770,66 @@ class TimingScene(Scene):
                     pygame.draw.rect(low, (200, 180, 70) if not cut else (150, 140, 60), (x, 150 - row * 9 - h, 3, h))
             pose = "punch" if self.anim > 10 else "idle"
             sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (210, 190, 120)}, 90, 172, pose, 0, 1)
+        elif self.kind == "tambang":
+            bg_sky(low, (200, 170, 130), (240, 220, 190))
+            pygame.draw.polygon(low, (150, 110, 74), [(0, 80), (90, 60), (200, 76), (320, 58), (320, 180), (0, 180)])
+            for k in range(3):
+                pygame.draw.ellipse(low, (120 - k * 25, 88 - k * 20, 60 - k * 12), (130 + k * 14, 96 + k * 12, 190 - k * 28, 70 - k * 18))
+            pygame.draw.rect(low, (110, 80, 54), (0, 150, W, 30))
+            pygame.draw.rect(low, (40, 40, 46), (40, 150, 56, 4))       # truk
+            pygame.draw.rect(low, (220, 80, 50), (36, 128, 50, 22))
+            pygame.draw.rect(low, (240, 240, 236), (86, 134, 18, 16))
+            pygame.draw.circle(low, (40, 40, 46), (48, 152), 6)
+            pygame.draw.circle(low, (40, 40, 46), (94, 152), 6)
+            fill = min(1.0, (self.perfect + self.good) / 10)
+            hgt = int(18 * fill)
+            if hgt:
+                pygame.draw.polygon(low, (34, 34, 40), [(38, 128), (84, 128), (70, 128 - hgt), (50, 128 - hgt)])
+            pose = "punch" if self.anim > 10 else "idle"
+            sp.draw_big(low, data.PLAYER_LOOK | {"hat": "helm", "hatc": (250, 220, 60)}, 150, 172, pose, 0, -1)
+            if self.anim:
+                for k in range(4):
+                    pygame.draw.circle(low, (40, 40, 46), (124 - k * 8 + self.anim, 118 - (k % 2) * 5), 2)
+        elif self.kind == "sawit":
+            bg_sky(low, (130, 200, 240), (230, 245, 250))
+            pygame.draw.rect(low, (80, 150, 70), (0, 120, W, 60))
+            for k, x in enumerate(range(10, W, 60)):
+                pygame.draw.rect(low, (110, 84, 56), (x + 18, 50, 7, 80))
+                for a in range(7):
+                    ang = math.radians(-180 + a * 30)
+                    pygame.draw.line(low, (40, 130, 60) if a % 2 else (60, 160, 70), (x + 21, 50),
+                                     (x + 21 + math.cos(ang) * 26, 56 + math.sin(ang) * 16), 3)
+                if (k + self.k) % 2 == 0:
+                    pygame.draw.circle(low, (220, 100, 40), (x + 21, 60), 5)
+            got = self.perfect + self.good
+            for i in range(min(got, 12)):
+                pygame.draw.circle(low, (220, 100, 40), (196 + (i % 6) * 9, 160 - (i // 6) * 7), 4)
+                pygame.draw.circle(low, (150, 60, 30), (196 + (i % 6) * 9, 160 - (i // 6) * 7), 4, 1)
+            pose = "punch" if self.anim > 10 else "idle"
+            sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (200, 180, 120)}, 120, 172, pose, 0, 1)
+            pygame.draw.line(low, (200, 200, 210), (132, 120), (150, 40 + (10 if self.anim > 10 else 0)), 2)
+        elif self.kind == "bengkel":
+            low.fill((150, 156, 166))
+            pygame.draw.rect(low, (120, 124, 134), (0, 0, W, 20))
+            for k in range(4):
+                pygame.draw.rect(low, (90, 94, 104), (20 + k * 80, 30, 56, 40), border_radius=3)
+                for j in range(3):
+                    pygame.draw.circle(low, (60, 60, 66), (32 + k * 80 + j * 16, 50), 6, 2)
+            pygame.draw.rect(low, (100, 100, 106), (0, 140, W, 40))
+            mx, my = 190, 146                                        # motor
+            pygame.draw.circle(low, (30, 30, 34), (mx - 30, my), 14)
+            pygame.draw.circle(low, (30, 30, 34), (mx + 32, my), 14)
+            pygame.draw.circle(low, (150, 150, 156), (mx - 30, my), 6)
+            pygame.draw.circle(low, (150, 150, 156), (mx + 32, my), 6)
+            pygame.draw.polygon(low, (200, 50, 50), [(mx - 26, my - 14), (mx + 20, my - 22), (mx + 34, my - 10), (mx - 10, my - 6)])
+            pygame.draw.rect(low, (30, 30, 34), (mx - 18, my - 26, 30, 6), border_radius=2)
+            done = self.perfect + self.good
+            for i in range(min(done, 12)):
+                pygame.draw.circle(low, (230, 200, 80), (20 + i * 7, 166), 2)
+            pose = "punch" if self.anim > 10 else "idle"
+            sp.draw_big(low, data.PLAYER_LOOK, 120, 172, pose, 0, 1)
+            if self.anim > 10:
+                pygame.draw.line(low, (220, 220, 226), (140, 128), (160, 136), 3)
         elif self.kind == "kantor":
             low.fill((214, 208, 196))
             pygame.draw.rect(low, (190, 184, 172), (0, 0, W, 14))

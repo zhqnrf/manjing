@@ -30,6 +30,7 @@ def pamitan(scene, then):
         ("Ibu", "Bekal dari Ibu beda. Ada doanya. (tersenyum, matanya basah)"),
         ("Dinda", "Kak! Ini... gelang dari manik-manik. Dinda bikin semalam. Biar Kakak inget pulang."),
         ("{N}", "Kakak pasti pulang, Din. Kamu yang rajin sekolah. Jagain Ibu."),
+        "BAYU",
         ("{N}", "Bapak mana, Bu?"),
         ("Ibu", "...Bapakmu belum pulang dari semalam. Sudah, jangan dipikirkan."),
         ("{N}", "(Bahkan di hari ini pun, Bapak tidak ada.)"),
@@ -37,6 +38,10 @@ def pamitan(scene, then):
         ("", "Kapal menjauh. Ibu dan Dinda melambai sampai jadi titik kecil di ujung dermaga."),
         ("", "Kamu mendapat: Gelang Manik dari Dinda."),
     ]
+    import teman
+    k = lines.index("BAYU")
+    ada_bayu = bool(teman.pamitan_lines(st))
+    lines[k:k + 1] = teman.pamitan_lines(st)
     # keluarga berdiri di dermaga (kalau adegan di peta pulau)
     ex = getattr(scene, "extras", None)
     if ex is not None:
@@ -52,6 +57,11 @@ def pamitan(scene, then):
             {"lk": world.LOOKS["Dinda"], "x": din[0] - 30, "y": din[1], "tx": din[0], "ty": din[1],
              "dir": "kanan", "face": "kanan", "wave": i_wave},
         ]
+        if ada_bayu:
+            import gender
+            by = near(px - 74, py - 2)
+            ex.append({"lk": world.LOOKS[gender.cast("Bayu")], "x": by[0] - 140, "y": by[1], "tx": by[0],
+                       "ty": by[1], "dir": "kanan", "face": "kanan", "at": k, "wave": i_wave})
         scene.dir = "kiri"
 
     def done():

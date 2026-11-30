@@ -14,18 +14,21 @@ import story
 import city as citymod
 
 T = 16
-MW, MH = 270, 180
+MW, MH = 420, 180
 
 # pulau: (pusat x, pusat y, jari-jari x, jari-jari y)
 ISLANDS = {
     "rejoso": (46, 140, 36, 27),
     "jawa": (160, 74, 100, 56),
     "nusa": (236, 152, 24, 16),
+    "borneo": (346, 98, 72, 80),
 }
 ISLETS = [(128, 156, 8, 5), (20, 44, 9, 7), (255, 22, 7, 5), (98, 168, 6, 4), (186, 164, 7, 4), (40, 92, 5, 4),
           (12, 170, 5, 3)]
-ISLAND_NAME = {"rejoso": "Pulau Rejoso", "jawa": "Pulau Jawa", "nusa": "Pulau Nusa Indah"}
-ISLAND_OF = {"desa": "rejoso", "bandung": "jawa", "jakarta": "jawa", "surabaya": "jawa", "nusa": "nusa"}
+ISLAND_NAME = {"rejoso": "Pulau Rejoso", "jawa": "Pulau Jawa", "nusa": "Pulau Nusa Indah",
+               "borneo": "Pulau Kalimantan"}
+ISLAND_OF = {"desa": "rejoso", "bandung": "jawa", "jakarta": "jawa", "surabaya": "jawa", "nusa": "nusa",
+             "balikpapan": "borneo", "samarinda": "borneo"}
 
 # daerah: (x, y, lebar, tinggi) dalam tile
 DISTRICTS = {
@@ -34,12 +37,15 @@ DISTRICTS = {
     "bandung": (122, 34, 40, 36),
     "surabaya": (170, 44, 44, 36),
     "nusa": (220, 142, 32, 14),
+    "samarinda": (322, 34, 50, 40),
+    "balikpapan": (296, 96, 56, 46),
 }
-LINKS = [("jakarta", "bandung"), ("bandung", "surabaya")]
+LINKS = [("jakarta", "bandung"), ("bandung", "surabaya"), ("samarinda", "balikpapan")]
+AREA_TYPES = ("sawah", "taman", "kavling", "tambang", "sawit")
 PORT_TYPES = ("pelabuhan", "kapal", "nelayan")
 # bangunan berpintu yang bisa dimasuki (ada animasi masuk & interior)
 ENTERABLE = ("rumah", "warung", "kos", "kursus", "karir", "kantorpos", "masjid", "mall", "pasar",
-             "kedai", "balai", "terminal", "stasiun", "ojol", "ronda")
+             "kedai", "balai", "terminal", "stasiun", "ojol", "ronda", "bengkel", "klinik", "teman")
 ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
     "merah": (17, 18, 19, 71, 72, 73, 98, 99, 100),
     "oranye": (125, 126, 127, 179, 180, 181, 206, 207, 208),
@@ -48,8 +54,9 @@ ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
 }
 ROOF_OF = {"pasar": "merah", "kedai": "oranye", "rumah": "merah", "warung": "merah", "balai": "merah", "kos": "oranye", "terminal": "abu",
            "stasiun": "krem", "masjid": "krem", "ronda": "merah", "ojol": "abu", "kursus": "abu",
-           "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu"}
-HEIGHT = {"karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
+           "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu", "bengkel": "abu", "teman": "oranye",
+           "klinik": "krem"}
+HEIGHT = {"klinik": 6, "karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
           "ronda": 3, "gang": 5}
 GRASS = (0, 1, 2, 27, 28, 29, 54, 55, 56)
 
@@ -90,7 +97,6 @@ class Island:
                 if self.g[y][x] == WATER:
                     self.block[y][x] = True
         self.trees(rng)
-        self.render_static()
         self.render_minimap()
 
     # ------------------------------------------------------------ tata letak
@@ -177,7 +183,7 @@ class Island:
 
     def bwidth(self, b):
         t = b["type"]
-        if t in ("sawah",) + PORT_TYPES:
+        if t in ("sawah", "tambang", "sawit") + PORT_TYPES:
             return 10
         if t == "kavling":
             return 8
@@ -189,7 +195,7 @@ class Island:
 
     def bheight(self, b):
         t = b["type"]
-        if t in ("sawah", "taman", "kavling") + PORT_TYPES:
+        if t in AREA_TYPES + PORT_TYPES:
             return 5
         return HEIGHT.get(t, 5)
 
@@ -202,6 +208,20 @@ class Island:
         elif t == "sawah":
             self.fill(x, y, w, h, FIELD)
             info["door"] = (x + w // 2, y + h - 1)
+        elif t == "tambang":
+            self.fill(x, y, w, h, DIRT)
+            info["door"] = (x + w // 2, y + h - 1)
+            for k in (x + 1, x + 2, x + 3):                 # ekskavator & tumpukan batu bara
+                for yy in (y + 1, y + 2):
+                    self.block[yy][k] = True
+        elif t == "sawit":
+            self.fill(x, y, w, h, PARK)
+            info["door"] = (x + w // 2, y + h - 1)
+            for yy in (y, y + 2):
+                for k in range(x, x + w, 3):
+                    if abs(k - info["door"][0]) > 1:
+                        self.deco.append(("palm", k, yy))
+                        self.block[yy + 1][k] = True
         elif t == "taman":
             self.fill(x, y, w, h, PARK)
             for k in (x + 1, x + w - 2):
@@ -245,6 +265,12 @@ class Island:
                     self.block[y][xx] = False
         for a, b in LINKS:
             ha, hb = self.hubs[a], self.hubs[b]
+            if ha[1] >= hb[0]:                       # bertumpuk: memutar lewat sisi timur
+                ex = max(ha[1], hb[1]) + 2
+                hroad(ha[1], ex, ha[2])
+                vroad(ex, ha[2], hb[2])
+                hroad(hb[1], ex, hb[2])
+                continue
             mid = (ha[1] + hb[0]) // 2
             hroad(ha[1], mid, ha[2])
             vroad(mid, ha[2], hb[2])
@@ -434,12 +460,15 @@ class Island:
             for x in range(MW):
                 m.set_at((x, y), cols[self.g[y][x]])
         for b in self.buildings:
-            if b["type"] not in ("sawah", "taman", "pelabuhan", "gang"):
+            if b["type"] not in ("sawah", "taman", "pelabuhan", "gang", "tambang", "sawit") + PORT_TYPES:
                 c = {"merah": (190, 80, 70), "oranye": (200, 120, 60), "abu": (150, 150, 165),
                      "krem": (200, 190, 150)}[ROOF_OF.get(b["type"], "merah")]
                 pygame.draw.rect(m, c, (b["x"], b["y"], b["w"], b["h"]))
         for _, x, y in self.deco:
             m.set_at((x, y), (50, 120, 60))
+        for b in self.buildings:
+            if b["type"] == "tambang":
+                pygame.draw.rect(m, (60, 56, 60), (b["x"] + 1, b["y"] + 1, 3, 2))
         self.mini = m
 
     # ------------------------------------------------------------ util
@@ -682,6 +711,8 @@ class IslandScene(citymod.StreetScene):
         if self.talk or self.journal is not None or self.menu or self.bigmap is not None:
             return super().update()
         self.t += 1
+        if self.t % 30 == 0:
+            self.check_quests()
         for tm in self.toasts:
             tm[1] -= 1
         self.toasts = [t for t in self.toasts if t[1] > 0][-3:]

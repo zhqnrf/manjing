@@ -1,0 +1,146 @@
+"""Sahabat masa kecil di Desa Rejoso: Bayu (untuk tokoh cewek otomatis jadi Wulan lewat gender.tx/cast).
+
+Obrolan berurutan per tahap cerita (di desa, saat pulang dari rantau, setelah dapat kerja),
+mancing bareng di kali, patungan ongkos merantau, dan ikut mengantar di dermaga."""
+import random
+
+NAMA = "Bayu"
+
+DESA = [
+    [("Bayu", "Woi, {N}! Akhirnya keluar rumah juga. Kirain kamu dipingit Ibumu."),
+     ("{N}", "Hehe. Lagi pusing, Bay. Mau merantau, tapi ongkosnya belum cukup."),
+     ("Bayu", "Merantau? Serius? Ke Jawa?"),
+     ("{N}", "Serius. Utang Bapak makin banyak. Kalau aku di sini terus, nggak akan selesai."),
+     ("Bayu", "...Ya sudah. Kalau butuh apa-apa, rumahku cuma di sebelah balai. Kayak biasa.")],
+    [("Bayu", "Masih ingat nggak, waktu kita kelas empat nyolong mangga Pak Kades?"),
+     ("{N}", "Yang kamu jatuh dari pohon terus pura-pura pingsan biar nggak dimarahi?"),
+     ("Bayu", "HAHAHA! Pak Kades sampai panik manggil mantri. Habis itu kita dihukum nyapu masjid seminggu."),
+     ("{N}", "Ustadz Hasan sampai hafal muka kita."),
+     ("Bayu", "Enak ya, dulu. Masalah paling besar cuma PR matematika.")],
+    [("Bayu", "Aku sebenarnya juga pengin merantau, tahu."),
+     ("{N}", "Terus kenapa nggak ikut?"),
+     ("Bayu", "Mamakku sakit gula. Kakinya sudah susah jalan. Bapakku sudah nggak ada. Siapa yang jaga?"),
+     ("Bayu", "Jadi aku di sini aja. Benerin perahu orang, jualan bensin eceran. Cukuplah buat makan."),
+     ("{N}", "Bay..."),
+     ("Bayu", "Nggak usah sedih gitu mukanya! Makanya kamu yang berhasil. Biar ada yang bisa kuceritain ke anak cucu.")],
+    [("Bayu", "Nih. (menyodorkan lipatan uang lecek) Tiga puluh ribu."),
+     ("{N}", "Apaan ini? Nggak, Bay. Itu buat obat Mamakmu."),
+     ("Bayu", "Obat Mamak sudah kubeli kemarin. Ini sisa jualan bensin. Anggap patungan tiket."),
+     ("Bayu", "Nanti kalau kamu sudah sukses, gantinya traktir aku bakso di kota. Yang mangkoknya gede."),
+     ("{N}", "(Tenggorokanmu tercekat.) ...Janji. Bakso paling gede se-Jawa."),
+     ("", "Kamu menerima Rp 30.000 dari Bayu.")],
+]
+RANTAU = [
+    [("Bayu", "LHO! {N}! Pulang juga kamu! Sini, sini, cerita! Kota kayak apa?"),
+     ("{N}", "Ramai, Bay. Macet. Panas. Copet di mana-mana. Tapi... seru juga."),
+     ("Bayu", "Kamu kelihatan beda. Lebih... apa ya. Kayak orang kota. Sepatumu bersih."),
+     ("{N}", "Sepatunya doang, Bay. Isinya masih anak Rejoso.")],
+    [("Bayu", "Kemarin Ibumu nangis di warung Mbok Darmi. Katanya kangen kamu."),
+     ("Bayu", "Tenang, aku sering mampir bantu angkat dagangan sayurnya. Dinda juga kuajari naik sepeda."),
+     ("{N}", "Makasih, Bay. Serius. Aku nggak tahu harus bilang apa."),
+     ("Bayu", "Ya nggak usah bilang apa-apa. Saudara kan begitu.")],
+    [("Bayu", "Eh, Mamakku sudah bisa jalan pakai tongkat sekarang. Rutin cek di puskesmas."),
+     ("{N}", "Alhamdulillah, Bay!"),
+     ("Bayu", "Aku juga lagi nabung buat buka bengkel perahu kecil. Kalau sudah jadi, kamu orang pertama yang kukabari.")],
+]
+KERJA = [
+    [("Bayu", "Kerja tetap?! Di kantor?! Pakai seragam?!"),
+     ("{N}", "Iya, Bay. Akhirnya."),
+     ("Bayu", "(memelukmu sampai sesak) AKU BILANG JUGA APA! Anak Rejoso bisa!"),
+     ("Bayu", "Ingat utangmu: bakso. Mangkok gede. Dua porsi."),
+     ("{N}", "Tiga porsi. Plus es teh.")],
+    [("Bayu", "Bengkel perahuku jadi, {N}. Kecil, cuma kandang di pinggir kali. Tapi punyaku sendiri."),
+     ("Bayu", "Papan namanya kutulis: 'Bengkel Bayu, Cabang Rejoso'. Biar kayak ada cabang lain."),
+     ("{N}", "Nanti cabang keduanya di kota. Aku yang cari tempatnya."),
+     ("Bayu", "Nah, gitu dong. Kita sukses bareng.")],
+]
+
+
+def talk(st):
+    """Obrolan berikutnya dengan Bayu sesuai tahap cerita (+10 energi, sekali sehari)."""
+    f = st["flags"]
+    mq = st.get("mq", 0)
+    if st.get("job"):
+        pool, key = KERJA, "bayu_k"
+    elif f.get("merantau") or mq >= 3:
+        pool, key = RANTAU, "bayu_r"
+    else:
+        pool, key = DESA, "bayu_d"
+    n = f.get(key, 0)
+    if n < len(pool):
+        f[key] = n + 1
+        lines = list(pool[n])
+        if key == "bayu_d" and n == len(DESA) - 1 and not f.get("bayu_uang"):
+            f["bayu_uang"] = True
+            st["money"] += 30000
+    else:
+        lines = [random.choice([
+            ("Bayu", "Jangan lupa makan, {N}. Kurus-kurus nanti dikira nggak dikasih makan sama kota."),
+            ("Bayu", "Mancing yuk, kalau sempat. Ikan wader di kali lagi banyak."),
+            ("Bayu", "Kalau kangen kampung, telepon aku. Biar kuputerin suara jangkrik."),
+            ("Bayu", "Pak Kades nanyain kamu terus. Katanya mau dijadiin contoh di pidato tujuh belasan."),
+        ])]
+    day = str(st["day"])
+    if f.get("bayu_talk_day") != day:
+        f["bayu_talk_day"] = day
+        st["energy"] = min(100, st["energy"] + 10)
+        lines.append(("", "Ketawa bareng sahabat lama. Energi +10."))
+    f["bayu_met"] = True
+    return lines
+
+
+def at_teman(scene, b):
+    from scenes import Menu
+    from engine import rupiah
+    st = scene.st
+    f = st["flags"]
+    if st["slot"] >= 3:
+        scene.say([("", "Rumah Bayu sudah gelap. Dari dalam terdengar dengkuran keras."),
+                   ("{N}", "(Masih sama kayak dulu. Besok saja ke sini.)")])
+        return
+    opts = [("Ngobrol dengan Bayu", "talk"),
+            ("Mancing bareng di kali (-15 energi)", "mancing", st["energy"] >= 15 and st["slot"] < 3)]
+    opts.append(("Batal", "no"))
+    info = ["Sahabatmu sejak kecil. Tinggal dengan Mamaknya yang sakit."]
+
+    def pick(v):
+        if v == "talk":
+            scene.say(talk(st))
+        elif v == "mancing":
+            from minigames import TimingScene
+            g = scene.game
+
+            def start():
+                g.change(TimingScene(g, "MANCING BARENG BAYU", "Tarik pancing pas di zona hijau!", "pelabuhan",
+                                     int(1800 * scene.pay()), mancing_done(scene)))
+            if not f.get("bayu_mancing"):
+                f["bayu_mancing"] = True
+                scene.say([("Bayu", "Ayo! Tempat biasa, di bawah jembatan bambu. Yang dapat paling sedikit bayar es."),
+                           ("Bayu", "Ikannya dijual ke Mbok Darmi. Lumayan buat tambahan.")], start)
+            else:
+                start()
+    scene.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
+
+
+def mancing_done(scene):
+    def done(r):
+        from engine import rupiah
+        st = scene.st
+        st["money"] += r["money"]
+        st["energy"] = max(0, st["energy"] - 15)
+        scene.next_slot()
+        lines = [f"Ikan dapat: {r['perfect'] + r['good']} ekor. Dijual ke Mbok Darmi: {rupiah(r['money'])}."]
+        lines.append(random.choice(["Bayu kalah, dia yang bayar es teh.", "Kamu kalah. Es teh traktiranmu.",
+                                    "Seri. Es tehnya patungan."]))
+        scene.result("MANCING SELESAI", lines)
+    return done
+
+
+def pamitan_lines(st):
+    """Bayu ikut mengantar di dermaga kalau sudah ketemu."""
+    if not st["flags"].get("bayu_met"):
+        return []
+    return [("Bayu", "WOI, TUNGGU! (berlari terengah-engah) Hampir telat aku, nungguin Mamak minum obat."),
+            ("Bayu", "Nih, kaos tim bola kita waktu SD. Masih muat nggak, ya? Bawa aja. Biar ingat kampung."),
+            ("{N}", "Bay... jagain Ibu sama Dinda, ya."),
+            ("Bayu", "Tanpa disuruh. Sudah, sana. Jangan nangis, malu sama kapal.")]

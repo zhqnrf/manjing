@@ -110,6 +110,7 @@ CITIES = {
             {"id": "warung_desa", "type": "warung", "name": "Warung Mbok Darmi", "x": 370, "w": 96,
              "owner": "Mbok Darmi", "pay": 0.7},
             {"id": "balai", "type": "balai", "name": "Balai Desa", "x": 500, "w": 128},
+            {"id": "rumah_bayu", "type": "teman", "name": "Rumah Bayu", "x": 0, "w": 96, "owner": "Bayu"},
             {"id": "masjid", "type": "masjid", "name": "Masjid Al-Ikhlas", "x": 665, "w": 120},
             {"id": "terminal_desa", "type": "kapal", "name": "Pelabuhan Rejoso", "x": 830, "w": 170},
             {"id": "kavling", "type": "kavling", "name": "Tanah Kavling", "x": 0, "w": 140},
@@ -251,3 +252,99 @@ TIPS = {
         "Hotel Pelangi lagi cari resepsionis. Yang ramah dan rapi.",
     ],
 }
+
+
+# ------------------------------------------------------------------ Pulau Kalimantan (wilayah besar baru)
+CITIES["balikpapan"] = {
+    "name": "Balikpapan", "w": 2000, "theme": "surabaya", "lodging": 50000,
+    "buildings": [
+        {"id": "terminal_bpp", "type": "terminal", "name": "Terminal Batu Ampar", "x": 0, "w": 170},
+        {"id": "mess_bpp", "type": "kos", "name": "Mess Karyawan Daeng Rudi", "x": 0, "w": 120, "owner": "Daeng Rudi"},
+        {"id": "warung_bpp", "type": "warung", "name": "Warung Banjar Acil Imah", "x": 0, "w": 100,
+         "owner": "Acil Imah", "pay": 1.2},
+        {"id": "bengkel_bpp", "type": "bengkel", "name": "Bengkel Bang Udin", "x": 0, "w": 110, "owner": "Bang Udin"},
+        {"id": "ojol_bpp", "type": "ojol", "name": "Pangkalan Ojol", "x": 0, "w": 112, "owner": "Bang Jali", "pay": 1.2},
+        {"id": "blk_bpp", "type": "kursus", "name": "BLK Migas Balikpapan", "x": 0, "w": 140, "cost": 50000, "gain": 2},
+        {"id": "karir_bpp", "type": "karir", "name": "Pusat Karir Balikpapan", "x": 0, "w": 170,
+         "jobs": ["tambang_op", "kilang"]},
+        {"id": "klinik_bpp", "type": "klinik", "name": "Klinik Sehat Borneo", "x": 0, "w": 130},
+        {"id": "satpam_bpp", "type": "ronda", "name": "Pos Satpam Kilang", "x": 0, "w": 60, "owner": "Mas Teguh"},
+        {"id": "tambang_bpp", "type": "tambang", "name": "Tambang Batu Bara", "x": 0, "w": 180},
+        {"id": "masjid_bpp", "type": "masjid", "name": "Masjid Madinatul Iman", "x": 0, "w": 130},
+        {"id": "semayang", "type": "kapal", "name": "Pelabuhan Semayang", "x": 0, "w": 160},
+    ],
+}
+CITIES["samarinda"] = {
+    "name": "Samarinda", "w": 1600, "theme": "bandung", "lodging": 40000,
+    "buildings": [
+        {"id": "terminal_smd", "type": "terminal", "name": "Terminal Sungai Kunjang", "x": 0, "w": 170},
+        {"id": "kos_smd", "type": "kos", "name": "Kos Acil Ida", "x": 0, "w": 112, "owner": "Acil Ida"},
+        {"id": "warung_smd", "type": "warung", "name": "Nasi Kuning Julak Amat", "x": 0, "w": 100,
+         "owner": "Julak Amat", "pay": 1.1},
+        {"id": "sawit", "type": "sawit", "name": "Kebun Sawit Mahakam", "x": 0, "w": 180},
+        {"id": "karir_smd", "type": "karir", "name": "Pusat Karir Samarinda", "x": 0, "w": 150, "jobs": ["sawit_m"]},
+        {"id": "kursus_smd", "type": "kursus", "name": "Kursus Komputer Mahakam", "x": 0, "w": 110,
+         "cost": 30000, "gain": 1},
+        {"id": "puskesmas_smd", "type": "klinik", "name": "Puskesmas Mahakam", "x": 0, "w": 120},
+        {"id": "ojol_smd", "type": "ojol", "name": "Pangkalan Ojol", "x": 0, "w": 112, "owner": "Bang Jali", "pay": 1.0},
+        {"id": "masjid_smd", "type": "masjid", "name": "Masjid Islamic Center", "x": 0, "w": 150},
+        {"id": "warkop_smd", "type": "ronda", "name": "Warkop Pak Lansau", "x": 0, "w": 90, "owner": "Pak Lansau"},
+        {"id": "mahakam", "type": "nelayan", "name": "Dermaga Sungai Mahakam", "x": 0, "w": 160},
+    ],
+}
+CITY_ORDER += ["balikpapan", "samarinda"]
+
+COMPANIES["tambang_op"] = {"id": "tambang_op", "city": "balikpapan", "name": "PT Borneo Bara Jaya",
+                           "pos": "Operator Alat Berat", "skill": 5, "rep": 4, "need": 3, "tier": 3}
+COMPANIES["kilang"] = {"id": "kilang", "city": "balikpapan", "name": "PT Kilang Minyak Nusantara",
+                       "pos": "Teknisi Kilang", "skill": 7, "rep": 5, "need": 3, "tier": 4}
+COMPANIES["sawit_m"] = {"id": "sawit_m", "city": "samarinda", "name": "PT Sawit Lestari Mahakam",
+                        "pos": "Mandor Kebun", "skill": 3, "rep": 3, "need": 2, "tier": 2}
+ENDINGS["tambang_op"] = ("{N} jadi operator ekskavator di Balikpapan. Kerjanya berdebu dan jauh dari rumah, "
+                         "tapi gajinya cukup buat melunasi utang Bapak sedikit demi sedikit.")
+ENDINGS["kilang"] = ("ENDING HEBAT! {N} diterima jadi teknisi kilang minyak di Balikpapan. Helm putih, sepatu baja, "
+                     "dan slip gaji yang bikin Ibu menangis bahagia.")
+ENDINGS["sawit_m"] = ("{N} jadi mandor kebun sawit di Samarinda. Tiap pagi memimpin pemanen, tiap malam "
+                      "menelepon Ibu dari teras mess.")
+
+FERRY[frozenset(("desa", "balikpapan"))] = (230000, 6, "Kapal")
+FERRY[frozenset(("surabaya", "balikpapan"))] = (190000, 5, "Kapal")
+FERRY[frozenset(("jakarta", "balikpapan"))] = (250000, 6, "Kapal")
+FERRY[frozenset(("nusa", "balikpapan"))] = (180000, 5, "Kapal")
+ROUTES[frozenset(("balikpapan", "samarinda"))] = (40000, 2, "Bus")
+
+LOOKS["Bang Udin"] = make_look(skin=(170, 118, 80), hair=(30, 26, 24), shirt=(60, 70, 90), pants=(50, 50, 60),
+                               top="kaos", hat="topi", hatc=(200, 70, 50))
+LOOKS["Acil Imah"] = make_look(skin=(200, 150, 106), shirt=(200, 110, 60), pants=(90, 60, 50), hat="hijab",
+                               hatc=(240, 200, 90), skirt=True)
+LOOKS["Daeng Rudi"] = make_look(skin=(184, 130, 88), hair=(28, 24, 24), shirt=(70, 130, 110), pants=(60, 56, 50),
+                                top="kemeja", mustache=True)
+LOOKS["Mas Teguh"] = make_look(skin=(196, 146, 100), shirt=(40, 50, 80), pants=(30, 30, 40), hat="topi",
+                               hatc=(30, 40, 70), top="seragam")
+LOOKS["Mandor Herman"] = make_look(skin=(176, 124, 84), shirt=(240, 150, 40), pants=(50, 60, 90), hat="helm",
+                                   hatc=(250, 220, 60), top="seragam", mustache=True)
+LOOKS["Pak Lansau"] = make_look(skin=(180, 128, 86), hair=(50, 44, 40), shirt=(110, 140, 70), pants=(70, 60, 50),
+                                hat="topi", hatc=(200, 180, 120))
+LOOKS["Acil Ida"] = make_look(skin=(208, 158, 112), shirt=(150, 90, 160), pants=(70, 60, 80), hat="hijab",
+                              hatc=(170, 120, 200), skirt=True)
+LOOKS["Julak Amat"] = make_look(skin=(186, 134, 92), hair=(200, 200, 200), shirt=(240, 240, 230), pants=(70, 70, 70),
+                                hat="peci", top="kemeja")
+LOOKS["Dokter Rina"] = make_look(skin=(214, 164, 120), shirt=(250, 250, 250), pants=(80, 110, 150), hat="hijab",
+                                 hatc=(120, 170, 200), skirt=True)
+
+TIPS["Mas Teguh"] = [
+    "Kilang butuh teknisi. Syaratnya Skill 7, Reputasi 5. Ambil kursus di BLK Migas.",
+    "Kerja di tambang bayarannya paling gede, tapi capeknya juga paling gede. Isi energi dulu.",
+    "Kalau badan drop, mampir Klinik Sehat Borneo. Jangan dipaksa, Mas.",
+]
+TIPS["Pak Lansau"] = [
+    "Sungai Mahakam ini panjangnya ratusan kilo. Ikan patin di sini besar-besar.",
+    "PT Sawit Lestari lagi cari mandor. Nggak perlu ijazah tinggi, yang penting rajin.",
+    "Bus ke Balikpapan cuma empat puluh ribu dari Terminal Sungai Kunjang.",
+]
+
+# sahabat masa kecil di kampung (tokoh cewek: Wulan)
+LOOKS["Bayu"] = make_look(skin=(184, 132, 90), hair=(30, 24, 22), shirt=(230, 90, 60), pants=(60, 70, 100),
+                          style="jabrik", top="kaos")
+LOOKS["Wulan"] = make_look(skin=(204, 152, 108), shirt=(240, 170, 60), pants=(80, 70, 110), hat="hijab",
+                           hatc=(90, 150, 200), skirt=True)

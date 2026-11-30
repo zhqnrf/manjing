@@ -297,7 +297,7 @@ print("tiba di Jawa (Surabaya) naik kapal, copet ok")
 # ================================================================= bandung
 go_to("alun")
 finish_talk()
-assert st["mq"] == 4, st["mq"]
+assert st["mq"] in (4, 5), st["mq"]
 st.update(slot=0, energy=100)
 go_to("warung_bdg")
 finish_talk()

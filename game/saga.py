@@ -28,6 +28,9 @@ JOBS = {  # judul minigame kantor
     "bank": ("HITUNG UANG NASABAH", "Hitung lembar uang tanpa salah!"),
     "hotel": ("LAYANI TAMU HOTEL", "Cek-in tamu dengan ramah & cepat!"),
     "galangan": ("LAS LAMBUNG KAPAL", "Jaga nyala las tetap stabil!"),
+    "tambang_op": ("OPERASIKAN EKSKAVATOR", "Tuang muatan pas di atas bak truk!"),
+    "kilang": ("CEK TEKANAN PIPA KILANG", "Putar katup pas di zona hijau!"),
+    "sawit_m": ("ATUR REGU PANEN", "Catat tandan masuk tanpa salah!"),
 }
 
 ENDINGS = [

@@ -189,6 +189,11 @@ class HDWorld:
             if b["type"] == "kavling":
                 out.append(((b["y"] + b["h"]) * TS, "kavling", b, bx0, bx1))
                 continue
+            if b["type"] == "tambang":
+                out.append(((b["y"] + 3) * TS, "tambang", b, bx0, bx1))
+                continue
+            if b["type"] == "sawit":
+                continue
             if b["type"] in ("sawah", "taman", "pelabuhan", "kapal", "nelayan"):
                 if b["type"] == "taman":
                     out.append(((b["y"] + 3) * TS, "fountain", b, bx0, bx1))
@@ -203,6 +208,8 @@ class HDWorld:
         for kind, x, y in self.isl.deco:
             if kind == "tree":
                 out.append(((y + 2) * TS - 6, "tree", (x, y), x * TS - 30, (x + 1) * TS + 30))
+            elif kind == "palm":
+                out.append(((y + 2) * TS - 6, "palm", (x, y), x * TS - 40, (x + 1) * TS + 40))
             else:
                 out.append(((y + 1) * TS - 4, kind, (x, y), x * TS, (x + 1) * TS))
         for lx, ly in self.isl.lamps:
@@ -244,6 +251,11 @@ class HDWorld:
         elif kind == "tree":
             x, y = obj
             view.blit(tree_img((x * 31 + y) % 3), (x * TS + TS // 2 - 34 - cx, (y + 2) * TS - 96 - cy))
+        elif kind == "palm":
+            x, y = obj
+            view.blit(palm_img((x + y) % 2), (x * TS + TS // 2 - 40 - cx, (y + 2) * TS - 110 - cy))
+        elif kind == "tambang":
+            draw_tambang(view, obj, cx, cy, t)
         elif kind == "lamp":
             x, y = obj
             view.blit(lamp_img(), (x * TS + TS // 2 - 10 - cx, (y + 1) * TS - 86 - cy))
@@ -408,12 +420,12 @@ def prop_img(kind):
 
 
 STATE = {}
-WALL = {"pasar": (236, 220, 180), "kedai": (252, 232, 226), "rumah": (236, 214, 170), "warung": (240, 228, 196), "balai": (240, 236, 222), "kos": (226, 196, 158),
+WALL = {"teman": (226, 204, 160), "bengkel": (190, 196, 204), "klinik": (246, 248, 250), "pasar": (236, 220, 180), "kedai": (252, 232, 226), "rumah": (236, 214, 170), "warung": (240, 228, 196), "balai": (240, 236, 222), "kos": (226, 196, 158),
         "terminal": (196, 214, 230), "stasiun": (220, 150, 120), "masjid": (244, 244, 236),
         "ronda": (200, 160, 110), "ojol": (210, 230, 216), "kursus": (200, 220, 240), "karir": (176, 196, 220),
         "kantorpos": (250, 180, 110), "mall": (226, 226, 236), "warga": (230, 210, 180), "gang": (150, 120, 110)}
 ROOFC = {"merah": (196, 82, 64), "oranye": (220, 132, 64), "abu": (130, 136, 150), "krem": (190, 170, 130)}
-FACADE = {"karir": 3.0, "mall": 2.6, "kos": 2.4, "stasiun": 2.4, "masjid": 2.2, "terminal": 2.0}
+FACADE = {"klinik": 2.4, "karir": 3.0, "mall": 2.6, "kos": 2.4, "stasiun": 2.4, "masjid": 2.2, "terminal": 2.0}
 
 
 def draw_building(b):
@@ -467,8 +479,8 @@ def draw_building(b):
                      border_top_left_radius=12, border_top_right_radius=12)
     pygame.draw.circle(s, (236, 206, 90), (dr.right - 7, dr.centery + 4), 2)
     # tenda/kanopi toko (bergelombang)
-    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "pasar", "kedai"):
-        aw = {"pasar": ((240, 170, 40), (255, 250, 235)), "kedai": ((236, 120, 160), (255, 240, 246)),
+    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "pasar", "kedai", "bengkel"):
+        aw = {"bengkel": ((60, 64, 76), (250, 200, 50)),"pasar": ((240, 170, 40), (255, 250, 235)), "kedai": ((236, 120, 160), (255, 240, 246)),
               "warung": ((220, 60, 60), (250, 250, 246)), "ojol": ((40, 170, 90), (230, 250, 236)),
               "kursus": ((60, 120, 210), (240, 246, 255)), "kantorpos": ((240, 140, 40), (255, 240, 210)),
               "mall": ((200, 60, 120), (255, 230, 240))}[t]
@@ -498,8 +510,93 @@ def draw_building(b):
         pygame.draw.rect(s, (210, 210, 210), (ox + w - 10, oy - 36, 4, 60))
         pygame.draw.rect(s, (220, 40, 40), (ox + w - 6, oy - 34, 22, 8))
         pygame.draw.rect(s, (250, 250, 250), (ox + w - 6, oy - 26, 22, 8))
+    if t == "bengkel":            # tumpukan ban & papan nama
+        for k in range(3):
+            pygame.draw.ellipse(s, OUT, (ox + w - 40, oy + h - 18 - k * 11, 30, 14))
+            pygame.draw.ellipse(s, (40, 40, 46), (ox + w - 38, oy + h - 17 - k * 11, 26, 11))
+            pygame.draw.ellipse(s, (110, 110, 118), (ox + w - 30, oy + h - 14 - k * 11, 10, 5))
+        pygame.draw.rect(s, OUT, (ox + 6, oy + h - 40, 34, 32), border_radius=4)
+        pygame.draw.rect(s, (250, 200, 50), (ox + 8, oy + h - 38, 30, 28), border_radius=3)
+        pygame.draw.circle(s, (60, 64, 76), (ox + 23, oy + h - 24), 9, 4)
+    if t == "klinik":             # palang merah
+        cx_ = ox + w // 2
+        pygame.draw.circle(s, OUT, (cx_, oy + 18), 17)
+        pygame.draw.circle(s, (250, 250, 250), (cx_, oy + 18), 15)
+        pygame.draw.rect(s, (220, 50, 50), (cx_ - 4, oy + 8, 8, 20))
+        pygame.draw.rect(s, (220, 50, 50), (cx_ - 10, oy + 14, 20, 8))
     if t == "terminal":
         pygame.draw.rect(s, (230, 130, 50), (ox + 10, oy + h - 40, 90, 34), border_radius=10)
         for k in range(4):
             pygame.draw.rect(s, (170, 210, 240), (ox + 18 + k * 20, oy + h - 34, 14, 12), border_radius=3)
     return _outline(s), ox, oy, lit
+
+
+
+def palm_img(v):
+    """Pohon sawit: batang bersisik, pelepah menjuntai, tandan buah oranye."""
+    key = ("palm", v)
+    if key in _cache:
+        return _cache[key]
+    s = pygame.Surface((80, 116), pygame.SRCALPHA)
+    pygame.draw.rect(s, OUT, (34, 44, 14, 70), border_radius=5)
+    pygame.draw.rect(s, (120, 90, 60), (36, 46, 10, 66), border_radius=4)
+    for yy in range(50, 108, 8):
+        pygame.draw.line(s, (90, 66, 44), (37, yy), (45, yy + 4), 2)
+    import math as _m
+    for k in range(9):
+        a = _m.radians(-180 + k * 22.5 + v * 8)
+        ex, ey = 41 + _m.cos(a) * 38, 40 + _m.sin(a) * 22 + 14
+        pygame.draw.line(s, OUT, (41, 40), (ex, ey), 9)
+    for k in range(9):
+        a = _m.radians(-180 + k * 22.5 + v * 8)
+        ex, ey = 41 + _m.cos(a) * 36, 40 + _m.sin(a) * 21 + 14
+        pygame.draw.line(s, (40, 130, 60) if k % 2 else (60, 160, 70), (41, 40), (ex, ey), 6)
+    for k in range(3):
+        pygame.draw.circle(s, OUT, (35 + k * 6, 50), 6)
+        pygame.draw.circle(s, (220, 100, 40), (35 + k * 6, 50), 5)
+    _cache[key] = s
+    return s
+
+
+def draw_tambang(view, b, cx, cy, t):
+    """Tambang: tumpukan batu bara + ekskavator yang mengayun + truk."""
+    x0, y0 = b["x"] * TS - cx, b["y"] * TS - cy
+    # lubang galian bertingkat
+    for k in range(3):
+        r = pygame.Rect(x0 + 150 + k * 18, y0 + 20 + k * 14, 200 - k * 36, 110 - k * 28)
+        pygame.draw.ellipse(view, (120 - k * 22, 92 - k * 18, 64 - k * 12), r)
+    # tumpukan batu bara
+    for k, (px, py) in enumerate(((x0 + 70, y0 + 150), (x0 + 110, y0 + 162))):
+        pygame.draw.polygon(view, OUT, [(px - 40, py + 2), (px, py - 34), (px + 40, py + 2)])
+        pygame.draw.polygon(view, (40, 40, 46), [(px - 36, py), (px, py - 30), (px + 36, py)])
+        pygame.draw.polygon(view, (70, 70, 80), [(px - 8, py - 22), (px, py - 30), (px + 10, py - 18)])
+    # ekskavator
+    ex, ey = x0 + 60, y0 + 92
+    pygame.draw.rect(view, OUT, (ex - 4, ey + 26, 88, 22), border_radius=10)
+    pygame.draw.rect(view, (60, 60, 66), (ex - 2, ey + 28, 84, 18), border_radius=9)
+    for k in range(5):
+        pygame.draw.circle(view, (110, 110, 118), (ex + 8 + k * 17, ey + 37), 5)
+    pygame.draw.rect(view, OUT, (ex + 4, ey - 4, 66, 34), border_radius=6)
+    pygame.draw.rect(view, (246, 190, 40), (ex + 6, ey - 2, 62, 30), border_radius=5)
+    pygame.draw.rect(view, (150, 210, 240), (ex + 10, ey + 2, 20, 14), border_radius=3)
+    sw = math.sin(t / 30)
+    jx, jy = ex + 66, ey + 4
+    kx, ky = jx + 40, jy - 34 + sw * 10
+    bx_, by_ = kx + 26, ky + 40 + sw * 16
+    for (a1, a2) in (((jx, jy), (kx, ky)), ((kx, ky), (bx_, by_))):
+        pygame.draw.line(view, OUT, a1, a2, 12)
+        pygame.draw.line(view, (246, 190, 40), a1, a2, 8)
+    pygame.draw.polygon(view, OUT, [(bx_ - 12, by_ - 4), (bx_ + 14, by_ - 4), (bx_ + 8, by_ + 16), (bx_ - 8, by_ + 14)])
+    pygame.draw.polygon(view, (90, 90, 96), [(bx_ - 10, by_ - 2), (bx_ + 12, by_ - 2), (bx_ + 6, by_ + 13),
+                                             (bx_ - 6, by_ + 12)])
+    # truk tambang
+    tx = x0 + 270 + int(math.sin(t / 90) * 40)
+    ty = y0 + 140
+    pygame.draw.rect(view, OUT, (tx - 2, ty - 2, 90, 34), border_radius=6)
+    pygame.draw.rect(view, (230, 80, 50), (tx, ty, 60, 30), border_radius=5)
+    pygame.draw.rect(view, (40, 40, 46), (tx + 4, ty - 6, 52, 10), border_radius=3)
+    pygame.draw.rect(view, (240, 240, 236), (tx + 60, ty + 4, 26, 26), border_radius=5)
+    pygame.draw.rect(view, (150, 210, 240), (tx + 66, ty + 8, 14, 10), border_radius=2)
+    for wx in (tx + 14, tx + 72):
+        pygame.draw.circle(view, OUT, (wx, ty + 32), 10)
+        pygame.draw.circle(view, (60, 60, 66), (wx, ty + 32), 7)

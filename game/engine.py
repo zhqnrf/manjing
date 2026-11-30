@@ -435,7 +435,7 @@ def diff_of(st):
 
 
 # ---------------------------------------------------------------- pengaturan
-DEFAULT_SETTINGS = {"music": 6, "sfx": 8, "fullscreen": False, "text_speed": 1, "shake": True,
+DEFAULT_SETTINGS = {"fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
                     "hints": True, "endings": []}
 
 
@@ -448,8 +448,11 @@ def load_settings():
             for k in s:
                 if k in d and type(d[k]) is type(s[k]):
                     s[k] = list(d[k]) if isinstance(d[k], list) else d[k]
+        if isinstance(d, dict) and "fs_v2" not in d:
+            s["fullscreen"] = True          # versi lama: default jendela kecil -> sekarang layar penuh
     except (OSError, ValueError):
         pass
+    s["fs_v2"] = True
     s["endings"] = list(s.get("endings", []))
     try:
         pass
