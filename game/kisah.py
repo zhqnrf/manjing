@@ -23,8 +23,8 @@ def pamitan(scene, then):
         then()
         return
     f["pamitan"] = True
-    scene.say([
-        ("", "Subuh di Pelabuhan Rejoso. Kapal feri sudah membunyikan klakson panjang."),
+    lines = [
+        ("", "Pelabuhan Rejoso. Ibu dan Dinda ikut mengantar sampai ujung dermaga. Kapal feri membunyikan klakson panjang."),
         ("Ibu", "Ini, Nak. Nasi bungkus, telur balado, sama sambal teri kesukaanmu. Buat di kapal."),
         ("{N}", "Bu, Ibu bawa dagangan buat ke pasar aja. Aku sudah beli bekal."),
         ("Ibu", "Bekal dari Ibu beda. Ada doanya. (tersenyum, matanya basah)"),
@@ -34,9 +34,43 @@ def pamitan(scene, then):
         ("Ibu", "...Bapakmu belum pulang dari semalam. Sudah, jangan dipikirkan."),
         ("{N}", "(Bahkan di hari ini pun, Bapak tidak ada.)"),
         ("Ibu", "Nak, di rantau jangan lupa salat. Jangan ikut-ikutan orang. Kalau capek, telepon Ibu."),
-        ("", "Kapal menjauh. Ibu dan Dinda melambai sampai jadi titik kecil di ujung dermaga."),
-        ("", "Kamu mendapat: Gelang Manik dari Dinda."),
-    ], then)
+        ("", "Klakson berbunyi lagi. Dari ujung dermaga, seseorang berjalan tergesa-gesa ke arah kalian."),
+        ("Dinda", "...Bapak!"),
+        ("Bapak", "Jangan GR. Bapak cuma lewat."),
+        ("Bapak", "Ini. (menyodorkan amplop lusuh) Dua puluh ribu. Buat ongkos angkot di Jawa."),
+        ("{N}", "Pak..."),
+        ("Bapak", "Kerja yang bener. Jangan kayak Bapakmu ini. Sudah, naik sana, nanti ketinggalan."),
+        ("Ibu", "(berbisik) Semalam Bapakmu ngojek sampai subuh, Nak. Buat amplop itu."),
+        ("", "Kapal menjauh. Ibu dan Dinda melambai sampai jadi titik kecil. Bapak berdiri di belakang, tangan di saku, tapi tidak beranjak."),
+        ("", "Kamu mendapat: Gelang Manik dari Dinda, dan Rp 20.000 dari Bapak."),
+    ]
+    st["money"] += 20000
+    # keluarga berdiri di dermaga (kalau adegan di peta pulau)
+    ex = getattr(scene, "extras", None)
+    if ex is not None:
+        import world
+        px, py = scene.x, scene.y
+        near = scene.isl.free_near
+        i_bapak = next(k for k, l in enumerate(lines) if l[1].startswith("Klakson berbunyi"))
+        i_wave = len(lines) - 2
+        ibu = near(px - 28, py)
+        din = near(px - 52, py + 6)
+        bap = near(px - 78, py - 2)
+        ex[:] = [
+            {"lk": world.LOOKS["Ibu"], "x": ibu[0] - 30, "y": ibu[1], "tx": ibu[0], "ty": ibu[1],
+             "dir": "kanan", "face": "kanan", "wave": i_wave},
+            {"lk": world.LOOKS["Dinda"], "x": din[0] - 30, "y": din[1], "tx": din[0], "ty": din[1],
+             "dir": "kanan", "face": "kanan", "wave": i_wave},
+            {"lk": world.LOOKS["Bapak"], "x": bap[0] - 130, "y": bap[1], "tx": bap[0], "ty": bap[1],
+             "dir": "kanan", "face": "kanan", "at": i_bapak},
+        ]
+        scene.dir = "kiri"
+
+    def done():
+        if ex is not None:
+            ex[:] = []
+        then()
+    scene.say(lines, done)
 
 
 def sarip_lines(st):

@@ -549,6 +549,7 @@ class IslandScene(citymod.StreetScene):
             st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
         st["pos"] = list(self.isl.free_near(float(st["pos"][0]), float(st["pos"][1])))
         self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
+        self.extras = []      # tokoh adegan sementara (mis. keluarga saat pamit di dermaga)
         self.entering = None
         self.inside = None
         self.inside_b = None
@@ -654,8 +655,30 @@ class IslandScene(citymod.StreetScene):
         cx, cy = self.hd_cam()
         return (px * hw.F - cx) * 2, (py * hw.F - cy) * 2
 
+    def update_extras(self):
+        """Gerakkan tokoh adegan: muncul mulai baris ke-'at', jalan ke (tx, ty)."""
+        i = self.talk["i"] if self.talk else 999
+        for e in self.extras:
+            e["on"] = i >= e.get("at", 0)
+            if not e["on"]:
+                continue
+            dx, dy = e["tx"] - e["x"], e["ty"] - e["y"]
+            dist = (dx * dx + dy * dy) ** 0.5
+            e["move"] = dist > 1.2
+            if e["move"]:
+                sp = min(dist, 1.5)
+                e["x"] += dx / dist * sp
+                e["y"] += dy / dist * sp
+                e["dir"] = "kanan" if dx > 0 else "kiri"
+                e["anim"] = e.get("anim", 0) + 1
+            else:
+                e["dir"] = e.get("face", e["dir"])
+            e["waving"] = i >= e.get("wave", 9999)
+
     def update(self):
         st = self.st
+        if self.extras:
+            self.update_extras()
         if self.talk or self.journal is not None or self.menu or self.bigmap is not None:
             return super().update()
         self.t += 1
@@ -800,6 +823,12 @@ class IslandScene(citymod.StreetScene):
                     wx, wy, d, fr, mv, act = aktivitas.plan(b, who, self.t)
                     if cx - 80 < wx < cx + hw.VW + 80 and cy - 40 < wy < cy + hw.VH + 140:
                         items.append((wy, 1, "npc", (lk, wx, wy, d, fr, mv, act)))
+        for e in self.extras:
+            if e.get("on"):
+                wx, wy = e["x"] * F, e["y"] * F
+                fr = (e.get("anim", 0) // 7) % 4 if e.get("move") else (self.t // 30) % 2
+                items.append((wy, 1, "extra", (e["lk"], wx, wy, e["dir"], fr, e.get("move", False),
+                                               e.get("waving", False))))
         ent = self.entering
         if not (ent and ent["t"] > 24):
             items.append((self.y * F, 1, "person", (data.PLAYER_LOOK, self.x * F, self.y * F, self.dir,
@@ -821,6 +850,18 @@ class IslandScene(citymod.StreetScene):
                 img = hdpeople.person_view(lk, d, fr, mv)
                 view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
+            elif kind == "extra":
+                lk, wx, wy, d, fr, mv, wav = obj
+                img = hdpeople.person_view(lk, d, fr, mv)
+                view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
+                view.blit(img, (wx - cx - 32, wy - cy - 102))
+                if wav:     # tangan melambai di atas kepala
+                    hx = wx - cx + 16 + (6 if (self.t // 10) % 2 else -2)
+                    hy = wy - cy - 104
+                    pygame.draw.line(view, (30, 22, 16), (wx - cx + 12, wy - cy - 70), (hx, hy), 7)
+                    pygame.draw.line(view, lk["skin"], (wx - cx + 12, wy - cy - 70), (hx, hy), 4)
+                    pygame.draw.circle(view, (30, 22, 16), (int(hx), int(hy)), 6)
+                    pygame.draw.circle(view, lk["skin"], (int(hx), int(hy)), 4)
             elif kind == "npc":
                 lk, wx, wy, d, fr, mv, act = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
