@@ -12,8 +12,19 @@ from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_setting
 
 class Game:
     def __init__(self):
+        if sys.platform == "win32":      # taskbar pakai ikon Manjing, bukan ikon Python
+            try:
+                import ctypes
+                ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("zhqnrf.manjing")
+            except Exception:
+                pass
         pygame.init()
         pygame.display.set_caption(TITLE)
+        try:
+            base = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+            pygame.display.set_icon(pygame.image.load(os.path.join(base, "assets", "icon.png")))
+        except (pygame.error, FileNotFoundError):
+            pass
         self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED)
         self.low = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
