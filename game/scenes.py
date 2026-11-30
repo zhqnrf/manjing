@@ -633,8 +633,8 @@ HELP_PAGES = [
         "Malam hari kebanyakan tempat tutup, tapi preman muncul di gang.",
     ]),
     ("KOTA & PERJALANAN", [
-        "4 kota: Desa Sukamaju, Bandung, Jakarta, Surabaya. Tiap kota punya kerjaan & tokoh sendiri.",
-        "Pindah kota lewat Terminal (bus) atau Stasiun (kereta). Pilih tujuan di peta Pulau Jawa.",
+        "Satu pulau besar (Pulau Manjing) dengan 4 daerah: Desa Sukamaju, Bandung, Jakarta, Surabaya.",
+        "Jalan kaki ke mana saja lewat jalan raya, atau naik bus/kereta di Terminal/Stasiun biar cepat.",
         "Perjalanan butuh ongkos dan waktu. Lewat tengah malam = sampai besok pagi.",
         "Bayaran kerja beda tiap kota: Jakarta paling besar, desa paling kecil.",
         "Peta mini di bawah layar menunjukkan posisimu (titik biru) dan bangunan (kotak kuning).",
@@ -654,12 +654,13 @@ HELP_PAGES = [
         "Gelut LAN: satu PC jadi Host, PC lain Gabung (WiFi sama). Lihat menu Gelut LAN.",
     ]),
     ("TOMBOL & AKUN", [
-        "Di kota: A/D jalan, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, P Peta, Esc menu jeda.",
+        "Di pulau: WASD/Panah jalan 8 arah, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, P Peta, Esc jeda.",
         "Radar bundar (kanan bawah) & bintang kuning menunjukkan tujuan misi. Di Peta (P) bisa pasang tanda GPS.",
         "Buku Catatan: daftar misi, pesan HP, status, dan semua lowongan beserta syaratnya.",
         "Profil: 3 slot save. Bisa lanjut, reset dari awal, atau hapus lewat menu Main Cerita.",
         "Game tersimpan otomatis saat tidur, pindah kota, dan menyelesaikan kerja.",
         "F11 layar penuh, M musik on/off. Pengaturan: volume, kecepatan teks, getar layar, dll.",
+        "Grafis pulau & orang: Kenney (www.kenney.nl), lisensi CC0. Terima kasih, Kenney!",
     ]),
 ]
 

@@ -88,8 +88,7 @@ def objective(st):
     if mq == 1:
         return "Bantu panen di Sawah Pak Darmo buat ongkos bus."
     if mq == 2:
-        return "Ke Terminal Desa (paling kanan), naik bus ke Bandung." if city == "desa" else \
-            "Pergi ke Bandung lewat terminal/stasiun."
+        return "Pergi ke Bandung: ikuti jalan raya ke timur laut, atau naik bus di Terminal Desa."
     if mq == 3:
         return "Temui Dimas di Alun-Alun Bandung." if city == "bandung" else "Pergi ke Bandung, temui Dimas."
     if mq == 4:
@@ -233,13 +232,13 @@ def _first(city, types):
     return None
 
 
-def target(st):
+def target(st, open_world=False):
     """(kota, id_bangunan, label) tujuan misi saat ini, atau None."""
     city = st["city"]
     mq = st.get("mq", 0)
 
     def go(c, bid, label):
-        if c == city:
+        if c == city or open_world:
             return (city, bid, label)
         stn = _first(city, ("terminal", "stasiun"))
         return (city, stn, f"Naik bus/kereta ke {world.CITIES[c]['name']}") if stn else None
@@ -251,6 +250,8 @@ def target(st):
     if mq == 1:
         return go("desa", "sawah", "Bantu panen")
     if mq == 2:
+        if open_world:
+            return ("bandung", "alun", "Jalan ke Bandung (ikuti jalan raya)")
         return (city, _first(city, ("terminal", "stasiun")), "Berangkat ke Bandung")
     if mq == 3:
         return go("bandung", "alun", "Temui Dimas")

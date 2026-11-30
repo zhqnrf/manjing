@@ -1,6 +1,6 @@
 # MANJING
 
-Game petualangan pixel art 2D tentang perantau dari Desa Sukamaju yang mencari kerja tetap di Pulau Jawa.
+Game petualangan open world (satu pulau, dilihat dari atas, grafis Kenney CC0) tentang perantau dari Desa Sukamaju yang mencari kerja tetap di Pulau Jawa.
 Ada juga mode **Adu Jotos 2 Pemain** (1 PC) dan **Gelut LAN** (2 PC).
 
 ## Cerita

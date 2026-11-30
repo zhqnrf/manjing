@@ -173,10 +173,12 @@ class SplashScene(Scene):
     def update(self):
         super().update()
         import hdpeople
-        for _ in range(3):
-            if self.warm:
-                lk, p, f = self.warm.pop()
-                hdpeople.person(lk, p, f, 1)
+        import toon
+        if not toon.available():
+            for _ in range(3):
+                if self.warm:
+                    lk, p, f = self.warm.pop()
+                    hdpeople.person(lk, p, f, 1)
         if self.t > 10 and (self.inp.pressed or self.t >= self.done_t):
             self.finish()
             return

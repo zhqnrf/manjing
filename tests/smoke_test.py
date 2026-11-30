@@ -69,7 +69,7 @@ def settle():
 def finish_talk():
     for _ in range(80):
         sc = G.scene
-        if scene() == "CityScene" and sc.talk:
+        if scene() == "IslandScene" and sc.talk:
             tap(pygame.K_RETURN, 1)
             tap(pygame.K_RETURN, 1)
         elif scene() == "DialogScene":
@@ -86,15 +86,19 @@ def confirm_result():
 
 
 def go_to(bid):
-    assert scene() == "CityScene", scene()
-    b = next(b for b in G.scene.city["buildings"] if b["id"] == bid)
-    tx = city.door_x(b)
-    for _ in range(3000):
-        x = G.scene.px
-        if abs(x - tx) < 3:
-            break
-        frames(1, hold=[pygame.K_d, pygame.K_LSHIFT] if tx > x else [pygame.K_a, pygame.K_LSHIFT])
-    frames(2)
+    """Pindah ke depan pintu tempat (teleport, seperti jalan kaki ke sana) lalu tekan E."""
+    import island
+    assert scene() == "IslandScene", scene()
+    isl = island.get_island()
+    b = isl.building_by_id(bid)
+    sc = G.scene
+    if b["type"] in ("sawah", "taman", "pelabuhan", "gang"):
+        sc.x, sc.y = b["x"] * 16 + b["w"] * 8, (b["y"] + b["h"]) * 16 + 4
+    else:
+        dx, dy = b["door"]
+        sc.x, sc.y = dx * 16 + 8, (dy + 1) * 16 + 12
+    frames(3)
+    assert G.scene.near() is not None and G.scene.near()["id"] == bid, (bid, G.scene.near())
     tap(pygame.K_e, 6)
 
 
@@ -202,12 +206,26 @@ for _ in range(30):
     tap(pygame.K_RETURN, 2)
     tap(pygame.K_RETURN, 2)
 settle()
-assert scene() == "CityScene", scene()
+assert scene() == "IslandScene", scene()
 st = G.state
 assert st["name"] == "Budi" and st["profile"] == 1
 assert os.path.exists(engine.slot_path(1))
 shot("05_desa")
 print("profil & intro ok")
+
+# ================================================================= jalan kaki di pulau
+sc = G.scene
+x0, y0 = sc.x, sc.y
+frames(40, hold=[pygame.K_d])
+assert sc.x > x0, "harus bisa jalan ke kanan"
+frames(40, hold=[pygame.K_s])
+frames(40, hold=[pygame.K_w, pygame.K_a])
+print("jalan 8 arah ok", round(sc.x), round(sc.y))
+# belum boleh keluar desa sebelum misi
+sc.x, sc.y = 53 * 16 + 8, sc.isl.hubs["desa"][2] * 16 + 8
+frames(60, hold=[pygame.K_d, pygame.K_LSHIFT])
+assert G.state["city"] == "desa", "belum boleh keluar desa"
+print("batas desa ok")
 
 # ================================================================= desa
 tap(pygame.K_TAB, 5)

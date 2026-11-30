@@ -22,8 +22,8 @@ def rig(pose, frame):
     P = {"lean": 0, "bob": 0, "tilt": 0,
          "hipF": (28, 71), "kneeF": (27, 84), "ankF": (26, 96),
          "hipN": (37, 71), "kneeN": (37, 84), "ankN": (38, 96),
-         "shF": (21, 45), "elF": (20, 58), "hdF": (21, 70),
-         "shN": (44, 45), "elN": (46, 57), "hdN": (47, 70)}
+         "shF": (19, 45), "elF": (17, 59), "hdF": (18, 72),
+         "shN": (45, 45), "elN": (48, 59), "hdN": (48, 72)}
     if pose == "idle":
         P["bob"] = 1 if frame % 2 else 0
     elif pose == "walk":
@@ -114,9 +114,9 @@ def render(lk, pose="idle", frame=0):
             c.ellipse(fx, ank[1] + 3, 6.8, 3.6, "shoe", z + 0.2, "shoe" + side)
     # ---- lengan jauh
     sh, el, hd = up(P["shF"]), up(P["elF"]), up(P["hdF"])
-    c.capsule(sh[0], sh[1], el[0], el[1], 4.3, "sleeve", 2.5, "uarmF")
-    c.capsule(el[0], el[1], hd[0], hd[1], 3.5, "sleeve" if long_sleeve else "skin", 2.4, "farmF")
-    c.ellipse(hd[0], hd[1] + 1, 3.8, 3.9, "hand", 2.45, "handF")
+    c.capsule(sh[0], sh[1], el[0], el[1], 5.0, "sleeve", 2.5, "uarmF", r2=4.4)
+    c.capsule(el[0], el[1], hd[0], hd[1], 4.0, "sleeve" if long_sleeve else "skin", 2.4, "farmF", r2=3.6)
+    c.ellipse(hd[0], hd[1] + 1, 4.4, 4.6, "hand", 2.45, "handF")
     # ---- badan
     cx = 32 + lean
     c.rbox(cx, 73 + bob, 12, 5, "pants", 3.5, "hip")
@@ -125,7 +125,7 @@ def render(lk, pose="idle", frame=0):
         bot = 99 if long else 88
         c.poly([(cx - 12, 64 + bob), (cx + 12, 64 + bob), (cx + 16, bot), (cx - 16, bot)], "pants", 3.6,
                "skirt", n=(0.1, 0.1, 0.99))
-    c.rbox(cx, 57 + bob, 13, 15, "shirt", 4, "torso", p=3.2)
+    c.rbox(cx, 57 + bob, 14.5, 15, "shirt", 4, "torso", p=3.0)
     if lk.get("apron"):
         c.rbox(cx + 3, 66 + bob, 9, 12, "apron", 4.3, "apron", p=4)
     c.capsule(cx - 1, 35 + bob, cx, 43 + bob, 4.2, "neck", 4.8, "neck")
@@ -144,9 +144,9 @@ def render(lk, pose="idle", frame=0):
     _headwear(c, lk, hx, hy)
     # ---- lengan dekat
     sh, el, hd = up(P["shN"]), up(P["elN"]), up(P["hdN"])
-    c.capsule(sh[0], sh[1], el[0], el[1], 4.7, "sleeve", 8, "uarmN")
-    c.capsule(el[0], el[1], hd[0], hd[1], 3.7, "sleeve" if long_sleeve else "skin", 8.2, "farmN")
-    fist = 4.8 if pose in ("punch", "special", "block") else 4.3
+    c.capsule(sh[0], sh[1], el[0], el[1], 5.3, "sleeve", 8, "uarmN", r2=4.6)
+    c.capsule(el[0], el[1], hd[0], hd[1], 4.2, "sleeve" if long_sleeve else "skin", 8.2, "farmN", r2=3.8)
+    fist = 5.4 if pose in ("punch", "special", "block") else 4.7
     c.ellipse(hd[0], hd[1] + 1, fist, fist + 0.2, "hand", 8.4, "handN")
 
     _face(c, lk, mats, hx, hy, pose, frame)
@@ -155,7 +155,8 @@ def render(lk, pose="idle", frame=0):
         for k in range(-5, 6):
             c.dot(int(hd[0]) + 6, int(hd[1]) + k, (255, 236, 120))
             c.dot(int(hd[0]) + 7, int(hd[1]) + k // 2, (255, 250, 210))
-    return c.render(mats)
+    from portrait import cel_render
+    return cel_render(c, mats)
 
 
 def _hair(c, lk, hx, hy):
@@ -212,21 +213,21 @@ def _face(c, lk, mats, hx, hy, pose, frame):
             c.dot(x, ey + 9, (110, 40, 48))
     else:
         blink = pose == "idle" and frame % 4 == 3
-        for ex, w in ((ex1, 4), (ex2, 2)):
+        for ex, w in ((ex1, 5), (ex2, 3)):
             if blink:
                 c.line([(ex, ey + 1), (ex + w - 1, ey + 1)], D)
                 continue
             for i in range(w):
-                c.dot(ex + i, ey, (250, 250, 246))
-                c.dot(ex + i, ey + 1, (250, 250, 246))
-            c.dot(ex + w - 1, ey - 1, iris)
-            c.dot(ex + w - 1, ey, iris)
-            c.dot(ex + w - 1, ey + 1, (24, 16, 18))
-            if w > 2:
-                c.dot(ex + w - 2, ey, iris)
-                c.dot(ex + w - 2, ey + 1, iris)
-                c.dot(ex + w - 2, ey - 1, (255, 255, 255))
-            c.line([(ex - 1, ey - 1), (ex + w, ey - 2)], D)
+                for j in range(3):
+                    c.dot(ex + i, ey - 1 + j, (250, 250, 246))
+            for j in range(3):
+                c.dot(ex + w - 2, ey - 1 + j, iris)
+                c.dot(ex + w - 1, ey - 1 + j, iris)
+            c.dot(ex + w - 1, ey, (20, 12, 14))
+            c.dot(ex + w - 2, ey + 1, (20, 12, 14))
+            c.dot(ex + w - 2, ey - 1, (255, 255, 255))
+            c.line([(ex - 1, ey - 2), (ex + w, ey - 2)], D)
+            c.line([(ex, ey - 3), (ex + w - 1, ey - 3)], D)
         brow = ramp(lk["hair"])[1] if lk.get("hat") != "botak" else sk[0]
         angry = pose in ("punch", "kick", "special", "block")
         if angry:
@@ -234,9 +235,11 @@ def _face(c, lk, mats, hx, hy, pose, frame):
             c.line([(ex2, ey - 3), (ex2 + 2, ey - 5)], brow)
             c.line([(hx + 5, ey + 8), (hx + 9, ey + 8)], (110, 40, 48))
         else:
-            c.line([(ex1 - 1, ey - 4), (ex1 + 1, ey - 5), (ex1 + 4, ey - 5)], brow)
-            c.line([(ex2, ey - 5), (ex2 + 2, ey - 4)], brow)
-            c.line([(hx + 5, ey + 8), (hx + 6, ey + 9), (hx + 9, ey + 9), (hx + 10, ey + 8)], (120, 50, 52))
+            for k in range(2):
+                c.line([(ex1 - 1, ey - 5 + k), (ex1 + 1, ey - 6 + k), (ex1 + 5, ey - 6 + k)], brow)
+                c.line([(ex2, ey - 6 + k), (ex2 + 3, ey - 5 + k)], brow)
+            c.line([(hx + 4, ey + 8), (hx + 5, ey + 9), (hx + 10, ey + 9), (hx + 11, ey + 8)], (120, 50, 52))
+            c.line([(hx + 6, ey + 10), (hx + 9, ey + 10)], (226, 120, 120))
     c.dot(hx + 13, ey + 3, sk[3])
     c.dot(hx + 14, ey + 4, sk[2])
     c.dot(hx + 13, ey + 5, sk[1])

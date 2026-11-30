@@ -1,5 +1,7 @@
 # Manjing
 
+Grafis pulau & orang: [Kenney](https://www.kenney.nl) (RPG Urban Pack, Roguelike RPG Pack, Roguelike Modern City), lisensi CC0.
+
 Game pixel 2D tentang Raka, perantau yang cari kerja di kota, plus mode gelut 2 pemain.
 Cerita, tokoh, dan kontrol lengkap ada di [KONSEP.md](KONSEP.md).
 
@@ -43,7 +45,7 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 .\.venv\Scripts\python.exe tests\lan_test.py
 
 # build ulang .exe
-.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name "Manjing" --paths game game\main.py
+.\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name "Manjing" --paths game --add-data "assets/kenney;assets/kenney" game\main.py
 ```
 
 | File | Isi |

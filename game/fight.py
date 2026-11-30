@@ -429,8 +429,15 @@ class CharSelectScene(Scene):
         n = len(data.FIGHTERS)
         for k, f in enumerate(data.FIGHTERS):
             x = (160 - (n * 16) // 2 + k * 16 + 8) * S
-            face = portrait.get(portrait.FIGHTER_NAMES.get(f["id"], f["name"]), "normal", 0.62)
-            scr.blit(face, (x - 26, 18), (2, 4, 52, 74))
+            import toon
+            if toon.available():
+                face = toon.get(f["look"], "idle", 0, 1, 0.9)
+                scr.set_clip(pygame.Rect(x - 28, 16, 56, 80))
+                scr.blit(face, (x - face.get_width() // 2, 14))
+                scr.set_clip(None)
+            else:
+                face = portrait.get(portrait.FIGHTER_NAMES.get(f["id"], f["name"]), "normal", 0.62)
+                scr.blit(face, (x - 26, 18), (2, 4, 52, 74))
             if k == self.sel[0]:
                 pygame.draw.rect(scr, (90, 150, 255), (x - 28, 16, 56, 80), 4)
             if k == self.sel[1]:
@@ -441,10 +448,13 @@ class CharSelectScene(Scene):
             sc = 2.3
             bw = int(portrait.PW * sc) + 12
             bx = (80 * S if i == 0 else 240 * S) - bw // 2
-            portrait.draw_box(scr, bx, 400, pn, "ketawa" if self.ready[i] else ("senyum" if (self.t // 90) % 2
-                                                                                 else "normal"),
-                              scale=sc, flip=(i == 1),
-                              bg=((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130)))
+            mood = "ketawa" if self.ready[i] else ("senyum" if (self.t // 90) % 2 else "normal")
+            bgc = ((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130))
+            import toon
+            if toon.available():
+                toon.draw_box(scr, bx, 400, f["look"], mood, bw, 250, flip=(i == 1), bg=bgc, full=True)
+            else:
+                portrait.draw_box(scr, bx, 400, pn, mood, scale=sc, flip=(i == 1), bg=bgc)
         for i in range(2):
             f = data.FIGHTERS[self.sel[i]]
             x = 80 * S if i == 0 else 240 * S
@@ -754,9 +764,14 @@ class FightScene(Scene):
                 ex = "marah"
             else:
                 ex = "normal"
-            bw = int(portrait.PW * 0.9) + 12
-            portrait.draw_box(scr, 40 if i == 0 else SW - 40 - bw, 236, pn, ex, scale=0.9, flip=(i == 1),
-                              bg=((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130)))
+            import toon
+            bw = 100
+            bgc = ((60, 90, 200), (120, 160, 240)) if i == 0 else ((200, 60, 70), (240, 130, 130))
+            if toon.available():
+                toon.draw_box(scr, 40 if i == 0 else SW - 40 - bw, 236, fx.look, ex, bw, 100, flip=(i == 1), bg=bgc)
+            else:
+                portrait.draw_box(scr, 40 if i == 0 else SW - 40 - bw, 236, pn, ex, scale=0.9, flip=(i == 1),
+                                  bg=bgc)
             mx = 40 if i == 0 else SW - 40 - 300
             bar(scr, mx, SH - 50, 300, 20, fx.meter / 100,
                 YELLOW if fx.meter >= 100 and (self.t // 8) % 2 else ORANGE)

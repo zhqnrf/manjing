@@ -1,0 +1,905 @@
+"""Pulau Manjing: dunia terbuka dilihat dari atas (tile Kenney), 4 daerah dalam satu pulau.
+
+Logika tempat (kerja, kos, gelut, wawancara, misi) memakai ulang CityScene dari city.py.
+"""
+import math
+import random
+import pygame
+
+from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+                    CONFIRM, BACK, LEFT, RIGHT, UP, DOWN, text, wrap, panel, bar, rupiah, SLOTS, save_game)
+import kenney as K
+import world
+import story
+import city as citymod
+
+T = 16
+MW, MH = 150, 100
+
+# daerah: (x, y, lebar, tinggi) dalam tile
+DISTRICTS = {
+    "desa": (10, 36, 42, 30),
+    "bandung": (58, 8, 40, 30),
+    "jakarta": (102, 30, 38, 40),
+    "surabaya": (56, 64, 42, 24),
+}
+ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
+    "merah": (17, 18, 19, 71, 72, 73, 98, 99, 100),
+    "oranye": (125, 126, 127, 179, 180, 181, 206, 207, 208),
+    "abu": (8, 9, 10, 35, 36, 37, 62, 63, 64),
+    "krem": (89, 90, 91, 116, 117, 118, 143, 144, 145),
+}
+ROOF_OF = {"rumah": "merah", "warung": "merah", "balai": "merah", "kos": "oranye", "terminal": "abu",
+           "stasiun": "krem", "masjid": "krem", "ronda": "merah", "ojol": "abu", "kursus": "abu",
+           "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu"}
+HEIGHT = {"karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
+          "ronda": 3, "gang": 5}
+GRASS = (0, 1, 2, 27, 28, 29, 54, 55, 56)
+
+# jenis tile tanah
+WATER, LAND, ROAD, WALK, DIRT, FIELD, DOCK, PARK, ALLEY = range(9)
+SOLID_KINDS = {WATER}
+
+
+def rng_noise(x, y):
+    return (math.sin(x * 0.27) * 0.06 + math.cos(y * 0.33) * 0.05 + math.sin((x + y) * 0.13) * 0.05)
+
+
+class Island:
+    """Peta pulau: tanah, bangunan, rintangan, gambar statis & peta mini."""
+
+    def __init__(self):
+        self.g = [[WATER] * MW for _ in range(MH)]
+        self.block = [[False] * MW for _ in range(MH)]
+        self.buildings = []          # dict: b (data world), city, x, y, w, h, door(x,y)
+        self.fillers = []            # rumah warga (tanpa interaksi)
+        self.cars_parked = []
+        self.lamps = []
+        self.deco = []               # (jenis, x, y)
+        self.roads = []
+        rng = random.Random(7)
+        for y in range(MH):
+            for x in range(MW):
+                d = ((x - 75) / 70) ** 2 + ((y - 50) / 46) ** 2
+                if d < 1 + rng_noise(x, y):
+                    self.g[y][x] = LAND
+        self.hubs = {}
+        for cid, rect in DISTRICTS.items():
+            self.layout_district(cid, rect, rng)
+        self.connect()
+        for y in range(MH):
+            for x in range(MW):
+                if self.g[y][x] == WATER:
+                    self.block[y][x] = True
+        self.trees(rng)
+        self.render_static()
+        self.render_minimap()
+
+    # ------------------------------------------------------------ tata letak
+    def fill(self, x, y, w, h, kind):
+        for yy in range(y, y + h):
+            for xx in range(x, x + w):
+                if 0 <= xx < MW and 0 <= yy < MH:
+                    self.g[yy][xx] = kind
+
+    def layout_district(self, cid, rect, rng):
+        x0, y0, dw, dh = rect
+        rural = cid == "desa"
+        bs = [b for b in world.CITIES[cid]["buildings"] if b["type"] != "pelabuhan"]
+        port = [b for b in world.CITIES[cid]["buildings"] if b["type"] == "pelabuhan"]
+        rows = []
+        cur, used = [], 0
+        for b in bs:
+            bw = self.bwidth(b)
+            if used + bw + 2 > dw - 2 and cur:
+                rows.append(cur)
+                cur, used = [], 0
+            cur.append(b)
+            used += bw + 2
+        if cur:
+            rows.append(cur)
+        y = y0 + 1
+        first_road = None
+        for row in rows:
+            hb = max(self.bheight(b) for b in row)
+            x = x0 + 2
+            for b in row:
+                bw, bh = self.bwidth(b), self.bheight(b)
+                by = y + hb - bh
+                self.place(cid, b, x, by, bw, bh, rural)
+                x += bw + 2
+            while x + 4 <= x0 + dw - 1:                      # rumah warga pengisi
+                fw = min(rng.randint(4, 6), x0 + dw - 1 - x)
+                if fw < 4:
+                    break
+                fh = rng.randint(3, 4)
+                fy = y + hb - fh
+                f = {"type": "warga", "x": x, "y": fy, "w": fw, "h": fh, "door": (x + fw // 2, fy + fh - 1),
+                     "roof": rng.choice(["merah", "oranye", "krem"])}
+                for yy in range(fy, fy + fh):
+                    for xx in range(x, x + fw):
+                        self.block[yy][xx] = True
+                self.fillers.append(f)
+                x += fw + 1
+            walk_y = y + hb
+            road_y = walk_y + 1
+            if not rural:
+                for lx in range(x0 + 3, x0 + dw - 1, 7):
+                    self.lamps.append((lx, road_y + 2))
+                    self.block[road_y + 2][lx] = True
+                for px in range(x0 + 6, x0 + dw - 2, 7):
+                    kind = rng.choice(["bench", "trash", "flower", "hydrant", None])
+                    if kind:
+                        self.deco.append((kind, px, road_y + 2))
+                        self.block[road_y + 2][px] = True
+                for cx in range(x0 + 4, x0 + dw - 3, rng.randint(9, 14)):
+                    if rng.random() < 0.5:
+                        self.cars_parked.append((cx, road_y, 474))
+                        self.block[road_y][cx] = True
+                        self.block[road_y][cx + 1] = True
+            self.fill(x0, walk_y, dw, 1, DIRT if rural else WALK)
+            self.fill(x0, road_y, dw, 2, DIRT if rural else ROAD)
+            self.fill(x0, road_y + 2, dw, 1, LAND if rural else WALK)
+            self.roads.append(("h", x0, road_y, dw))
+            if first_road is None:
+                first_road = road_y
+            y = road_y + 4
+        for b in port:
+            self.place(cid, b, x0 + dw - 14, y - 1, 10, 4, rural)
+            for yy in range(y + 3, min(MH, y + 14)):
+                for xx in range(x0 + dw - 18, x0 + dw + 2):
+                    self.g[yy][xx] = WATER
+        self.hubs[cid] = (x0, x0 + dw - 1, first_road, y - 2)
+
+    def bwidth(self, b):
+        t = b["type"]
+        if t in ("sawah", "pelabuhan"):
+            return 10
+        if t == "taman":
+            return 9
+        if t == "ronda":
+            return 3
+        return max(4, min(9, round(b["w"] / 18) + 1))
+
+    def bheight(self, b):
+        t = b["type"]
+        if t in ("sawah", "taman", "pelabuhan"):
+            return 5
+        return HEIGHT.get(t, 5)
+
+    def place(self, cid, b, x, y, w, h, rural):
+        t = b["type"]
+        door = (x + w // 2, y + h - 1)
+        info = {"b": b, "city": cid, "x": x, "y": y, "w": w, "h": h, "door": door, "type": t}
+        if t == "sawah":
+            self.fill(x, y, w, h, FIELD)
+            info["door"] = (x + w // 2, y + h - 1)
+        elif t == "taman":
+            self.fill(x, y, w, h, PARK)
+            for k in (x + 1, x + w - 2):
+                self.deco.append(("tree", k, y + 1))
+                self.block[y + 1][k] = True
+        elif t == "pelabuhan":
+            self.fill(x, y, w, h, DOCK)
+            for k in range(3):
+                self.deco.append(("crate", x + 1 + k, y + 1))
+                self.block[y + 1][x + 1 + k] = True
+        elif t == "gang":
+            self.fill(x, y, w, h, ALLEY)
+            for yy in range(y, y + h - 1):
+                self.block[yy][x] = True
+                self.block[yy][x + w - 1] = True
+            for xx in range(x, x + w):
+                self.block[y][xx] = True
+        else:
+            for yy in range(y, y + h):
+                for xx in range(x, x + w):
+                    self.block[yy][xx] = True
+            self.fill(x, y, w, h, DIRT if rural else WALK)
+        self.buildings.append(info)
+
+    def connect(self):
+        """Jalan raya antar daerah lewat kolom di sela-sela daerah."""
+        d, b, j, s = (self.hubs[k] for k in ("desa", "bandung", "jakarta", "surabaya"))
+
+        def hroad(x1, x2, y):
+            a, z = sorted((x1, x2))
+            for x in range(a, z + 1):
+                for yy in (y, y + 1):
+                    if self.g[yy][x] not in (ROAD,):
+                        self.g[yy][x] = ROAD
+                    self.block[yy][x] = False
+
+        def vroad(x, y1, y2):
+            a, z = sorted((y1, y2))
+            for y in range(a, z + 2):
+                for xx in (x, x + 1):
+                    self.g[y][xx] = ROAD
+                    self.block[y][xx] = False
+        # desa -> bandung (kolom 54), bandung -> jakarta (kolom 99), jakarta -> surabaya, surabaya -> desa
+        hroad(d[1], 54, d[2])
+        vroad(54, d[2], b[2])
+        hroad(54, b[0], b[2])
+        hroad(b[1], 99, b[2])
+        vroad(99, b[2], j[2])
+        hroad(99, j[0], j[2])
+        vroad(99, j[2], s[2])
+        hroad(s[1], 99, s[2])
+        vroad(54, d[2], s[2])
+        hroad(54, s[0], s[2])
+
+    def trees(self, rng):
+        for _ in range(520):
+            x, y = rng.randrange(2, MW - 2), rng.randrange(2, MH - 3)
+            if self.g[y][x] == LAND and self.g[y + 1][x] == LAND and not self.block[y][x] \
+                    and not self.in_district(x, y):
+                self.deco.append(("tree", x, y))
+                self.block[y + 1][x] = True
+
+    def in_district(self, x, y, margin=1):
+        for cid, (x0, y0, w, h) in DISTRICTS.items():
+            if x0 - margin <= x < x0 + w + margin and y0 - margin <= y < y0 + h + margin:
+                return cid
+        return None
+
+    # ------------------------------------------------------------ gambar statis
+    def ground_tile(self, x, y):
+        k = self.g[y][x]
+        if k == WATER:
+            return K.R(0)
+        if k == ROAD:
+            return K.U(460)
+        if k == WALK:
+            return K.U(36)
+        if k == DIRT:
+            return K.R(6)
+        if k == FIELD:
+            return K.R(6)
+        if k == DOCK:
+            return K.R(119)
+        if k == PARK:
+            return K.U(28)
+        if k == ALLEY:
+            return K.U(466)
+        return self.grass_tile(x, y)
+
+    def is_land(self, x, y):
+        return 0 <= x < MW and 0 <= y < MH and self.g[y][x] != WATER
+
+    def grass_tile(self, x, y):
+        n = not self.is_land(x, y - 1)
+        s = not self.is_land(x, y + 1)
+        w = not self.is_land(x - 1, y)
+        e = not self.is_land(x + 1, y)
+        idx = 4
+        if n and w:
+            idx = 0
+        elif n and e:
+            idx = 2
+        elif s and w:
+            idx = 6
+        elif s and e:
+            idx = 8
+        elif n:
+            idx = 1
+        elif s:
+            idx = 7
+        elif w:
+            idx = 3
+        elif e:
+            idx = 5
+        return K.U(GRASS[idx])
+
+    def render_static(self):
+        self.base = pygame.Surface((MW * T, MH * T))
+        self.over = pygame.Surface((MW * T, MH * T), pygame.SRCALPHA)
+        for y in range(MH):
+            for x in range(MW):
+                self.base.blit(self.ground_tile(x, y), (x * T, y * T))
+                k = self.g[y][x]
+                if k == WATER and self.is_land(x, y - 1):
+                    pygame.draw.line(self.base, (230, 245, 250), (x * T, y * T), (x * T + T, y * T), 2)
+                if k == FIELD:
+                    for r in range(3):
+                        for c in range(4):
+                            px, py = x * T + 2 + c * 4, y * T + 2 + r * 5
+                            pygame.draw.line(self.base, (110, 170, 60), (px, py + 3), (px, py), 1)
+                            pygame.draw.line(self.base, (220, 200, 80), (px, py), (px + 1, py - 1), 1)
+                if k == DOCK:
+                    pygame.draw.line(self.base, (90, 60, 40), (x * T, y * T + 7), (x * T + T, y * T + 7))
+        # garis tengah jalan
+        for y in range(MH - 1):
+            for x in range(MW):
+                if self.g[y][x] == ROAD and self.g[y + 1][x] == ROAD and (y == 0 or self.g[y - 1][x] != ROAD) \
+                        and (x // 1) % 2 == 0:
+                    pygame.draw.line(self.base, (236, 226, 140), (x * T + 3, y * T + T), (x * T + 11, y * T + T), 2)
+        for b in self.buildings:
+            self.draw_building(b)
+        for f in self.fillers:
+            self.draw_building(f)
+        for kind, x, y in self.deco:
+            if kind == "tree":
+                self.base.blit(K.U(259), (x * T, (y + 1) * T))
+                self.over.blit(K.U(232), (x * T, y * T))
+            elif kind == "crate":
+                self.base.blit(K.U(273), (x * T, y * T))
+            elif kind == "bench":
+                self.base.blit(K.U(250), (x * T, y * T))
+            elif kind == "trash":
+                self.base.blit(K.U(279), (x * T, y * T))
+            elif kind == "flower":
+                self.base.blit(K.U(277), (x * T, y * T))
+            elif kind == "hydrant":
+                self.base.blit(K.U(251), (x * T, y * T))
+        for lx, ly in self.lamps:
+            self.base.blit(K.U(196), (lx * T, ly * T))
+            self.over.blit(K.U(169), (lx * T, (ly - 1) * T))
+        for cx, cy, idx in self.cars_parked:
+            self.base.blit(K.U(idx), (cx * T, cy * T))
+            self.base.blit(K.U(idx + 1), ((cx + 1) * T, cy * T))
+        # bunga & rumput liar
+        r2 = random.Random(11)
+        for y in range(MH):
+            for x in range(MW):
+                if self.g[y][x] in (LAND, PARK) and not self.block[y][x] and r2.random() < 0.07:
+                    px, py = x * T + r2.randint(2, 12), y * T + r2.randint(2, 12)
+                    c = r2.choice([(250, 240, 120), (250, 150, 170), (255, 255, 255), (40, 150, 110)])
+                    if c == (40, 150, 110):
+                        pygame.draw.line(self.base, c, (px, py), (px - 1, py - 3))
+                        pygame.draw.line(self.base, c, (px + 2, py), (px + 3, py - 3))
+                    else:
+                        self.base.fill(c, (px, py, 2, 2))
+                        self.base.fill((40, 140, 90), (px, py + 2, 1, 2))
+
+    def draw_building(self, b):
+        t = b["type"]
+        x, y, w, h = b["x"], b["y"], b["w"], b["h"]
+        if t in ("sawah", "taman", "pelabuhan"):
+            if t == "taman":
+                cx, cy = (x + w // 2) * T, (y + 2) * T
+                pygame.draw.circle(self.base, (180, 180, 190), (cx, cy), 18)
+                pygame.draw.circle(self.base, (110, 180, 230), (cx, cy), 14)
+                pygame.draw.circle(self.base, (220, 240, 255), (cx, cy - 2), 4)
+                self.base.blit(K.U(250), ((x + 2) * T, (y + 3) * T))
+                self.base.blit(K.U(250), ((x + w - 3) * T, (y + 3) * T))
+            if t == "pelabuhan":
+                for k in range(2):
+                    self.base.blit(K.U(426 + k), ((x + 5 + k) * T, (y + h + 1) * T))
+            return
+        if t == "gang":
+            for yy in range(y, y + h):
+                self.base.blit(K.U(36), (x * T, yy * T))
+                self.base.blit(K.U(36), ((x + w - 1) * T, yy * T))
+            pygame.draw.rect(self.base, (40, 36, 44), ((x + 1) * T, y * T, (w - 2) * T, (h - 1) * T))
+            pygame.draw.rect(self.base, (200, 60, 120), ((x + 1) * T + 4, (y + 1) * T, 20, 3))
+            return
+        roof = ROOF[b.get("roof") or ROOF_OF.get(t, "merah")]
+        rh = h - 1
+        for yy in range(rh):
+            for xx in range(w):
+                col = 0 if xx == 0 else (2 if xx == w - 1 else 1)
+                row = 0 if yy == 0 else (2 if yy == rh - 1 else 1)
+                self.base.blit(K.U(roof[row * 3 + col]), ((x + xx) * T, (y + yy) * T))
+        # dinding depan: jendela + pintu di tengah
+        wy = y + h - 1
+        shop = t in ("warung", "kursus", "mall", "karir", "ojol", "kantorpos")
+        if t == "warga":
+            shop = False
+        for xx in range(w):
+            if x + xx == b["door"][0]:
+                idx = 284 if w >= 7 else 283
+            elif shop:
+                idx = 256 if xx % 2 else 257
+            else:
+                idx = 281 if xx % 2 else 285
+            self.base.blit(K.U(idx), ((x + xx) * T, wy * T))
+        if t == "masjid":
+            cx, cy = (x + w // 2) * T + 8, (y + 1) * T + 6
+            pygame.draw.circle(self.base, (40, 30, 36), (cx, cy), 13)
+            pygame.draw.circle(self.base, (70, 170, 110), (cx, cy), 12)
+            pygame.draw.circle(self.base, (130, 210, 150), (cx - 4, cy - 4), 4)
+            pygame.draw.line(self.base, (230, 200, 80), (cx, cy - 12), (cx, cy - 18), 2)
+        if t == "ojol":
+            for k in range(2):
+                self.base.blit(K.U(469), ((x + 1 + k * 2) * T, (y + h) * T))
+
+    def render_minimap(self):
+        cols = {WATER: (56, 120, 190), LAND: (96, 170, 96), ROAD: (60, 60, 68), WALK: (170, 170, 176),
+                DIRT: (170, 130, 90), FIELD: (190, 190, 90), DOCK: (130, 100, 70), PARK: (80, 160, 80),
+                ALLEY: (50, 46, 56)}
+        m = pygame.Surface((MW, MH))
+        for y in range(MH):
+            for x in range(MW):
+                m.set_at((x, y), cols[self.g[y][x]])
+        for b in self.buildings:
+            if b["type"] not in ("sawah", "taman", "pelabuhan", "gang"):
+                c = {"merah": (190, 80, 70), "oranye": (200, 120, 60), "abu": (150, 150, 165),
+                     "krem": (200, 190, 150)}[ROOF_OF.get(b["type"], "merah")]
+                pygame.draw.rect(m, c, (b["x"], b["y"], b["w"], b["h"]))
+        for _, x, y in self.deco:
+            m.set_at((x, y), (50, 120, 60))
+        self.mini = m
+
+    # ------------------------------------------------------------ util
+    def solid_px(self, px, py):
+        tx, ty = int(px // T), int(py // T)
+        if not (0 <= tx < MW and 0 <= ty < MH):
+            return True
+        return self.block[ty][tx]
+
+    def building_by_id(self, bid):
+        for b in self.buildings:
+            if b["b"]["id"] == bid:
+                return b
+        return None
+
+    def spawn_for(self, cid):
+        prefer = ("rumah",) if cid == "desa" else ("terminal", "stasiun")
+        for t in prefer + ("terminal", "stasiun", "kos"):
+            for b in self.buildings:
+                if b["city"] == cid and b["type"] == t:
+                    dx, dy = b["door"]
+                    return dx * T + 8, (dy + 1) * T + 10
+        x0, y0, w, h = DISTRICTS[cid]
+        return (x0 + w // 2) * T, (y0 + h // 2) * T
+
+
+_ISLAND = None
+_SH = None
+_GL = None
+
+
+def _glow():
+    global _GL
+    if _GL is None:
+        _GL = pygame.Surface((68, 68))
+        _GL.fill((0, 0, 0))
+        for r in range(34, 0, -1):
+            k = (1 - r / 34) ** 1.5
+            pygame.draw.circle(_GL, (int(150 * k), int(118 * k), int(60 * k)), (34, 34), r)
+    return _GL
+
+
+def _shadow():
+    global _SH
+    if _SH is None:
+        _SH = pygame.Surface((10, 4), pygame.SRCALPHA)
+        pygame.draw.ellipse(_SH, (0, 0, 0, 70), (0, 0, 10, 4))
+    return _SH
+
+
+def get_island():
+    global _ISLAND
+    if _ISLAND is None:
+        _ISLAND = Island()
+        for cid, (x0, y0, w, h) in DISTRICTS.items():   # titik kota di peta halte
+            world.MAP_POS[cid] = (int(40 + (x0 + w / 2) * 1.6), int(10 + (y0 + h / 2) * 1.6))
+    return _ISLAND
+
+
+# ====================================================================== scene
+class IslandScene(citymod.StreetScene):
+    """Dunia terbuka. Mewarisi semua aksi tempat dari StreetScene."""
+
+    def __init__(self, game, intro=False, arrived=False):
+        self.isl = get_island()
+        st = game.state
+        if not st.get("pos"):
+            st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
+        self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
+        self.dir = "bawah"
+        self.anim = 0
+        self._ready = False
+        super().__init__(game, intro=False, arrived=False)
+        self._ready = True
+        self.city = world.CITIES[st["city"]]
+        rng = random.Random()
+        self.walkers = []
+        for _ in range(34):
+            for _try in range(30):
+                x, y = rng.randrange(MW), rng.randrange(MH)
+                if self.isl.g[y][x] in (WALK, ROAD, DIRT, PARK) and not self.isl.block[y][x]:
+                    self.walkers.append({"x": x * T + 8.0, "y": y * T + 10.0, "kind": rng.randrange(1, 6),
+                                         "dir": rng.choice(list(K.DIRS)), "t": rng.randrange(30, 120),
+                                         "move": False})
+                    break
+        if intro:
+            self.toast("WASD / Panah: jalan ke segala arah.  Shift: lari.  E: masuk/ngobrol.")
+            self.toast("TAB: Buku Catatan.  P: Peta pulau.  Ikuti bintang kuning di radar!")
+        if arrived:
+            self.arrival()
+        self.check_quests()
+
+    # px dipakai beberapa aksi lama (mis. kabur dari preman)
+    @property
+    def px(self):
+        return self.x
+
+    @px.setter
+    def px(self, v):
+        if getattr(self, "_ready", False):
+            nx = float(v)
+            if not self.isl.solid_px(nx, self.y):
+                self.x = nx
+
+    @property
+    def face(self):
+        return 1 if self.dir != "kiri" else -1
+
+    @face.setter
+    def face(self, v):
+        pass
+
+    def near(self):
+        tx, ty = int(self.x // T), int(self.y // T)
+        for b in self.isl.buildings:
+            dx, dy = b["door"]
+            if b["type"] in ("sawah", "taman", "pelabuhan", "gang"):
+                if b["x"] - 1 <= tx <= b["x"] + b["w"] and b["y"] <= ty <= b["y"] + b["h"]:
+                    return b["b"]
+            elif abs(tx - dx) <= 1 and dy + 1 <= ty <= dy + 2:
+                return b["b"]
+        return None
+
+    def cam(self):
+        return int(max(0, min(MW * T - W, self.x - W / 2))), int(max(0, min(MH * T - H, self.y - H / 2)))
+
+    def update(self):
+        st = self.st
+        if self.talk or self.journal is not None or self.menu or self.bigmap is not None:
+            return super().update()
+        self.t += 1
+        for tm in self.toasts:
+            tm[1] -= 1
+        self.toasts = [t for t in self.toasts if t[1] > 0][-3:]
+        if self.inp.p(BACK):
+            self.pause_menu()
+            return
+        if self.inp.p(pygame.K_TAB, pygame.K_q):
+            self.journal = 0
+            return
+        if self.inp.p(pygame.K_p):
+            self.bigmap = BigIslandMap(self)
+            self.sfx.play("select")
+            return
+        dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
+        dy = (1 if self.inp.h(DOWN) else 0) - (1 if self.inp.h(UP) else 0)
+        run = self.inp.h(pygame.K_LSHIFT, pygame.K_RSHIFT)
+        spd = 2.0 if run else 1.25
+        self.walking = bool(dx or dy)
+        if self.walking:
+            if dx and dy:
+                spd *= 0.72
+            self.dir = "kanan" if dx > 0 else "kiri" if dx < 0 else ("bawah" if dy > 0 else "atas")
+            self.anim += 1
+            self.try_move(dx * spd, 0)
+            self.try_move(0, dy * spd)
+        st["pos"] = [round(self.x, 1), round(self.y, 1)]
+        self.update_district()
+        if self.inp.p(CONFIRM):
+            b = self.near()
+            if b:
+                self.sfx.play("select")
+                getattr(self, "at_" + b["type"])(b)
+        self.update_walkers()
+
+    def try_move(self, dx, dy):
+        nx, ny = self.x + dx, self.y + dy
+        for ox, oy in ((-5, -3), (5, -3), (-5, 2), (5, 2)):
+            if self.isl.solid_px(nx + ox, ny + oy):
+                return
+        self.x, self.y = nx, ny
+
+    def update_district(self):
+        st = self.st
+        cid = self.isl.in_district(int(self.x // T), int(self.y // T), margin=2)
+        if not cid or cid == st["city"]:
+            return
+        if st.get("mq", 0) < 2 and st["city"] == "desa":
+            # belum boleh meninggalkan desa
+            self.x, self.y = self.prev_pos if hasattr(self, "prev_pos") else self.isl.spawn_for("desa")
+            if self.t % 60 == 0 or not getattr(self, "_warned", False):
+                self._warned = True
+                self.toast("Pamit dulu: minta surat Pak Kades & kumpulkan ongkos (lihat Tujuan).")
+                self.sfx.play("bad")
+            return
+        st["city"] = cid
+        self.city = world.CITIES[cid]
+        self.toast(f"Memasuki {self.city['name']}")
+        self.sfx.play("select")
+        if cid == "bandung" and st.get("mq", 0) <= 2:
+            story.advance(st, 3)
+        self.arrival()
+
+    def update_walkers(self):
+        for w in self.walkers:
+            if abs(w["x"] - self.x) > 500 or abs(w["y"] - self.y) > 400:
+                continue
+            w["t"] -= 1
+            if w["t"] <= 0:
+                w["move"] = random.random() < 0.7
+                w["dir"] = random.choice(list(K.DIRS))
+                w["t"] = random.randint(40, 160)
+            if w["move"]:
+                vx, vy = {"kiri": (-0.6, 0), "kanan": (0.6, 0), "atas": (0, -0.6), "bawah": (0, 0.6)}[w["dir"]]
+                nx, ny = w["x"] + vx, w["y"] + vy
+                tx, ty = int(nx // T), int(ny // T)
+                if 0 <= tx < MW and 0 <= ty < MH and not self.isl.block[ty][tx] \
+                        and self.isl.g[ty][tx] not in (WATER,):
+                    w["x"], w["y"] = nx, ny
+                else:
+                    w["t"] = 0
+
+    # ------------------------------------------------------------ gambar
+    def draw(self, low):
+        st = self.st
+        cx, cy = self.cam()
+        low.blit(self.isl.base, (0, 0), (cx, cy, W, H))
+        people = []
+        for w in self.walkers:
+            people.append((w["y"], w["kind"], w["x"], w["dir"], (self.t // 10) % 2 + 1 if w["move"] else 0))
+        for b in self.isl.buildings:
+            who = citymod.stand_npc(st, b["b"])
+            if who:
+                dx, dy = b["door"]
+                kind = 4 if who.startswith("@") else (sum(map(ord, who)) % 4) + 1
+                people.append(((dy + 1) * T + 10, kind, (dx + 1) * T + 6, "bawah", 0))
+        fr = ((self.anim // 8) % 2 + 1) if self.walking else 0
+        people.append((self.y, 0, self.x, self.dir, fr))
+        for y, kind, x, d, f in sorted(people, key=lambda p: p[0]):
+            sx, sy = int(x - cx) - 8, int(y - cy) - 14
+            if -16 < sx < W and -16 < sy < H:
+                low.blit(_shadow(), (sx + 3, sy + 12))
+                low.blit(K.person(kind, d, f), (sx, sy))
+        low.blit(self.isl.over, (0, 0), (cx, cy, W, H))
+        slot = st["slot"]
+        tint = {2: (255, 214, 180), 3: (96, 100, 160)}.get(slot)
+        if tint:
+            ov = pygame.Surface((W, H))
+            ov.fill(tint)
+            low.blit(ov, (0, 0), special_flags=pygame.BLEND_MULT)
+            if slot == 3:
+                glow = pygame.Surface((W, H))
+                glow.fill((0, 0, 0))
+                pts = [(b["door"][0] * T + 8, (b["door"][1] + 1) * T) for b in self.isl.buildings]
+                pts += [(lx * T + 8, ly * T - 6) for lx, ly in self.isl.lamps]
+                for wx, wy in pts:
+                    gx, gy = wx - cx, wy - cy
+                    if -50 < gx < W + 50 and -50 < gy < H + 50:
+                        glow.blit(_glow(), (gx - 34, gy - 34), special_flags=pygame.BLEND_ADD)
+                low.blit(glow, (0, 0), special_flags=pygame.BLEND_ADD)
+
+    def draw_ui(self, scr):
+        st = self.st
+        cx, cy = self.cam()
+        # nama tempat di atas pintu
+        for b in self.isl.buildings:
+            dx, dy = b["door"]
+            sx, sy = (dx * T + 8 - cx) * S, (b["y"] * T - cy) * S
+            if -200 < sx < SW + 200 and -40 < sy < SH:
+                text(scr, b["b"]["name"], sx, max(4, sy + 6), 22, YELLOW, "center")
+        panel(scr, (12, 12, SW - 24, 64), alpha=210)
+        text(scr, f"Hari {st['day']}/{story.LAST_DAY}", 28, 30, 34, YELLOW)
+        text(scr, SLOTS[st["slot"]], 200, 30, 34, ORANGE if st["slot"] < 3 else BLUE)
+        text(scr, rupiah(st["money"]), 320, 30, 34, GREEN)
+        text(scr, "Energi", 540, 32, 28, WHITE)
+        bar(scr, 625, 32, 140, 22, st["energy"] / 100,
+            GREEN if st["energy"] > 40 else (ORANGE if st["energy"] > 20 else RED))
+        text(scr, f"Skill {st['skill']}", 790, 30, 32, CREAM)
+        text(scr, f"Rep {st['rep']}", 905, 30, 32, CREAM)
+        text(scr, self.city["name"], SW - 30, 30, 32, YELLOW, "right")
+        if self.settings.get("hints", True):
+            goal = "Tujuan: " + story.objective(st)
+            gw = text(scr, goal, 30, 88, 28, YELLOW, shadow=False).w
+            strip = pygame.Surface((gw + 24, 34), pygame.SRCALPHA)
+            strip.fill((10, 10, 30, 190))
+            scr.blit(strip, (18, 82))
+            text(scr, goal, 30, 88, 28, YELLOW)
+        quiet = self.talk or self.menu or self.journal is not None or self.bigmap is not None
+        if not quiet:
+            draw_gps(scr, self)
+            draw_radar(scr, self)
+            b = self.near()
+            if b:
+                text(scr, f"[E] {b['name']}", (self.x - cx) * S, (self.y - cy) * S - 110, 30, WHITE, "center")
+        y = SH - 70
+        for msg, tm in reversed(self.toasts):
+            rr = text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
+            bgs = pygame.Surface((rr.w + 24, rr.h + 10), pygame.SRCALPHA)
+            bgs.fill((0, 0, 0, 180))
+            scr.blit(bgs, (rr.x - 12, rr.y - 5))
+            text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
+            y -= 40
+        if self.talk:
+            self.draw_talk(scr)
+        if self.journal is not None:
+            self.draw_journal(scr)
+        if self.menu:
+            self.menu.draw(scr)
+        if self.bigmap is not None:
+            self.bigmap.draw(scr)
+
+
+# ====================================================================== peta & radar
+import gamemap as gm
+
+
+def target_info(scene):
+    st = scene.st
+    isl = scene.isl
+    wp = st.get("waypoint")
+    if wp:
+        b = isl.building_by_id(wp[1])
+        if b:
+            return b, "Tanda GPS: " + b["b"]["name"]
+    t = story.target(st, open_world=True)
+    if t and t[1]:
+        b = isl.building_by_id(t[1])
+        if b:
+            return b, t[2]
+    return None, None
+
+
+def door_px(b):
+    dx, dy = b["door"]
+    return dx * T + 8, (dy + 1) * T + 4
+
+
+RAD = 118
+RSC = 3          # px layar per tile di radar
+_mask = None
+
+
+def draw_radar(scr, scene):
+    global _mask
+    isl = scene.isl
+    cxs, cys = SW - RAD - 22, SH - RAD - 22
+    d = RAD * 2
+    surf = pygame.Surface((d, d), pygame.SRCALPHA)
+    surf.fill((40, 90, 150, 255))
+    tx, ty = scene.x / T, scene.y / T
+    span = d / RSC
+    sx0, sy0 = tx - span / 2, ty - span / 2
+    big = pygame.transform.scale(isl.mini, (MW * RSC, MH * RSC))
+    surf.blit(big, (-sx0 * RSC, -sy0 * RSC))
+    for b in isl.buildings:
+        px, py = door_px(b)
+        x, y = (px / T - sx0) * RSC, (py / T - sy0) * RSC - 8
+        if -10 < x < d + 10 and -10 < y < d + 10:
+            gm.icon(surf, x, y, b["type"], 8)
+    if scene.st["slot"] == 3:
+        for b in isl.buildings:
+            if b["type"] == "gang":
+                px, py = door_px(b)
+                pygame.draw.circle(surf, (255, 60, 60), (int((px / T - sx0) * RSC), int((py / T - sy0) * RSC)), 5)
+    tb, label = target_info(scene)
+    if tb:
+        px, py = door_px(tb)
+        x, y = (px / T - sx0) * RSC, (py / T - sy0) * RSC - 20
+        if 6 < x < d - 6 and 6 < y < d - 6:
+            gm.star(surf, x, y, 11 + (scene.t // 15) % 2)
+    ang = {"kanan": 0, "bawah": math.pi / 2, "kiri": math.pi, "atas": -math.pi / 2}[scene.dir]
+    gm.arrow(surf, RAD, RAD, ang, 12, (90, 200, 255))
+    if _mask is None:
+        _mask = pygame.Surface((d, d), pygame.SRCALPHA)
+        pygame.draw.circle(_mask, (255, 255, 255, 255), (RAD, RAD), RAD)
+    surf.blit(_mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    scr.blit(surf, (cxs - RAD, cys - RAD))
+    pygame.draw.circle(scr, BLACK, (cxs, cys), RAD + 5, 5)
+    pygame.draw.circle(scr, (240, 230, 200), (cxs, cys), RAD + 2, 3)
+    if tb:
+        px, py = door_px(tb)
+        vx, vy = px - scene.x, py - scene.y
+        if math.hypot(vx, vy) / T * RSC > RAD - 12:
+            a = math.atan2(vy, vx)
+            gm.arrow(scr, cxs + math.cos(a) * (RAD - 6), cys + math.sin(a) * (RAD - 6), a, 14, (255, 220, 60))
+    lbl = gm.font(24).render(scene.city["name"] + "   [P] Peta", True, WHITE)
+    bgs = pygame.Surface((lbl.get_width() + 14, lbl.get_height() + 6), pygame.SRCALPHA)
+    bgs.fill((0, 0, 0, 170))
+    scr.blit(bgs, (cxs - bgs.get_width() // 2, cys + RAD + 2 - bgs.get_height()))
+    scr.blit(lbl, (cxs - lbl.get_width() // 2, cys + RAD + 5 - bgs.get_height()))
+
+
+def draw_gps(scr, scene):
+    tb, label = target_info(scene)
+    if not tb:
+        return
+    cx, cy = scene.cam()
+    px, py = door_px(tb)
+    sx, sy = (px - cx) * S, (py - cy) * S
+    dist = int(math.hypot(px - scene.x, py - scene.y) / 4)
+    if 0 < sx < SW and 100 < sy < SH:
+        bob = int(math.sin(scene.t / 10) * 6)
+        gm.star(scr, sx, sy - 150 + bob, 18)
+        tl = gm.font(26).render(label, True, YELLOW)
+        scr.blit(tl, tl.get_rect(center=(sx, sy - 120 + bob)))
+        return
+    a = math.atan2(py - scene.y, px - scene.x)
+    ex = SW / 2 + math.cos(a) * (SW / 2 - 50)
+    ey = SH / 2 + math.sin(a) * (SH / 2 - 60)
+    ey = max(130, min(SH - 60, ey))
+    gm.arrow(scr, ex, ey, a, 26 + (scene.t // 15) % 2 * 3, (255, 220, 60))
+    tl = gm.font(26).render(f"{label}  {dist} m", True, YELLOW)
+    r = tl.get_rect(center=(ex - math.cos(a) * 120, ey - math.sin(a) * 40))
+    bgs = pygame.Surface((r.w + 12, r.h + 6), pygame.SRCALPHA)
+    bgs.fill((0, 0, 0, 170))
+    scr.blit(bgs, (r.x - 6, r.y - 3))
+    scr.blit(tl, r)
+
+
+class BigIslandMap:
+    def __init__(self, scene):
+        self.scene = scene
+        self.list = sorted(scene.isl.buildings, key=lambda b: (world.CITY_ORDER.index(b["city"]), b["x"]))
+        here = min(range(len(self.list)), key=lambda i: math.hypot(door_px(self.list[i])[0] - scene.x,
+                                                                    door_px(self.list[i])[1] - scene.y))
+        self.i = here
+
+    def update(self, inp, sfx):
+        st = self.scene.st
+        if inp.p(pygame.K_a, pygame.K_LEFT, pygame.K_w, pygame.K_UP):
+            self.i = (self.i - 1) % len(self.list)
+            sfx.play("blip")
+        elif inp.p(pygame.K_d, pygame.K_RIGHT, pygame.K_s, pygame.K_DOWN):
+            self.i = (self.i + 1) % len(self.list)
+            sfx.play("blip")
+        elif inp.p(pygame.K_RETURN, pygame.K_SPACE, pygame.K_e):
+            b = self.list[self.i]
+            wp = st.get("waypoint")
+            st["waypoint"] = None if (wp and wp[1] == b["b"]["id"]) else [b["city"], b["b"]["id"]]
+            sfx.play("select")
+        elif inp.p(pygame.K_BACKSPACE):
+            st["waypoint"] = None
+        elif inp.p(pygame.K_p, pygame.K_ESCAPE, pygame.K_TAB):
+            return True
+        return False
+
+    def draw(self, scr):
+        sc = self.scene
+        st = sc.st
+        isl = sc.isl
+        r = pygame.Rect(30, 20, SW - 60, SH - 40)
+        panel(scr, r, color=(18, 28, 46), alpha=248)
+        k = min((r.w - 340) / MW, (r.h - 70) / MH)
+        mw, mh = int(MW * k), int(MH * k)
+        mx, my = r.x + 20, r.y + 50
+        scr.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
+        pygame.draw.rect(scr, (230, 220, 190), (mx, my, mw, mh), 3)
+        text(scr, "PETA PULAU MANJING", r.x + 20, r.y + 12, 36, YELLOW)
+        for cid, (x0, y0, w, h) in DISTRICTS.items():
+            text(scr, world.CITIES[cid]["name"], mx + (x0 + w / 2) * k, my + y0 * k - 4, 28, WHITE, "center")
+        tb, label = target_info(sc)
+        wp = st.get("waypoint")
+        for i, b in enumerate(self.list):
+            px, py = door_px(b)
+            x, y = mx + px / T * k, my + py / T * k
+            gm.icon(scr, x, y, b["type"], 9, glow=(i == self.i))
+            if tb is b:
+                gm.star(scr, x, y - 18, 11)
+            if wp and wp[1] == b["b"]["id"]:
+                pygame.draw.circle(scr, (255, 80, 200), (int(x + 12), int(y - 12)), 6)
+        ang = {"kanan": 0, "bawah": math.pi / 2, "kiri": math.pi, "atas": -math.pi / 2}[sc.dir]
+        gm.arrow(scr, mx + sc.x / T * k, my + sc.y / T * k, ang, 13, (90, 200, 255))
+        # panel kanan
+        b = self.list[self.i]
+        ix = r.right - 300
+        text(scr, b["b"]["name"], ix, r.y + 60, 30, WHITE)
+        text(scr, world.CITIES[b["city"]]["name"], ix, r.y + 94, 26, CREAM)
+        px, py = door_px(b)
+        text(scr, f"Jarak {int(math.hypot(px - sc.x, py - sc.y) / 4)} m", ix, r.y + 124, 26, CREAM)
+        g = story.target(st, open_world=True)
+        text(scr, "Tujuan misi:", ix, r.y + 170, 26, YELLOW)
+        for k2, line in enumerate(wrap(g[2] if g else "-", 26, 280)):
+            text(scr, line, ix, r.y + 198 + k2 * 26, 26, YELLOW)
+        if wp:
+            wb = isl.building_by_id(wp[1])
+            text(scr, "Tanda GPS:", ix, r.y + 270, 26, (255, 120, 220))
+            text(scr, wb["b"]["name"] if wb else "-", ix, r.y + 296, 26, (255, 120, 220))
+        ly = r.y + 340
+        for ch, name in gm.LEGEND:
+            t_ = next((t for t, (c, _) in gm.ICON.items() if c == ch), "ronda")
+            gm.icon(scr, ix + 10, ly + 10, t_, 10)
+            text(scr, name, ix + 28, ly, 22, CREAM)
+            ly += 26
+        text(scr, "Pilih tempat: Panah/WASD   Enter: pasang/hapus tanda GPS   P/Esc: tutup",
+             r.x + 20, r.bottom - 34, 24, GREY)

@@ -62,12 +62,9 @@ class TravelScene(Scene):
             x = (i * 53 + self.t // 3) % W
             y = (i * 37) % H
             low.fill((70, 130, 190), (x, y, 4, 1))
-        pygame.draw.polygon(low, (70, 150, 80), JAVA)
-        pygame.draw.polygon(low, (230, 210, 150), JAVA, 2)
-        pygame.draw.polygon(low, (70, 150, 80), MADURA)
-        pygame.draw.polygon(low, (230, 210, 150), MADURA, 1)
-        for vx, vy in VOLCANO:
-            pygame.draw.polygon(low, (100, 120, 80), [(vx - 6, vy + 4), (vx, vy - 4), (vx + 6, vy + 4)])
+        import island
+        isl = island.get_island()
+        low.blit(pygame.transform.scale(isl.mini, (240, 160)), (40, 10))
         here = world.MAP_POS[self.here]
         dest = self.dests[self.i]
         to = world.MAP_POS[dest]
@@ -89,7 +86,7 @@ class TravelScene(Scene):
                                                  (to[0] + 4, to[1] - 13 + bob)])
 
     def draw_ui(self, scr):
-        text(scr, "PETA PERJALANAN - PULAU JAWA", SW // 2, 16, 44, YELLOW, "center")
+        text(scr, "HALTE BUS & KERETA - PULAU MANJING", SW // 2, 16, 44, YELLOW, "center")
         for cid, (x, y) in world.MAP_POS.items():
             text(scr, world.CITIES[cid]["name"], x * S, y * S + 24, 26, WHITE, "center")
         panel(scr, (40, SH - 220, SW - 80, 200))
@@ -137,6 +134,7 @@ class TransitScene(Scene):
             st["slot"] = total
             st["energy"] = max(0, st["energy"] - 8 * self.dur)
         st["city"] = self.b
+        st["pos"] = None
         stn = None
         for bd in world.CITIES[self.b]["buildings"]:
             if bd["type"] in ("terminal", "stasiun") and (stn is None or

@@ -62,7 +62,7 @@ def stand_npc(st, b):
     return None
 
 
-class CityScene(Scene):
+class StreetScene(Scene):
     def __init__(self, game, intro=False, arrived=False):
         super().__init__(game)
         st = self.st
@@ -1121,3 +1121,9 @@ class CityScene(Scene):
                 text(scr, f"{world.CITIES[c['city']]['name']:9}  {c['pos']} - {c['name']}  (Skill {sk}, Rep {rp})",
                      x, y, 24, GREEN if ok else GREY)
                 y += 26
+
+
+# Dunia terbuka (Pulau Manjing) menggantikan kota samping. Semua pemanggil CityScene memakai pulau.
+def CityScene(*args, **kwargs):
+    from island import IslandScene
+    return IslandScene(*args, **kwargs)

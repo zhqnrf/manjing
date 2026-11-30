@@ -520,13 +520,19 @@ def _hd(q):
 
 def flush(screen, S, ox=0, oy=0):
     """Gambar semua tokoh yang diantre ke layar (dipanggil Game setelah dunia dibesarkan)."""
+    import toon
+    use_toon = toon.available()
     for q in _queue:
-        img = _hd(q)
         sc = q["scale"]
-        if q["pose"] == "ko":
-            pos = (int(q["x"] * S) - 52 * sc + ox, int(q["y"] * S) - 46 * sc + oy)
+        if use_toon:
+            img = toon.get(q["lk"], q["pose"], q["frame"], q["facing"], sc * 0.8, q["tint"], q["flash"])
+            pos = (int(q["x"] * S) - img.get_width() // 2 + ox, int(q["y"] * S) - img.get_height() + oy)
         else:
-            pos = (int(q["x"] * S) - 32 * sc + ox, int(q["y"] * S) - 102 * sc + oy)
+            img = _hd(q)
+            if q["pose"] == "ko":
+                pos = (int(q["x"] * S) - 52 * sc + ox, int(q["y"] * S) - 46 * sc + oy)
+            else:
+                pos = (int(q["x"] * S) - 32 * sc + ox, int(q["y"] * S) - 102 * sc + oy)
         if q["clip"]:
             cx, cy, cw, ch = q["clip"]
             screen.set_clip(pygame.Rect(cx * S + ox, cy * S + oy, cw * S, ch * S))
