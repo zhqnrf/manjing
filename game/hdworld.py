@@ -189,11 +189,15 @@ class HDWorld:
             if b["type"] == "kavling":
                 out.append(((b["y"] + b["h"]) * TS, "kavling", b, bx0, bx1))
                 continue
-            if b["type"] in ("sawah", "taman", "pelabuhan"):
+            if b["type"] in ("sawah", "taman", "pelabuhan", "kapal", "nelayan"):
                 if b["type"] == "taman":
                     out.append(((b["y"] + 3) * TS, "fountain", b, bx0, bx1))
                 if b["type"] == "pelabuhan":
                     out.append(((b["y"] + b["h"] + 2) * TS, "boat", b, bx0, bx1 + 120))
+                if b["type"] == "kapal":
+                    out.append(((b["y"] + b["h"] + 3) * TS, "ferry", b, bx0, bx1 + 160))
+                if b["type"] == "nelayan":
+                    out.append(((b["y"] + b["h"] + 2) * TS, "fishboats", b, bx0, bx1 + 60))
                 continue
             out.append(((b["y"] + b["h"]) * TS, "building", b, bx0, bx1))
         for kind, x, y in self.isl.deco:
@@ -259,6 +263,36 @@ class HDWorld:
                 a = t / 8 + k * 1.25
                 pygame.draw.circle(view, (210, 240, 255), (int(fx + math.cos(a) * 10), int(fy - 18 + math.sin(a) * 4)), 3)
             pygame.draw.rect(view, (180, 180, 192), (fx - 5, fy - 30, 10, 20), border_radius=4)
+        elif kind == "ferry":
+            b = obj
+            bx, by = b["x"] * TS - cx - 10, (b["y"] + b["h"] + 1) * TS - cy
+            bob = int(math.sin(t / 20) * 2)
+            by += bob
+            pygame.draw.ellipse(view, (40, 100, 160), (bx - 6, by + 52, 360, 24))
+            hull = [(bx, by + 14), (bx + 340, by + 14), (bx + 316, by + 64), (bx + 22, by + 64)]
+            pygame.draw.polygon(view, OUT, [(x - 2, y + 2) for x, y in hull])
+            pygame.draw.polygon(view, (244, 244, 240), hull)
+            pygame.draw.rect(view, (40, 110, 190), (bx + 10, by + 44, 316, 8))
+            pygame.draw.rect(view, (210, 60, 60), (bx + 14, by + 54, 300, 5))
+            pygame.draw.rect(view, OUT, (bx + 58, by - 40, 214, 58), border_radius=10)
+            pygame.draw.rect(view, (236, 236, 232), (bx + 60, by - 38, 210, 54), border_radius=9)
+            for k in range(9):
+                pygame.draw.rect(view, (90, 160, 220), (bx + 70 + k * 22, by - 28, 14, 12), border_radius=4)
+                pygame.draw.rect(view, (90, 160, 220), (bx + 70 + k * 22, by - 6, 14, 12), border_radius=4)
+            pygame.draw.rect(view, OUT, (bx + 222, by - 74, 28, 38), border_radius=4)
+            pygame.draw.rect(view, (220, 70, 60), (bx + 224, by - 72, 24, 34), border_radius=3)
+            pygame.draw.rect(view, (250, 250, 250), (bx + 224, by - 62, 24, 8))
+        elif kind == "fishboats":
+            b = obj
+            for k in range(3):
+                bx, by = b["x"] * TS - cx + k * 120, (b["y"] + b["h"] + 1) * TS - cy + (k % 2) * 30
+                by += int(math.sin(t / 15 + k) * 2)
+                col = [(70, 150, 220), (220, 160, 60), (90, 180, 110)][k]
+                pygame.draw.polygon(view, OUT, [(bx - 2, by + 8), (bx + 92, by + 8), (bx + 78, by + 32), (bx + 12, by + 32)])
+                pygame.draw.polygon(view, col, [(bx, by + 10), (bx + 90, by + 10), (bx + 76, by + 30), (bx + 14, by + 30)])
+                pygame.draw.rect(view, (240, 240, 236), (bx + 2, by + 10, 86, 4))
+                pygame.draw.line(view, (120, 84, 54), (bx + 44, by + 10), (bx + 44, by - 30), 3)
+                pygame.draw.polygon(view, (246, 240, 220), [(bx + 46, by - 28), (bx + 76, by + 4), (bx + 46, by + 4)])
         elif kind == "boat":
             b = obj
             bx, by = (b["x"] + 1) * TS - cx, (b["y"] + b["h"] + 1) * TS - cy

@@ -17,10 +17,11 @@ def lines(st, raw):
 
 # ------------------------------------------------------------------ pembuka
 INTRO = [
-    ("desa", "", "Desa Sukamaju, Jawa Tengah. Musim panen tahun ini gagal total."),
+    ("desa", "", "Desa Rejoso, sebuah desa di pulau kecil di seberang Pulau Jawa. Musim panen tahun ini gagal total."),
     ("desa", "Ibu", "{N}... bapakmu masih belum kuat ke sawah. Adikmu juga butuh biaya sekolah."),
     ("desa", "{N}", "{N} mau merantau, Bu. Cari kerja di kota. {N} kan sudah lulus SMK."),
-    ("desa", "Ibu", "Ini tabungan Ibu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
+    ("desa", "Ibu", "Ini tabungan Ibu, cuma lima puluh ribu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
+    ("desa", "{N}", "(Tiket kapal ke Jawa seratus lima puluh ribu. Belum bekal makan di jalan. Aku harus kerja dulu di sini.)"),
     ("desa", "Ibu", "Sebelum berangkat, minta surat pengantar dulu ke Pak Kades di Balai Desa, ya."),
     ("desa", "", "TUJUAN: dapat kerja tetap sebelum hari ke-21."),
     ("desa", "", "Tekan TAB untuk membuka Buku Catatan: misi, pesan HP, dan peta. "
@@ -30,8 +31,8 @@ INTRO = [
 # langkah misi utama (indeks = st["mq"])
 MAIN = [
     ("Surat Pengantar", "Minta surat pengantar ke Pak Kades di Balai Desa."),
-    ("Ongkos Merantau", "Kumpulkan ongkos: bantu panen di Sawah Pak Darmo (Pagi-Sore)."),
-    ("Berangkat!", "Naik bus ke Bandung dari Terminal Desa (ujung kanan desa)."),
+    ("Ongkos Merantau", "Kumpulkan Rp 200.000: tiket kapal + bekal. Panen, bantu warung, bantu Ibu di pasar."),
+    ("Berangkat!", "Naik kapal ke Pulau Jawa dari Pelabuhan Rejoso."),
     ("Teman Lama", "Temui Dimas, teman SMK-mu, di Alun-Alun Bandung."),
     ("Uang Pertama", "Kerja di Warung atau Pangkalan Ojol di kota."),
     ("Modal Melamar", "Cetak CV dan ikut kursus (Skill minimal 1)."),
@@ -89,9 +90,10 @@ def objective(st):
     if mq == 0:
         return "Ke Balai Desa, minta surat pengantar ke Pak Kades."
     if mq == 1:
-        return "Bantu panen di Sawah Pak Darmo buat ongkos bus."
+        return (f"Kumpulkan ongkos merantau Rp 200.000 (tiket kapal + bekal). Uangmu {rupiah(st['money'])}. "
+                "Kerja di sawah, warung, atau bantu Ibu.")
     if mq == 2:
-        return "Pergi ke Bandung: ikuti jalan raya ke timur laut, atau naik bus di Terminal Desa."
+        return "Uang cukup! Naik kapal ke Pulau Jawa di Pelabuhan Rejoso."
     if mq == 3:
         return "Temui Dimas di Alun-Alun Bandung." if city == "bandung" else "Pergi ke Bandung, temui Dimas."
     if mq == 4:
@@ -262,9 +264,9 @@ def target(st, open_world=False):
     if mq == 1:
         return go("desa", "sawah", "Bantu panen")
     if mq == 2:
-        if open_world:
-            return ("bandung", "alun", "Jalan ke Bandung (ikuti jalan raya)")
-        return (city, _first(city, ("terminal", "stasiun")), "Berangkat ke Bandung")
+        if city == "desa":
+            return ("desa", "terminal_desa", "Naik kapal ke Pulau Jawa")
+        return ("bandung", "alun", "Temui Dimas di Bandung")
     if mq == 3:
         return go("bandung", "alun", "Temui Dimas")
     if mq == 4:

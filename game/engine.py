@@ -370,11 +370,11 @@ def new_state(name="Raka", diff=1, profile=None):
 SLOTS = ["Pagi", "Siang", "Sore", "Malam"]
 
 DIFFS = [
-    {"name": "Santai", "pay": 1.3, "lodge": 0.7, "cpu": -1, "start": 150000,
+    {"name": "Santai", "pay": 1.3, "lodge": 0.7, "cpu": -1, "start": 90000,
      "desc": "Upah besar, penginapan murah, preman lebih lemah."},
-    {"name": "Normal", "pay": 1.0, "lodge": 1.0, "cpu": 0, "start": 100000,
+    {"name": "Normal", "pay": 1.0, "lodge": 1.0, "cpu": 0, "start": 50000,
      "desc": "Seimbang, sesuai cerita."},
-    {"name": "Susah", "pay": 0.75, "lodge": 1.4, "cpu": 1, "start": 70000,
+    {"name": "Susah", "pay": 0.75, "lodge": 1.4, "cpu": 1, "start": 30000,
      "desc": "Upah kecil, penginapan mahal, preman jago gelut."},
 ]
 

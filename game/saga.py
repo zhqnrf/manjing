@@ -37,7 +37,7 @@ ENDINGS = [
     ("dipecat", "Kehilangan Pekerjaan", "Terlalu sering tidak masuk kerja."),
     ("berbakti", "Anak Berbakti", "Menunda menikah demi membangun rumah untuk Ibu."),
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
-    ("juragan", "Juragan Kue Sukamaju", "Resign dan membesarkan kedai bersama Laras."),
+    ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
     ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
 ]
 
@@ -47,7 +47,7 @@ MAIN2 = [
     ("Bab 3: Hati yang Patah", "Pergi ke Kedai Kue Laras di Bandung. Mungkin secangkir kopi bisa menghibur."),
     ("Bab 4: Laras", "Dekat dengan Laras: ngobrol, bantu kedai, kencan, chat. (Hati Laras {L}/100)"),
     ("Bab 4: Melamar Laras", "Utang lunas & biaya nikah " + rupiah(NIKAH) + ", lalu lamar Laras di kedai."),
-    ("Bab 5: Rumah Impian", "Kumpulkan " + rupiah(RUMAH) + " lalu bangun rumah di Tanah Kavling (Desa Sukamaju)."),
+    ("Bab 5: Rumah Impian", "Kumpulkan " + rupiah(RUMAH) + " lalu bangun rumah di Tanah Kavling (Desa Rejoso)."),
 ]
 
 
@@ -102,7 +102,7 @@ def objective(st):
         who = "Ibu" if f.get("rumah_ibu") else "kalian"
         if st["money"] < RUMAH:
             return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(RUMAH)}.{work}"
-        return f"Uang cukup! Bangun rumah {who} di Tanah Kavling, Desa Sukamaju."
+        return f"Uang cukup! Bangun rumah {who} di Tanah Kavling, Desa Rejoso."
     return "Hidup terus berjalan."
 
 
@@ -562,7 +562,7 @@ def run_event(scene, ev):
                    ("Ibu", "(di telepon, menangis bahagia) Ibu mau jadi nenek! Nanti Ibu yang ajari Laras bikin bubur bayi!")])
     elif ev == "lebaran":
         bapak = f.get("bapak_berubah")
-        lines = [("", "Lebaran tiba. Kalian mudik ke Desa Sukamaju naik bus yang penuh sesak."),
+        lines = [("", "Lebaran tiba. Kalian mudik ke Desa Rejoso naik kapal yang penuh sesak."),
                  ("Ibu", "Masuk, masuk! Ibu masak opor, ketupat, sambal goreng ati. Kesukaanmu semua!"),
                  ("Dinda", "Kak Laras! Ajarin Dinda bikin kue nastar dong, yang kemarin enak banget!")]
         if bapak:
@@ -739,7 +739,7 @@ def propose(scene):
         ("kota", "", "Seminggu kemudian, kamu bertemu ibunya Laras, Bu Wati, di rumah kontrakan mereka."),
         ("kota", "Bu Wati", "Nak, Ibu nggak minta mahar mahal. Ibu cuma minta satu: jangan pernah tinggalkan anak Ibu."),
         ("kota", "{N}", "Saya janji, Bu. Demi Allah."),
-        ("desa", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Sukamaju. Sederhana, tapi penuh."),
+        ("desa", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Rejoso. Sederhana, tapi penuh."),
         ("desa", "", "\"Saya terima nikahnya Laras binti almarhum...\" Suaramu bergetar. \"SAH!\" seru para saksi."),
         ("desa", "", "Di saf perempuan paling depan, Ibu menutup mulutnya dengan ujung kerudung. Bahunya berguncang."),
         ("desa", "Ibu", "(menangis tersedu-sedu) Anak Ibu... anak Ibu sudah menikah..."),
@@ -834,7 +834,7 @@ END_TEXT = {
                  ("desa", "Dinda", "Kak, Dinda diterima kuliah keguruan pakai beasiswa! Kakak nggak usah bayar apa-apa!"),
                  ("desa", "", "Kabar terakhir tentang Laras datang dari Dimas: kedainya buka cabang. Ia menikah dengan orang baik."),
                  ("desa", "{N}", "(Aku kehilangan sesuatu. Tapi Ibu tidur nyenyak malam ini. Aku tidak menyesal.)")],
-    "rumah": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Sukamaju."),
+    "rumah": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso."),
               ("desa", "Laras", "Selamat datang di rumah kita, Sayang. Kecil, tapi punya kita sendiri."),
               ("desa", "", "Dua tahun berlalu. Kedai Kue Laras punya dua cabang. Anak kalian, Bima, mulai belajar jalan."),
               ("desa", "Dinda", "Kak! Dinda lulus kuliah keguruan! Gaji pertama Dinda buat kado ulang tahun Bima!"),
@@ -842,11 +842,11 @@ END_TEXT = {
               ("desa", "", "Bapak tidak pernah benar-benar pulang. Tapi kamu sudah berdamai dengan itu.")],
     "juragan": [("desa", "", "Dua tahun setelah kamu resign, Kedai Kue Laras punya lima cabang dan 23 karyawan."),
                 ("desa", "Laras", "Kamu ingat waktu dapur kita kebakar? Sekarang kita punya pabrik kue sendiri."),
-                ("desa", "", "Kalian membangun rumah di Desa Sukamaju, tepat di samping dapur produksi pertama."),
+                ("desa", "", "Kalian membangun rumah di Desa Rejoso, tepat di samping dapur produksi pertama."),
                 ("desa", "Ibu", "Ibu jadi kepala bagian rasa, katanya. Ibu cuma nyicip kue tiap pagi. Enak sekali pekerjaannya!"),
                 ("desa", "Dinda", "Dinda yang pegang pembukuan sambil kuliah. Akhirnya Dinda bisa bantu Kakak beneran!"),
                 ("desa", "", "Bima, anak kalian, tumbuh di antara aroma mentega dan gula. Hidup tidak pernah terasa semanis ini.")],
-    "utuh": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Sukamaju."),
+    "utuh": [("desa", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso."),
              ("desa", "Bapak", "Ini atapnya Bapak yang pasang. Bapak sekarang tukang, lho. Halal."),
              ("desa", "", "Dua tahun berlalu. Kedai Laras punya dua cabang. Bima lahir sehat, tangisnya kencang sekali."),
              ("desa", "Bapak", "(menggendong Bima) Kakek janji, kamu nggak akan pernah malu punya kakek seperti ini lagi."),
@@ -869,7 +869,7 @@ def ending(scene, eid):
         "dipecat": f"{name} kehilangan pekerjaan tetapnya. Ending buruk.",
         "berbakti": f"{name} membangun rumah untuk Ibu dan menyekolahkan adik, merelakan cintanya. Ending pahit-manis.",
         "rumah": f"{name} keluar dari lingkaran utang, menikahi Laras, dan membangun rumah sendiri.",
-        "juragan": f"{name} dan Laras membangun usaha kue terbesar di Sukamaju. Ending wirausaha.",
+        "juragan": f"{name} dan Laras membangun usaha kue terbesar di Rejoso. Ending wirausaha.",
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
     }[eid]
     lines = END_TEXT.get(eid, [])

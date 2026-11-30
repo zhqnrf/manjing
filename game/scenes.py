@@ -309,8 +309,6 @@ class TitleScene(Scene):
 
     def make_menu(self):
         opts = [("Main Cerita (Profil)", "play"),
-                ("Adu Jotos 2 Pemain (1 PC)", "vs"),
-                ("Gelut LAN (2 PC)", "lan"),
                 ("Tata Cara Main", "help"),
                 ("Pengaturan", "settings"),
                 ("Galeri Ending", "gallery"),
@@ -625,7 +623,7 @@ class SettingsScene(Scene):
 # ------------------------------------------------------------------ tata cara main
 HELP_PAGES = [
     ("TUJUAN PERMAINAN", [
-        "Kamu adalah perantau dari Desa Sukamaju yang mencari kerja tetap.",
+        "Kamu adalah perantau dari Desa Rejoso yang mencari kerja tetap.",
         "Batas waktu: 21 hari. Dapat kerja = tamat dengan ending sesuai posisi yang didapat.",
         "Ada 7 lowongan di 3 kota. Teller Bank Nusa Makmur di Jakarta = ending terbaik.",
         "Misi sampingan (kirim uang ke Ibu, kalahkan 3 preman, dll) menambah bintang ending.",
@@ -639,8 +637,8 @@ HELP_PAGES = [
         "Malam hari kebanyakan tempat tutup, tapi preman muncul di gang.",
     ]),
     ("KOTA & PERJALANAN", [
-        "Satu pulau besar (Pulau Manjing) dengan 4 daerah: Desa Sukamaju, Bandung, Jakarta, Surabaya.",
-        "Jalan kaki ke mana saja lewat jalan raya, atau naik bus/kereta di Terminal/Stasiun biar cepat.",
+        "Satu pulau besar (Pulau Manjing) dengan 4 daerah: Desa Rejoso, Bandung, Jakarta, Surabaya.",
+        "Jalan kaki ke mana saja lewat jalan raya, atau naik bus/kereta di Terminal/Stasiun. Pindah pulau harus naik kapal dari Pelabuhan.",
         "Perjalanan butuh ongkos dan waktu. Lewat tengah malam = sampai besok pagi.",
         "Bayaran kerja beda tiap kota: Jakarta paling besar, desa paling kecil.",
         "Peta mini di bawah layar menunjukkan posisimu (titik biru) dan bangunan (kotak kuning).",
@@ -653,11 +651,11 @@ HELP_PAGES = [
         "Melamar butuh CV. Pusat Karir buka Pagi & Siang. Wawancara: pilih jawaban yang jujur & sopan.",
     ]),
     ("GELUT", [
-        "Pemain 1: A/D gerak, W lompat, S tangkis, F pukul, G tendang, H jurus (bisa juga Panah + J/K/L).",
-        "Pemain 2 (1 PC): Panah gerak, Atas lompat, Bawah tangkis, Koma pukul, Titik tendang, / jurus.",
+        "Kontrol: A/D gerak, W lompat, S tangkis, F pukul, G tendang, H jurus (bisa juga Panah + J/K/L).",
+
         "Serangan yang kena bisa disambung: pukul, pukul, tendang = COMBO.",
         "Bar 'Semangat' penuh = Jurus Kepepet (serangan dash kuat).",
-        "Gelut LAN: satu PC jadi Host, PC lain Gabung (WiFi sama). Lihat menu Gelut LAN.",
+        "Gelut terjadi di cerita: copet, preman di gang malam hari, dan debt collector.",
     ]),
     ("TOMBOL & AKUN", [
         "Di pulau: WASD/Panah jalan 8 arah, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, P Peta, Esc jeda.",

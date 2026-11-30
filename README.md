@@ -2,7 +2,9 @@
 
 Grafis pulau & orang: [Kenney](https://www.kenney.nl) (RPG Urban Pack, Roguelike RPG Pack, Roguelike Modern City), lisensi CC0.
 
-Game pixel 2D tentang Raka, perantau yang cari kerja di kota, plus mode gelut 2 pemain.
+Game cerita 2D (1 pemain) tentang perantau dari Desa Rejoso, pulau kecil di seberang Jawa.
+Kumpulkan ongkos kapal + bekal dulu, menyeberang ke Pulau Jawa, cari kerja, lalu tanggung keluarga.
+Tiga pulau utama: Rejoso, Jawa (Jakarta, Bandung, Surabaya) dan Nusa Indah, plus pulau-pulau kecil.
 Cerita, tokoh, dan kontrol lengkap ada di [KONSEP.md](KONSEP.md).
 
 ## Download & main
@@ -23,16 +25,6 @@ Untuk merilis versi baru (developer):
 2. Build ulang .exe (perintah di bawah).
 3. `gh release create v2.2.0 dist\Manjing.exe --title "v2.2.0" --notes "isi perubahan"`
 
-## Gelut LAN (2 PC)
-1. Salin `Manjing.exe` yang **sama** ke kedua PC. Kedua PC harus di WiFi/jaringan yang sama.
-2. PC pertama: menu **Gelut LAN (2 PC)** > **Jadi Host**. Layar menampilkan IP-nya.
-3. PC kedua: **Gelut LAN (2 PC)** > **Gabung room teman**. Pilih room yang muncul, atau pilih **Ketik IP host manual**.
-4. Pertama kali jadi host, Windows bisa minta izin firewall: centang **Private networks**, lalu **Allow access**.
-
-Kontrol di LAN (kedua PC sama): A/D atau Panah gerak, W/Atas lompat, S/Bawah tangkis, F/J pukul, G/K tendang, H/L jurus.
-Port yang dipakai: TCP 50506 (main) dan UDP 50505 (cari room). Kalau room tidak muncul otomatis, ketik IP masih bisa.
-Jaringan WiFi publik/kantor kadang memblokir koneksi antar-perangkat; pakai hotspot HP kalau begitu.
-
 ## Ubah & build ulang
 Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari kode, tanpa file aset).
 
@@ -40,9 +32,8 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 # jalankan langsung dari kode
 .\.venv\Scripts\python.exe game\main.py
 
-# tes otomatis (main semua mode tanpa layar, screenshot ke tests\shots)
+# tes otomatis (main seluruh cerita tanpa layar, screenshot ke tests\shots)
 .\.venv\Scripts\python.exe tests\smoke_test.py
-.\.venv\Scripts\python.exe tests\lan_test.py
 
 # build ulang .exe
 .\.venv\Scripts\pyinstaller.exe --noconfirm --clean --onefile --windowed --name "Manjing" --paths game --add-data "assets/kenney;assets/kenney" game\main.py
@@ -57,11 +48,11 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 | `game/scenes.py` | Menu judul, dialog, ending |
 | `game/city.py` | Kota & siklus hari |
 | `game/minigames.py` | Warung, ojol, wawancara |
-| `game/fight.py` | Mode gelut & AI CPU |
-| `game/net.py` | Koneksi jaringan (TCP + cari room UDP) |
-| `game/lan.py` | Menu LAN, pilih jagoan & gelut lewat jaringan |
+| `game/fight.py` | Gelut dalam cerita (copet, preman, debt collector) |
 | `game/updater.py` | Cek & pasang update dari GitHub Releases |
 | `game/world.py` | Kota, bangunan, lowongan, rute |
 | `game/story.py` | Misi, pesan HP, ending |
 | `game/buildings.py` | Gambar gedung & latar kota |
-| `game/travel.py` | Peta perjalanan Pulau Jawa |
+| `game/travel.py` | Terminal, stasiun & kapal antar pulau |
+| `game/island.py` | Peta kepulauan open world |
+| `game/saga.py` | Cerita Bab 2-5 & ending |

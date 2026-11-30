@@ -14,15 +14,29 @@ import story
 import city as citymod
 
 T = 16
-MW, MH = 150, 100
+MW, MH = 270, 180
+
+# pulau: (pusat x, pusat y, jari-jari x, jari-jari y)
+ISLANDS = {
+    "rejoso": (46, 140, 36, 27),
+    "jawa": (160, 74, 100, 56),
+    "nusa": (236, 152, 24, 16),
+}
+ISLETS = [(128, 156, 8, 5), (20, 44, 9, 7), (255, 22, 7, 5), (98, 168, 6, 4), (186, 164, 7, 4), (40, 92, 5, 4),
+          (12, 170, 5, 3)]
+ISLAND_NAME = {"rejoso": "Pulau Rejoso", "jawa": "Pulau Jawa", "nusa": "Pulau Nusa Indah"}
+ISLAND_OF = {"desa": "rejoso", "bandung": "jawa", "jakarta": "jawa", "surabaya": "jawa", "nusa": "nusa"}
 
 # daerah: (x, y, lebar, tinggi) dalam tile
 DISTRICTS = {
-    "desa": (10, 36, 42, 30),
-    "bandung": (58, 8, 40, 30),
-    "jakarta": (102, 30, 38, 40),
-    "surabaya": (56, 64, 42, 24),
+    "desa": (20, 120, 48, 30),
+    "jakarta": (78, 42, 38, 48),
+    "bandung": (122, 34, 40, 36),
+    "surabaya": (170, 44, 44, 36),
+    "nusa": (220, 142, 32, 14),
 }
+LINKS = [("jakarta", "bandung"), ("bandung", "surabaya")]
+PORT_TYPES = ("pelabuhan", "kapal", "nelayan")
 ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
     "merah": (17, 18, 19, 71, 72, 73, 98, 99, 100),
     "oranye": (125, 126, 127, 179, 180, 181, 206, 207, 208),
@@ -58,11 +72,12 @@ class Island:
         self.deco = []               # (jenis, x, y)
         self.roads = []
         rng = random.Random(7)
-        for y in range(MH):
-            for x in range(MW):
-                d = ((x - 75) / 70) ** 2 + ((y - 50) / 46) ** 2
-                if d < 1 + rng_noise(x, y):
-                    self.g[y][x] = LAND
+        for cx_, cy_, rx, ry in list(ISLANDS.values()) + ISLETS:
+            for y in range(max(0, cy_ - ry - 4), min(MH, cy_ + ry + 5)):
+                for x in range(max(0, cx_ - rx - 4), min(MW, cx_ + rx + 5)):
+                    d = ((x - cx_) / rx) ** 2 + ((y - cy_) / ry) ** 2
+                    if d < 1 + rng_noise(x, y):
+                        self.g[y][x] = LAND
         self.hubs = {}
         for cid, rect in DISTRICTS.items():
             self.layout_district(cid, rect, rng)
@@ -85,8 +100,8 @@ class Island:
     def layout_district(self, cid, rect, rng):
         x0, y0, dw, dh = rect
         rural = cid == "desa"
-        bs = [b for b in world.CITIES[cid]["buildings"] if b["type"] != "pelabuhan"]
-        port = [b for b in world.CITIES[cid]["buildings"] if b["type"] == "pelabuhan"]
+        bs = [b for b in world.CITIES[cid]["buildings"] if b["type"] not in PORT_TYPES]
+        port = [b for b in world.CITIES[cid]["buildings"] if b["type"] in PORT_TYPES]
         rows = []
         cur, used = [], 0
         for b in bs:
@@ -144,16 +159,22 @@ class Island:
             if first_road is None:
                 first_road = road_y
             y = road_y + 4
-        for b in port:
-            self.place(cid, b, x0 + dw - 14, y - 1, 10, 4, rural)
-            for yy in range(y + 3, min(MH, y + 14)):
-                for xx in range(x0 + dw - 18, x0 + dw + 2):
-                    self.g[yy][xx] = WATER
+        for k, b in enumerate(port):
+            px = x0 + dw - 14 - k * 16
+            self.place(cid, b, px, y - 1, 10, 4, rural)
+            # gali selat sampai bertemu laut
+            for yy in range(y + 3, MH):
+                hit = all(self.g[yy][xx] == WATER for xx in range(px - 4, px + 14) if 0 <= xx < MW)
+                for xx in range(px - 4, px + 14):
+                    if 0 <= xx < MW:
+                        self.g[yy][xx] = WATER
+                if hit and yy > y + 6:
+                    break
         self.hubs[cid] = (x0, x0 + dw - 1, first_road, y - 2)
 
     def bwidth(self, b):
         t = b["type"]
-        if t in ("sawah", "pelabuhan"):
+        if t in ("sawah",) + PORT_TYPES:
             return 10
         if t == "kavling":
             return 8
@@ -165,7 +186,7 @@ class Island:
 
     def bheight(self, b):
         t = b["type"]
-        if t in ("sawah", "taman", "pelabuhan", "kavling"):
+        if t in ("sawah", "taman", "kavling") + PORT_TYPES:
             return 5
         return HEIGHT.get(t, 5)
 
@@ -183,7 +204,7 @@ class Island:
             for k in (x + 1, x + w - 2):
                 self.deco.append(("tree", k, y + 1))
                 self.block[y + 1][k] = True
-        elif t == "pelabuhan":
+        elif t in PORT_TYPES:
             self.fill(x, y, w, h, DOCK)
             for k in range(3):
                 self.deco.append(("crate", x + 1 + k, y + 1))
@@ -203,8 +224,7 @@ class Island:
         self.buildings.append(info)
 
     def connect(self):
-        """Jalan raya antar daerah lewat kolom di sela-sela daerah."""
-        d, b, j, s = (self.hubs[k] for k in ("desa", "bandung", "jakarta", "surabaya"))
+        """Jalan raya antar daerah di pulau yang sama, lewat sela-sela daerah."""
 
         def hroad(x1, x2, y):
             a, z = sorted((x1, x2))
@@ -220,17 +240,12 @@ class Island:
                 for xx in (x, x + 1):
                     self.g[y][xx] = ROAD
                     self.block[y][xx] = False
-        # desa -> bandung (kolom 54), bandung -> jakarta (kolom 99), jakarta -> surabaya, surabaya -> desa
-        hroad(d[1], 54, d[2])
-        vroad(54, d[2], b[2])
-        hroad(54, b[0], b[2])
-        hroad(b[1], 99, b[2])
-        vroad(99, b[2], j[2])
-        hroad(99, j[0], j[2])
-        vroad(99, j[2], s[2])
-        hroad(s[1], 99, s[2])
-        vroad(54, d[2], s[2])
-        hroad(54, s[0], s[2])
+        for a, b in LINKS:
+            ha, hb = self.hubs[a], self.hubs[b]
+            mid = (ha[1] + hb[0]) // 2
+            hroad(ha[1], mid, ha[2])
+            vroad(mid, ha[2], hb[2])
+            hroad(mid, hb[0], hb[2])
 
     def trees(self, rng):
         for _ in range(520):
@@ -437,9 +452,9 @@ class Island:
                 return b
         return None
 
-    def spawn_for(self, cid):
-        prefer = ("rumah",) if cid == "desa" else ("terminal", "stasiun")
-        for t in prefer + ("terminal", "stasiun", "kos"):
+    def spawn_for(self, cid, prefer=None):
+        prefer = prefer or (("rumah",) if cid == "desa" else ("kapal", "terminal", "stasiun"))
+        for t in tuple(prefer) + ("kapal", "terminal", "stasiun", "kos"):
             for b in self.buildings:
                 if b["city"] == cid and b["type"] == t:
                     dx, dy = b["door"]
@@ -499,7 +514,7 @@ def get_island():
     if _ISLAND is None:
         _ISLAND = Island()
         for cid, (x0, y0, w, h) in DISTRICTS.items():   # titik kota di peta halte
-            world.MAP_POS[cid] = (int(40 + (x0 + w / 2) * 1.6), int(10 + (y0 + h / 2) * 1.6))
+            world.MAP_POS[cid] = (int(40 + (x0 + w / 2) * 240 / MW), int(10 + (y0 + h / 2) * 160 / MH))
     return _ISLAND
 
 
@@ -565,7 +580,7 @@ class IslandScene(citymod.StreetScene):
         tx, ty = int(self.x // T), int(self.y // T)
         for b in self.isl.buildings:
             dx, dy = b["door"]
-            if b["type"] in ("sawah", "taman", "pelabuhan", "gang", "kavling"):
+            if b["type"] in ("sawah", "taman", "gang", "kavling") + PORT_TYPES:
                 if b["x"] - 1 <= tx <= b["x"] + b["w"] and b["y"] <= ty <= b["y"] + b["h"]:
                     return b["b"]
             elif abs(tx - dx) <= 1 and dy + 1 <= ty <= dy + 2:
@@ -644,20 +659,10 @@ class IslandScene(citymod.StreetScene):
         cid = self.isl.in_district(int(self.x // T), int(self.y // T), margin=2)
         if not cid or cid == st["city"]:
             return
-        if st.get("mq", 0) < 2 and st["city"] == "desa":
-            # belum boleh meninggalkan desa
-            self.x, self.y = self.prev_pos if hasattr(self, "prev_pos") else self.isl.spawn_for("desa")
-            if self.t % 60 == 0 or not getattr(self, "_warned", False):
-                self._warned = True
-                self.toast("Pamit dulu: minta surat Pak Kades & kumpulkan ongkos (lihat Tujuan).")
-                self.sfx.play("bad")
-            return
         st["city"] = cid
         self.city = world.CITIES[cid]
         self.toast(f"Memasuki {self.city['name']}")
         self.sfx.play("select")
-        if cid == "bandung" and st.get("mq", 0) <= 2:
-            story.advance(st, 3)
         self.arrival()
 
     def update_walkers(self):
@@ -864,6 +869,14 @@ def target_info(scene):
     if t and t[1]:
         b = isl.building_by_id(t[1])
         if b:
+            here = ISLAND_OF.get(st["city"])
+            if ISLAND_OF.get(b["city"]) != here:
+                port = next((p for p in isl.buildings if p["type"] == "kapal" and p["city"] == st["city"]), None)
+                if port is None:
+                    port = next((p for p in isl.buildings if p["type"] == "kapal"
+                                 and ISLAND_OF.get(p["city"]) == here), None)
+                if port:
+                    return port, f"Naik kapal ke {ISLAND_NAME[ISLAND_OF[b['city']]]}"
             return b, t[2]
     return None, None
 
@@ -992,7 +1005,9 @@ class BigIslandMap:
         mx, my = r.x + 20, r.y + 50
         scr.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
         pygame.draw.rect(scr, (230, 220, 190), (mx, my, mw, mh), 3)
-        text(scr, "PETA PULAU MANJING", r.x + 20, r.y + 12, 36, YELLOW)
+        text(scr, "PETA KEPULAUAN", r.x + 20, r.y + 12, 36, YELLOW)
+        for iid, (icx, icy, irx, iry) in ISLANDS.items():
+            text(scr, ISLAND_NAME[iid], mx + icx * k, my + (icy + iry) * k - 6, 24, (200, 230, 255), "center")
         for cid, (x0, y0, w, h) in DISTRICTS.items():
             text(scr, world.CITIES[cid]["name"], mx + (x0 + w / 2) * k, my + y0 * k - 4, 28, WHITE, "center")
         tb, label = target_info(sc)

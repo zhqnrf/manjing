@@ -94,7 +94,7 @@ ENDINGS = {
 # type bangunan menentukan apa yang bisa dilakukan di sana
 CITIES = {
     "desa": {
-        "name": "Desa Sukamaju", "w": 1040, "theme": "desa", "lodging": 0,
+        "name": "Desa Rejoso", "w": 1040, "theme": "desa", "lodging": 0,
         "buildings": [
             {"id": "rumah", "type": "rumah", "name": "Rumah Keluarga", "x": 30, "w": 110},
             {"id": "pasar", "type": "pasar", "name": "Pasar Desa", "x": 0, "w": 110},
@@ -103,7 +103,7 @@ CITIES = {
              "owner": "Mbok Darmi", "pay": 0.7},
             {"id": "balai", "type": "balai", "name": "Balai Desa", "x": 500, "w": 128},
             {"id": "masjid", "type": "masjid", "name": "Masjid Al-Ikhlas", "x": 665, "w": 120},
-            {"id": "terminal_desa", "type": "terminal", "name": "Terminal Desa", "x": 830, "w": 170},
+            {"id": "terminal_desa", "type": "kapal", "name": "Pelabuhan Rejoso", "x": 830, "w": 170},
             {"id": "kavling", "type": "kavling", "name": "Tanah Kavling", "x": 0, "w": 140},
         ],
     },
@@ -148,6 +148,7 @@ CITIES = {
             {"id": "mal", "type": "mall", "name": "Mal Plaza Jakarta", "x": 1315, "w": 210},
             {"id": "satpam", "type": "ronda", "name": "Pos Satpam", "x": 1560, "w": 60, "owner": "Mas Bowo"},
             {"id": "terminal_jkt", "type": "terminal", "name": "Terminal Jakarta", "x": 1655, "w": 170},
+            {"id": "priok", "type": "kapal", "name": "Pelabuhan Tanjung Priok", "x": 0, "w": 160},
             {"id": "masjid_jkt", "type": "masjid", "name": "Masjid Agung", "x": 1860, "w": 130},
         ],
     },
@@ -170,28 +171,50 @@ CITIES = {
             {"id": "warkop", "type": "ronda", "name": "Warkop Cak Kirun", "x": 1380, "w": 100,
              "owner": "Cak Kirun"},
             {"id": "terminal_sby", "type": "terminal", "name": "Terminal Surabaya", "x": 1520, "w": 170},
+            {"id": "kapal_sby", "type": "kapal", "name": "Terminal Kapal Surabaya", "x": 0, "w": 160},
         ],
     },
 }
 
-CITY_ORDER = ["desa", "bandung", "jakarta", "surabaya"]
+CITIES["nusa"] = {
+    "name": "Nusa Indah", "w": 900, "theme": "pantai", "lodging": 40000,
+    "buildings": [
+        {"id": "homestay", "type": "kos", "name": "Homestay Pantai", "x": 0, "w": 110, "owner": "Mbak Ayu"},
+        {"id": "kafe_pantai", "type": "warung", "name": "Kafe Pantai Senja", "x": 0, "w": 100, "owner": "Mbak Ayu",
+         "pay": 1.2},
+        {"id": "nelayan", "type": "nelayan", "name": "Dermaga Nelayan", "x": 0, "w": 160},
+        {"id": "dermaga_nusa", "type": "kapal", "name": "Dermaga Nusa Indah", "x": 0, "w": 160},
+    ],
+}
+LOOKS["Mbak Ayu"] = make_look(skin=(196, 140, 96), shirt=(90, 190, 200), pants=(60, 60, 90), style="kuncir",
+                              hair=(40, 30, 26), top="kaos", skirt=True)
+
+CITY_ORDER = ["desa", "bandung", "jakarta", "surabaya", "nusa"]
+
+# kapal penyeberangan antar pulau: (biaya, lama dalam waktu, kendaraan)
+FERRY = {
+    frozenset(("desa", "surabaya")): (150000, 4, "Kapal"),
+    frozenset(("desa", "jakarta")): (220000, 5, "Kapal"),
+    frozenset(("desa", "nusa")): (170000, 4, "Kapal"),
+    frozenset(("surabaya", "nusa")): (120000, 3, "Kapal"),
+    frozenset(("jakarta", "nusa")): (200000, 5, "Kapal"),
+    frozenset(("jakarta", "surabaya")): (180000, 4, "Kapal"),
+}
+BEKAL = 50000          # bekal makan saat pertama kali merantau
 
 # posisi di peta Pulau Jawa (koordinat layar rendah 320x180)
 MAP_POS = {"jakarta": (78, 72), "bandung": (104, 98), "desa": (178, 104), "surabaya": (262, 100)}
 
 # (biaya, lama dalam waktu [pagi/siang/sore/malam], kendaraan)
 ROUTES = {
-    frozenset(("desa", "bandung")): (50000, 2, "Bus"),
-    frozenset(("desa", "jakarta")): (80000, 3, "Bus"),
-    frozenset(("desa", "surabaya")): (90000, 3, "Bus"),
     frozenset(("bandung", "jakarta")): (60000, 2, "Kereta"),
     frozenset(("bandung", "surabaya")): (150000, 4, "Kereta"),
     frozenset(("jakarta", "surabaya")): (160000, 4, "Kereta"),
 }
 
 
-def route(a, b):
-    return ROUTES.get(frozenset((a, b)))
+def route(a, b, ferry=False):
+    return (FERRY if ferry else ROUTES).get(frozenset((a, b)))
 
 
 BOSSES = {

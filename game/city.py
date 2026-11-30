@@ -143,6 +143,9 @@ class StreetScene(Scene):
         st = self.st
         f = st["flags"]
         msgs = []
+        if st.get("mq") == 1 and st["money"] >= 200000:
+            story.advance(st, 2)
+            msgs.append("Ongkos cukup! Pamit ke Ibu, lalu naik kapal di Pelabuhan Rejoso.")
         if st.get("mq") == 4 and st["stats"].get("kerja", 0) >= 1 and st["city"] != "desa":
             story.advance(st, 5)
             msgs.append("Misi selesai: Uang Pertama!")
@@ -172,7 +175,7 @@ class StreetScene(Scene):
         if st["day"] > story.LAST_DAY and not st.get("job"):
             self.game.change(EndingScene(self.game, False, "Pulang Kampung",
                                          story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
-                                                     "Desa Sukamaju dengan banyak pengalaman. Coba lagi: kursus lebih "
+                                                     "Desa Rejoso dengan banyak pengalaman. Coba lagi: kursus lebih "
                                                      "rajin, kerja yang bagus, dan lamar lebih awal!"), "pulang"))
             return True
         return False
@@ -293,17 +296,22 @@ class StreetScene(Scene):
         f = st["flags"]
         c = st["city"]
         st["stats"]["jalan"] = st["stats"].get("jalan", 0) + 1
-        if c == "bandung" and not f.get("copet"):
+        if c in ("bandung", "jakarta", "surabaya") and st.get("mq", 0) <= 2:
+            story.advance(st, 3)
+        if c in ("bandung", "jakarta", "surabaya") and not f.get("copet"):
             f["copet"] = True
-            self.say([("", "Turun dari bus... tiba-tiba seseorang menyenggol {N} dengan keras."),
+            self.say([("", "Pulau Jawa. Pertama kali kakimu menginjak tanah rantau. Pelabuhan sesak dan bising."),
+                      ("", "Turun dari kapal... tiba-tiba seseorang menyenggol {N} dengan keras."),
                       ("{N}", "Hei! Dompetku! COPEEET!"),
                       ("Copet Terminal", "Hehehe, anak kampung. Mau ngejar? Sini kalau berani!")],
                      self.fight_copet)
             story.advance(st, 3)
             return
-        if c == "bandung" and st.get("mq", 0) <= 2:
-            story.advance(st, 3)
-        if c == "jakarta" and not f.get("visit_jkt"):
+        if c == "nusa" and not f.get("visit_nusa"):
+            f["visit_nusa"] = True
+            self.say([("", "Nusa Indah. Pasir putih, air sebening kaca, dan perahu nelayan berderet di dermaga."),
+                      ("{N}", "(Indah sekali. Suatu hari aku mau ajak Ibu ke sini.)")])
+        elif c == "jakarta" and not f.get("visit_jkt"):
             f["visit_jkt"] = True
             self.say([("", "Jakarta. Gedung-gedung tinggi, klakson di mana-mana, dan udara yang... hangat."),
                       ("{N}", "Wah, kota ini besar sekali. Harus hemat, kosnya pasti mahal.")])
@@ -401,7 +409,7 @@ class StreetScene(Scene):
                 if st.get("mq", 0) == 0:
                     self.say([("Ibu", "Jangan lupa minta surat ke Pak Kades di Balai Desa, Nak.")])
                 elif st.get("mq", 0) <= 2:
-                    self.say([("Ibu", "Ongkos bus ke Bandung Rp 50.000. Bantu panen Pak Darmo, lumayan buat tambahan.")])
+                    self.say([("Ibu", "Tiket kapal ke Jawa Rp 150.000, belum bekal makan. Kumpulkan Rp 200.000 dulu, bantu panen Pak Darmo.")])
                 else:
                     self.say([("Ibu", "Kamu pulang, Nak? Ibu senang. Jaga kesehatan, jangan lupa makan."),
                               ("Ibu", "Pamanmu Darto di Surabaya bisa bantu kalau kamu kesulitan.")])
@@ -425,7 +433,7 @@ class StreetScene(Scene):
             story.advance(st, 1)
             self.say([("Pak Kades", "Oh, {N}! Mau merantau? Bagus, anak muda harus berani."),
                       ("Pak Kades", "Ini surat pengantar dari desa. Jangan sampai hilang, ya."),
-                      ("Pak Kades", "Ongkos bus ke Bandung Rp 50.000. Kalau kurang, Pak Darmo lagi butuh orang buat panen."),
+                      ("Pak Kades", "Pulau Jawa itu di seberang laut. Tiket kapal Rp 150.000 plus bekal, kumpulkan Rp 200.000. Pak Darmo lagi butuh orang buat panen."),
                       ("", "Kamu dapat SURAT PENGANTAR. Misi baru: Ongkos Merantau.")])
         else:
             self.say([("Pak Kades", random.choice([
@@ -460,12 +468,11 @@ class StreetScene(Scene):
             self.next_slot()
             lines = [f"Sempurna {r['perfect']}, bagus {r['good']}, meleset {r['miss']}.",
                      f"Upah: {rupiah(r['money'])}"]
-            if kind == "sawah" and story.advance(st, 2):
-                lines.append("Misi selesai: Ongkos Merantau! Sekarang ke Terminal Desa.")
             if r["perfect"] >= 8:
                 st["rep"] += 1
                 lines.append("Kerjamu rapi sekali! Reputasi +1")
-            self.result("PANEN SELESAI" if kind == "sawah" else "KERJA DI PELABUHAN SELESAI", lines)
+            self.result({"sawah": "PANEN SELESAI", "nelayan": "MELAUT SELESAI"}.get(kind, "KERJA DI PELABUHAN SELESAI"),
+                        lines)
         return done
 
     def at_pelabuhan(self, b):
@@ -605,7 +612,7 @@ class StreetScene(Scene):
                     f["kirim"] = True
                     st["rep"] += 1
                     self.sfx.play("coin")
-                    self.say([("Petugas", "Wesel ke Desa Sukamaju sudah dikirim. Sampai besok pagi."),
+                    self.say([("Petugas", "Wesel ke Desa Rejoso sudah dikirim. Sampai besok pagi."),
                               ("Ibu", "(Pesan HP) Uangnya sudah sampai, Nak. Terima kasih! (Reputasi +1)")])
             self.menu = Menu("KANTOR POS", [("Kirim Rp 100.000 ke Ibu", "send", st["money"] >= 100000),
                                             ("Batal", "no")], pick, lambda: None,
@@ -928,13 +935,35 @@ class StreetScene(Scene):
     def at_terminal(self, b):
         st = self.st
         if st["city"] == "desa" and st.get("mq", 0) < 1:
-            self.say([("Petugas", "Mau merantau, Mas? Biasanya warga sini minta surat pengantar dulu ke Pak Kades.")])
+            self.say([("Petugas", "Mau merantau, Mas? Warga sini minta surat pengantar dulu ke Pak Kades.")])
+            return
+        if st["city"] == "desa" and st.get("mq", 0) < 2:
+            self.say([("Petugas", "Tiket kapal ke Jawa Rp 150.000. Bekal makan di kapal juga perlu, Mas."),
+                      ("{N}", f"(Uangku baru {rupiah(st['money'])}. Harus kerja dulu sampai Rp 200.000.)")])
             return
         from travel import TravelScene
         save_game(st)
         self.game.change(TravelScene(self.game, b["type"]))
 
     at_stasiun = at_terminal
+    at_kapal = at_terminal
+
+    def at_nelayan(self, b):
+        if not self.can_work(25):
+            return
+        from minigames import TimingScene
+        st = self.st
+        g = self.game
+
+        def start():
+            g.change(TimingScene(g, "TANGKAP IKAN", "Tarik jaring pas di zona hijau!", "pelabuhan",
+                                 int(4500 * self.pay()), self.timing_done("nelayan")))
+        if not st["flags"].get("nelayan_met"):
+            st["flags"]["nelayan_met"] = True
+            self.say([("Petugas", "Ikut melaut? Bagi hasil, separuh tangkapan buat kamu."),
+                      ("Petugas", "Ombak lagi tenang. Tarik jaringnya pas, jangan sampai ikannya lepas!")], start)
+        else:
+            start()
 
     # ------------------------------------------------------------ gambar
     def cam(self):

@@ -21,12 +21,13 @@ class TravelScene(Scene):
         super().__init__(game)
         st = self.st
         self.here = st["city"]
-        self.dests = [c for c in world.CITY_ORDER if c != self.here]
+        self.ferry = kind == "kapal"
+        self.dests = [c for c in world.CITY_ORDER if c != self.here and world.route(self.here, c, self.ferry)]
         self.i = 0
-        self.msg = None
+        self.msg = None if self.dests else "Tidak ada rute dari sini."
 
     def info(self, dest):
-        return world.route(self.here, dest)
+        return world.route(self.here, dest, self.ferry)
 
     def update(self):
         super().update()
@@ -36,6 +37,11 @@ class TravelScene(Scene):
             from city import CityScene
             g.change(CityScene(g))
             return
+        if not self.dests:
+            if inp.p(CONFIRM):
+                from city import CityScene
+                g.change(CityScene(g))
+            return
         if inp.p(UP) or inp.p(LEFT):
             self.i = (self.i - 1) % len(self.dests)
             self.sfx.play("blip")
@@ -44,15 +50,19 @@ class TravelScene(Scene):
             self.i = (self.i + 1) % len(self.dests)
             self.sfx.play("blip")
             self.msg = None
-        elif inp.p(CONFIRM):
+        elif inp.p(CONFIRM) and self.dests:
             dest = self.dests[self.i]
             cost, dur, veh = self.info(dest)
             st = self.st
-            if st["money"] < cost:
-                self.msg = f"Uang kurang {rupiah(cost - st['money'])}. Kerja dulu, ya."
+            bekal = world.BEKAL if (self.here == "desa" and not st["flags"].get("merantau")) else 0
+            if st["money"] < cost + bekal:
+                extra = f" (tiket + bekal makan {rupiah(bekal)})" if bekal else ""
+                self.msg = f"Uang kurang {rupiah(cost + bekal - st['money'])}{extra}. Kerja dulu, ya."
                 self.sfx.play("bad")
                 return
-            st["money"] -= cost
+            if bekal:
+                st["flags"]["merantau"] = True
+            st["money"] -= cost + bekal
             self.sfx.play("select")
             g.change(TransitScene(g, self.here, dest, dur, veh))
 
@@ -66,6 +76,8 @@ class TravelScene(Scene):
         isl = island.get_island()
         low.blit(pygame.transform.scale(isl.mini, (240, 160)), (40, 10))
         here = world.MAP_POS[self.here]
+        if not self.dests:
+            return
         dest = self.dests[self.i]
         to = world.MAP_POS[dest]
         # garis rute (putus-putus bergerak)
@@ -86,7 +98,8 @@ class TravelScene(Scene):
                                                  (to[0] + 4, to[1] - 13 + bob)])
 
     def draw_ui(self, scr):
-        text(scr, "HALTE BUS & KERETA - PULAU MANJING", SW // 2, 16, 44, YELLOW, "center")
+        text(scr, "PELABUHAN - KAPAL ANTAR PULAU" if self.ferry else "TERMINAL BUS & STASIUN KERETA",
+             SW // 2, 16, 44, YELLOW, "center")
         for cid, (x, y) in world.MAP_POS.items():
             text(scr, world.CITIES[cid]["name"], x * S, y * S + 24, 26, WHITE, "center")
         panel(scr, (40, SH - 220, SW - 80, 200))
@@ -136,14 +149,18 @@ class TransitScene(Scene):
         st["city"] = self.b
         st["pos"] = None
         stn = None
+        want = {"Kapal": "kapal", "Kereta": "stasiun", "Bus": "terminal"}.get(self.veh, "terminal")
         for bd in world.CITIES[self.b]["buildings"]:
-            if bd["type"] in ("terminal", "stasiun") and (stn is None or
-                                                          (self.veh == "Kereta") == (bd["type"] == "stasiun")):
+            if bd["type"] == want:
                 stn = bd
+        if stn is None:
+            for bd in world.CITIES[self.b]["buildings"]:
+                if bd["type"] in ("terminal", "stasiun", "kapal"):
+                    stn = bd
         st["x"] = stn["x"] + stn["w"] // 2 if stn else 100
         if st["day"] > story.LAST_DAY and not st.get("job"):
             g.change(EndingScene(g, False, "Pulang Kampung", story.N(
-                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Sukamaju. Coba lagi!"), "pulang"))
+                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Rejoso. Coba lagi!"), "pulang"))
             return
         save_game(st)
         from city import CityScene
@@ -153,6 +170,25 @@ class TransitScene(Scene):
     def draw(self, low):
         if self.veh == "Bus":
             bg_bus(low, self.t)
+            return
+        if self.veh == "Kapal":
+            bl.gradient(low, (120, 180, 240), (210, 232, 250), 0, 110)
+            pygame.draw.rect(low, (50, 120, 190), (0, 110, W, 70))
+            for i in range(40):
+                x = (i * 37 - self.t) % W
+                y = 116 + (i * 13) % 60
+                pygame.draw.line(low, (120, 180, 230), (x, y), (x + 6, y))
+            bob = int(math.sin(self.t / 12) * 2)
+            bx, by = 70, 104 + bob
+            pygame.draw.polygon(low, (240, 240, 240), [(bx, by), (bx + 170, by), (bx + 155, by + 26), (bx + 12, by + 26)])
+            pygame.draw.rect(low, (200, 60, 60), (bx + 6, by + 18, 154, 5))
+            pygame.draw.rect(low, (236, 236, 236), (bx + 40, by - 24, 90, 24))
+            for k in range(6):
+                pygame.draw.rect(low, (90, 150, 210), (bx + 46 + k * 14, by - 18, 9, 8))
+            pygame.draw.rect(low, (40, 40, 48), (bx + 104, by - 40, 12, 16))
+            pygame.draw.rect(low, (200, 60, 60), (bx + 104, by - 40, 12, 4))
+            for k in range(3):
+                pygame.draw.circle(low, (230, 230, 230), (bx + 110 + k * 6 - (self.t // 3) % 12, by - 46 - k * 5), 3 + k)
             return
         # kereta
         bl.gradient(low, (40, 60, 120), (220, 150, 120), 0, H)

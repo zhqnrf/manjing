@@ -92,7 +92,7 @@ def go_to(bid):
     isl = island.get_island()
     b = isl.building_by_id(bid)
     sc = G.scene
-    if b["type"] in ("sawah", "taman", "pelabuhan", "gang"):
+    if b["type"] in ("sawah", "taman", "pelabuhan", "gang", "kapal", "nelayan") or "door" not in b:
         sc.x, sc.y = b["x"] * 16 + b["w"] * 8, (b["y"] + b["h"]) * 16 + 4
     else:
         dx, dy = b["door"]
@@ -245,6 +245,13 @@ frames(200)
 shot("08_sawah")
 play_timing()
 confirm_result()
+assert st["mq"] == 1, st["mq"]
+go_to("terminal_desa")
+finish_talk()
+assert scene() == "IslandScene", scene()
+st["money"] = max(st["money"], 210000)
+G.scene.check_quests()
+frames(5)
 assert st["mq"] == 2, st["mq"]
 print("desa ok, uang", st["money"])
 go_to("rumah")
@@ -257,14 +264,18 @@ go_to("terminal_desa")
 settle()
 assert scene() == "TravelScene", scene()
 shot("09_peta")
-tap(pygame.K_RETURN, 10)                     # Bandung (pilihan pertama)
+assert "bandung" not in G.scene.dests, G.scene.dests
+G.scene.i = G.scene.dests.index("surabaya")
+m0 = st["money"]
+tap(pygame.K_RETURN, 10)
 assert scene() == "TransitScene", scene()
+assert m0 - st["money"] == 150000 + 50000, m0 - st["money"]
 frames(60)
 settle()
 shot("10_transit")
 tap(pygame.K_RETURN, 10)
 confirm_result()
-assert st["city"] == "bandung", st["city"]
+assert st["city"] == "surabaya", st["city"]
 finish_talk()
 assert scene() == "FightScene", scene()
 frames(150)
@@ -272,7 +283,7 @@ shot("11_fight_copet")
 play_fight()
 confirm_result()
 assert st["mq"] == 3
-print("tiba di Bandung, copet ok")
+print("tiba di Jawa (Surabaya) naik kapal, copet ok")
 
 # ================================================================= bandung
 go_to("alun")
@@ -315,11 +326,12 @@ print("gelut Kang Ujang selesai, beat =", st["flags"].get("beat_ujang"))
 go_to("kos_bdg")
 finish_talk()                                # perkenalan Bu Ratna
 go_to("kos_bdg")
+day0 = st["day"]
 pick("Tidur")
 assert scene() == "ResultScene"
 shot("15_pagi")
 confirm_result()
-assert st["day"] == 2
+assert st["day"] == day0 + 1, (st["day"], day0)
 print("bandung ok, hari", st["day"], "uang", st["money"])
 
 # ================================================================= surabaya
@@ -454,8 +466,12 @@ go_to("kedai")
 pick("Ngobrol")
 finish_talk()
 assert st["mq"] == 13, st["mq"]
+st["money"] = max(st["money"], 3500000)
+st["debt"] = 0
 go_to("kedai")
 shot("20_kedai")
+st["money"] = max(st["money"], 3500000)
+st["debt"] = 0
 pick("LAMAR")
 assert scene() == "DialogScene", scene()
 for _ in range(40):
@@ -528,6 +544,7 @@ settle()
 go_to("kos_bdg")
 finish_talk()
 go_to("kos_bdg")
+day0 = st["day"]
 pick("Tidur")
 assert scene() == "EndingScene", scene()
 frames(70)

@@ -321,6 +321,8 @@ SPECS.update({
               "top": "kemeja", "mustache": True, "stubble": True, "jaw": 2.8, "blush": False},
     "Dinda": {"skin": (218, 166, 120), "hat": "hijab", "hatc": (245, 245, 245), "cloth": (240, 240, 240),
               "top": "seragam", "face_w": 18},
+    "Mbak Ayu": {"skin": (196, 140, 96), "hair": (40, 30, 26), "hairstyle": "gondrong", "cloth": (90, 190, 200),
+                 "face_w": 18},
     "Rani": {"skin": (232, 186, 142), "hair": (70, 40, 30), "hairstyle": "gondrong", "cloth": (220, 80, 140),
              "face_w": 18},
     "Laras": {"skin": (222, 172, 126), "hat": "hijab", "hatc": (236, 140, 160), "cloth": (250, 196, 120),
