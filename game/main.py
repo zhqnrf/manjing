@@ -73,6 +73,12 @@ class Game:
             import fx
             fx.clear()
             self.fade = 255
+        try:
+            tr = self.scene.track() if self.scene is not None else None
+        except Exception:
+            tr = None
+        if tr:
+            self.sfx.set_track(tr)
         self.input.begin()
         for e in events:
             if e.type == pygame.QUIT:

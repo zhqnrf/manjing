@@ -197,10 +197,10 @@ class BigMap:
         st = self.scene.st
         if inp.p(pygame.K_a, pygame.K_LEFT):
             self.i = (self.i - 1) % len(bs)
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(pygame.K_d, pygame.K_RIGHT):
             self.i = (self.i + 1) % len(bs)
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(pygame.K_RETURN, pygame.K_SPACE, pygame.K_e):
             b = bs[self.i]
             wp = st.get("waypoint")

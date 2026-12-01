@@ -1170,10 +1170,10 @@ class BigIslandMap:
         st = self.scene.st
         if inp.p(pygame.K_a, pygame.K_LEFT, pygame.K_w, pygame.K_UP):
             self.i = (self.i - 1) % len(self.list)
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(pygame.K_d, pygame.K_RIGHT, pygame.K_s, pygame.K_DOWN):
             self.i = (self.i + 1) % len(self.list)
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(pygame.K_RETURN, pygame.K_SPACE, pygame.K_e):
             b = self.list[self.i]
             wp = st.get("waypoint")

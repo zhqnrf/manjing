@@ -85,7 +85,14 @@ def _stand_npc(st, b):
     return None
 
 
+CITY_TRACK = {"desa": "desa", "bandung": "kota", "jakarta": "kota", "surabaya": "kota",
+              "nusa": "pulau", "balikpapan": "pulau", "samarinda": "pulau"}
+
+
 class StreetScene(Scene):
+    def track(self):
+        return CITY_TRACK.get(self.st.get("city"), "kota")
+
     def __init__(self, game, intro=False, arrived=False):
         super().__init__(game)
         st = self.st
@@ -303,10 +310,10 @@ class StreetScene(Scene):
     def update_journal(self):
         if self.inp.p(LEFT):
             self.journal = (self.journal - 1) % 3
-            self.sfx.play("blip")
+            self.sfx.play("page")
         elif self.inp.p(RIGHT):
             self.journal = (self.journal + 1) % 3
-            self.sfx.play("blip")
+            self.sfx.play("page")
         elif self.inp.p(pygame.K_TAB, pygame.K_q, pygame.K_ESCAPE, pygame.K_RETURN):
             self.journal = None
 

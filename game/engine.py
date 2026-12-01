@@ -190,8 +190,11 @@ class Sfx:
     def __init__(self):
         self.ok = False
         self.snd = {}
-        self.music = None
         self.music_on = True
+        self.tracks = {}
+        self.cur = None
+        self.want = "judul"
+        self.ch_i = 0
         try:
             pygame.mixer.pre_init(22050, -16, 1, 512)
             pygame.mixer.init()
@@ -200,7 +203,7 @@ class Sfx:
                 return
             self.rate, _, self.channels = init
             pygame.mixer.set_num_channels(16)
-            pygame.mixer.set_reserved(1)
+            pygame.mixer.set_reserved(2)
             self.ok = True
         except Exception:
             self.ok = False
@@ -238,10 +241,29 @@ class Sfx:
             out.append(int(v * env * vol * 32767))
         return self._to_sound(out)
 
+    def _synth(self, dur, fn, vol):
+        sr = self.rate
+        n = max(1, int(sr * dur))
+        return self._to_sound([int(max(-1.0, min(1.0, fn(i / sr))) * vol * 32767) for i in range(n)])
+
     def _build(self):
         t = self._tone
-        self.snd["blip"] = t([660], 0.04, 0.15)
-        self.snd["select"] = t([520, 780], 0.08, 0.18)
+        S = math.sin
+        P = 2 * math.pi
+        # suara tombol/menu: lembut & beda-beda supaya terasa 'klik'
+        self.snd["move"] = self._synth(0.05, lambda x: (S(P * 1500 * x) * 0.7 + S(P * 2300 * x) * 0.3)
+                                       * math.exp(-x * 90) + random.uniform(-1, 1) * math.exp(-x * 400) * 0.25, 0.20)
+        self.snd["select"] = self._synth(0.22, lambda x: (S(P * (880 if x < 0.06 else 1320) * x)
+                                         + 0.3 * S(P * (1760 if x < 0.06 else 2640) * x))
+                                         * math.exp(-(x if x < 0.06 else x - 0.06) * 18), 0.20)
+        self.snd["back"] = self._synth(0.14, lambda x: S(P * (700 - 1500 * x) * x) * math.exp(-x * 22), 0.20)
+        self.snd["toggle"] = self._synth(0.06, lambda x: S(P * 1000 * x) * math.exp(-x * 70)
+                                         + S(P * 1500 * x) * math.exp(-x * 120) * 0.4, 0.18)
+        self.snd["start"] = self._synth(0.7, lambda x: sum(S(P * f * (x - d)) * math.exp(-(x - d) * 6)
+                                        for d, f in ((0, 523), (0.08, 659), (0.16, 784), (0.24, 1046)) if x >= d)
+                                        * 0.5, 0.22)
+        self.snd["page"] = self._synth(0.12, lambda x: random.uniform(-1, 1) * S(P * x / 0.24) * 0.5, 0.14)
+        self.snd["blip"] = t([620], 0.03, 0.08, "tri")
         self.snd["coin"] = t([988, 1318], 0.12, 0.18)
         self.snd["bad"] = t([220, 160], 0.18, 0.22)
         self.snd["punch"] = t([180], 0.07, 0.35, "noise")
@@ -253,33 +275,26 @@ class Sfx:
         self.snd["special"] = t([200, 400, 800, 1200], 0.25, 0.25)
         self.snd["jump"] = t([300, 500], 0.08, 0.12, "tri")
         self.snd["spray"] = t([100], 0.09, 0.05, "noise", decay=False)
-        # musik latar: 'Senja di Rejoso' (assets/musik.wav, dibuat tools/make_music.py)
-        try:
-            base = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-            self.music = pygame.mixer.Sound(os.path.join(base, "assets", "musik.wav"))
-            return
-        except (pygame.error, FileNotFoundError, OSError):
-            pass
-        # cadangan: lagu pentatonis pendek
-        sr = self.rate
-        notes = [0, 2, 4, 7, 4, 2, 9, 7, 0, 4, 7, 9, 7, 4, 2, 0,
-                 2, 4, 7, 9, 12, 9, 7, 4, 7, 4, 2, 4, 2, 0, -3, 0]
-        bass = [0, 0, 7, 7, 5, 5, 7, 7]
-        step = 0.22
-        n_step = int(sr * step)
-        out = []
-        p1 = p2 = 0.0
-        for i, nt in enumerate(notes):
-            f = 392 * 2 ** (nt / 12)
-            fb = 98 * 2 ** (bass[(i // 4) % len(bass)] / 12)
-            for j in range(n_step):
-                p1 += f / sr
-                p2 += fb / sr
-                env = math.exp(-j / (sr * 0.09))
-                v = (4 * abs(p1 % 1 - 0.5) - 1) * env * 0.10
-                v += (1.0 if (p2 % 1) < 0.5 else -1.0) * 0.035
-                out.append(int(v * 32767))
-        self.music = self._to_sound(out)
+        # musik: beberapa lagu (assets/musik_<nama>.wav), dimuat saat pertama dibutuhkan
+        self.tracks = {}
+        self.cur = None
+        self.want = "judul"
+        self.ch_i = 0
+
+    def _track(self, name):
+        if name not in self.tracks:
+            snd = None
+            try:
+                base = getattr(sys, "_MEIPASS", None) or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+                snd = pygame.mixer.Sound(os.path.join(base, "assets", f"musik_{name}.wav"))
+            except (pygame.error, FileNotFoundError, OSError):
+                snd = None
+            self.tracks[name] = snd
+        return self.tracks[name]
+
+    @property
+    def music(self):
+        return self._track(self.want) if self.ok else None
 
     def play(self, name):
         if self.ok and name in self.snd:
@@ -295,29 +310,60 @@ class Sfx:
             return
         for snd in self.snd.values():
             snd.set_volume(max(0, min(10, sfx)) / 10)
-        if self.music:
-            self.music.set_volume(self.mvol)
-            if self.mvol <= 0:
-                self.music.stop()
-            elif self.music_on and not pygame.mixer.Channel(0).get_busy():
-                self.start_music()
+        for snd in self.tracks.values():
+            if snd:
+                snd.set_volume(self.mvol)
+        if self.mvol <= 0:
+            self.stop_music()
+        elif self.music_on and self.cur is None:
+            self.start_music()
 
-    def start_music(self):
-        if self.ok and self.music and self.music_on and getattr(self, "mvol", 0.5) > 0:
+    def stop_music(self, fade=0):
+        if not self.ok:
+            return
+        for c in (0, 1):
             try:
-                self.music.set_volume(getattr(self, "mvol", 0.5))
-                pygame.mixer.Channel(0).play(self.music, loops=-1)
+                if fade:
+                    pygame.mixer.Channel(c).fadeout(fade)
+                else:
+                    pygame.mixer.Channel(c).stop()
             except Exception:
                 pass
+        self.cur = None
+
+    def start_music(self):
+        """Mainkan lagu yang diinginkan sekarang (crossfade dari lagu sebelumnya)."""
+        if not (self.ok and self.music_on and getattr(self, "mvol", 0.5) > 0):
+            return
+        snd = self._track(self.want)
+        if snd is None or self.cur == self.want:
+            return
+        try:
+            old = pygame.mixer.Channel(self.ch_i)
+            if self.cur is not None:
+                old.fadeout(900)
+                self.ch_i = 1 - self.ch_i
+            snd.set_volume(getattr(self, "mvol", 0.5))
+            pygame.mixer.Channel(self.ch_i).play(snd, loops=-1, fade_ms=900 if self.cur else 400)
+            self.cur = self.want
+        except Exception:
+            pass
+
+    def set_track(self, name):
+        if not name or name == self.want:
+            return
+        self.want = name
+        if self.music_on and self.cur is not None:
+            self.start_music()
 
     def toggle_music(self):
-        if not self.ok or not self.music:
+        if not self.ok:
             return
         self.music_on = not self.music_on
         if self.music_on:
             self.start_music()
         else:
-            self.music.stop()
+            self.stop_music(300)
 
 
 # ---------------------------------------------------------------- simpan

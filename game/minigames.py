@@ -20,6 +20,9 @@ OJOL_TIME = 40 * 60
 
 
 class OjolScene(Scene):
+    def track(self):
+        return "kerja"
+
     def __init__(self, game, done, pay=1.0):
         super().__init__(game)
         self.done = done
@@ -96,10 +99,10 @@ class OjolScene(Scene):
 
         if self.inp.p(UP) and self.lane > 0:
             self.lane -= 1
-            self.sfx.play("blip")
+            self.sfx.play("move")
         if self.inp.p(DOWN) and self.lane < 2:
             self.lane += 1
-            self.sfx.play("blip")
+            self.sfx.play("move")
         ty = LANES[self.lane]
         if abs(self.y - ty) <= 3:
             self.y = ty
@@ -230,6 +233,9 @@ ITEM_KEYS = [
 
 
 class WarungScene(Scene):
+    def track(self):
+        return "kerja"
+
     def __init__(self, game, done, pay=1.0, mode="warung"):
         super().__init__(game)
         self.done = done
@@ -563,6 +569,9 @@ BAD_REACT = ["...Oke. (HRD mencatat sesuatu)", "Hmm. (HRD menahan tawa)", "Baik.
 
 
 class InterviewScene(Scene):
+    def track(self):
+        return "kerja"
+
     def __init__(self, game, company, done):
         super().__init__(game)
         self.c = company
@@ -604,10 +613,10 @@ class InterviewScene(Scene):
         q, opts, right = self.qs[self.k]
         if self.inp.p(UP):
             self.sel = (self.sel - 1) % len(opts)
-            self.sfx.play("blip")
+            self.sfx.play("move")
         elif self.inp.p(DOWN):
             self.sel = (self.sel + 1) % len(opts)
-            self.sfx.play("blip")
+            self.sfx.play("move")
         elif self.inp.p(CONFIRM):
             if self.sel == right:
                 self.score += 1
@@ -688,6 +697,9 @@ class InterviewScene(Scene):
 
 # ================================================================ TIMING (sawah / pelabuhan)
 class TimingScene(Scene):
+    def track(self):
+        return "kerja"
+
     """Tekan SPASI saat penanda berada di zona hijau. 12 kali."""
     ROUNDS = 12
 

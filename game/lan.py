@@ -200,10 +200,10 @@ class JoinScene(Scene):
                 self.finder.poll()
             if inp.p(UP):
                 self.i = (self.i - 1) % len(self.items)
-                self.sfx.play("blip")
+                self.sfx.play("move")
             elif inp.p(DOWN):
                 self.i = (self.i + 1) % len(self.items)
-                self.sfx.play("blip")
+                self.sfx.play("move")
             elif inp.p(BACK):
                 self.leave()
                 g.change(LanMenuScene(g))
@@ -349,11 +349,11 @@ class NetSelectScene(CharSelectScene):
             if inp.p(pygame.K_a, pygame.K_LEFT):
                 self.sel[me] = (self.sel[me] - 1) % n
                 changed = True
-                self.sfx.play("blip")
+                self.sfx.play("move")
             if inp.p(pygame.K_d, pygame.K_RIGHT):
                 self.sel[me] = (self.sel[me] + 1) % n
                 changed = True
-                self.sfx.play("blip")
+                self.sfx.play("move")
             if inp.p(pygame.K_f, pygame.K_j, pygame.K_RETURN, pygame.K_SPACE, pygame.K_e):
                 self.ready[me] = True
                 changed = True
@@ -361,7 +361,7 @@ class NetSelectScene(CharSelectScene):
         elif inp.p(pygame.K_g, pygame.K_k, pygame.K_BACKSPACE):
             self.ready[me] = False
             changed = True
-            self.sfx.play("blip")
+            self.sfx.play("back")
         if changed:
             if self.role == "host":
                 self.broadcast()

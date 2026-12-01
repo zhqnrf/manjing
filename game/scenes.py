@@ -31,6 +31,10 @@ class Scene:
     def update(self):
         self.t += 1
 
+    def track(self):
+        """Lagu latar adegan ini (None = biarkan lagu sekarang)."""
+        return "judul"
+
     def draw(self, low):
         low.fill(BLACK)
 
@@ -60,10 +64,10 @@ class Menu:
         n = len(self.options)
         if inp.p(UP):
             self.i = (self.i - 1) % n
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(DOWN):
             self.i = (self.i + 1) % n
-            sfx.play("blip")
+            sfx.play("move")
         elif inp.p(CONFIRM):
             label, value, ok = self.options[self.i]
             if ok:
@@ -73,7 +77,7 @@ class Menu:
             else:
                 sfx.play("bad")
         elif inp.p(BACK) and self.on_cancel is not None:
-            sfx.play("blip")
+            sfx.play("back")
             self.done = True
             self.on_cancel()
 
@@ -205,6 +209,15 @@ def text_speed(game):
 
 
 class DialogScene(Scene):
+    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa"}
+
+    def track(self):
+        try:
+            bg = self.lines[self.k][0]
+        except (AttributeError, IndexError, TypeError):
+            return None
+        return self.BG_TRACK.get(bg, "kota")
+
     """Adegan cerita penuh layar. lines: (latar, pembicara, teks)."""
 
     def __init__(self, game, lines, on_done):
@@ -299,6 +312,9 @@ class DialogScene(Scene):
 
 # ------------------------------------------------------------------ hasil
 class ResultScene(Scene):
+    def track(self):
+        return None
+
     def __init__(self, game, title, lines, on_done, good=True):
         super().__init__(game)
         self.title = title
@@ -509,6 +525,7 @@ class GenderScene(Scene):
             self.sfx.play("select")
             self.game.change(NameScene(self.game, self.n, gender="lp"[self.i]))
         elif inp.p(BACK):
+            self.sfx.play("back")
             self.game.change(ProfileScene(self.game))
 
     def draw(self, low):
@@ -552,11 +569,12 @@ class NameScene(Scene):
         if inp.p(pygame.K_BACKSPACE):
             self.name = self.name[:-1]
         if inp.p(BACK):
+            self.sfx.play("back")
             self.game.change(ProfileScene(self.game))
         elif inp.p(pygame.K_RETURN, pygame.K_KP_ENTER):
             import gender
             nm = self.name.strip().title() or gender.DEFAULT_NAME[self.gender]
-            self.sfx.play("select")
+            self.sfx.play("start")
             start_new(self.game, self.n, nm, self.gender)
 
     def draw(self, low):
@@ -613,23 +631,24 @@ class SettingsScene(Scene):
         super().update()
         inp = self.inp
         if inp.p(BACK):
+            self.sfx.play("back")
             self.back()
             return
         if inp.p(UP):
             self.i = (self.i - 1) % len(self.ROWS)
             self.confirm_wipe = False
-            self.sfx.play("blip")
+            self.sfx.play("move")
         elif inp.p(DOWN):
             self.i = (self.i + 1) % len(self.ROWS)
             self.confirm_wipe = False
-            self.sfx.play("blip")
+            self.sfx.play("move")
         key = self.ROWS[self.i][0]
         d = (1 if inp.p(RIGHT) else 0) - (1 if inp.p(LEFT) else 0)
         ok = inp.p(CONFIRM)
         if key in ("music", "sfx") and d:
             self.s[key] = max(0, min(10, self.s[key] + d))
             self.apply()
-            self.sfx.play("blip")
+            self.sfx.play("toggle")
         elif key == "text_speed" and (d or ok):
             self.s[key] = (self.s[key] + (d or 1)) % 3
             self.apply()
@@ -749,14 +768,15 @@ class HelpScene(Scene):
         super().update()
         if self.inp.p(LEFT):
             self.page = (self.page - 1) % len(HELP_PAGES)
-            self.sfx.play("blip")
+            self.sfx.play("page")
         elif self.inp.p(RIGHT) or self.inp.p(CONFIRM):
             if self.inp.p(CONFIRM) and self.page == len(HELP_PAGES) - 1:
                 self.back()
                 return
             self.page = (self.page + 1) % len(HELP_PAGES)
-            self.sfx.play("blip")
+            self.sfx.play("page")
         elif self.inp.p(BACK):
+            self.sfx.play("back")
             self.back()
 
     def draw(self, low):
@@ -924,6 +944,7 @@ class GalleryScene(Scene):
     def update(self):
         super().update()
         if self.inp.p(BACK) or self.inp.p(CONFIRM):
+            self.sfx.play("back")
             self.game.change(TitleScene(self.game))
 
     def draw(self, low):

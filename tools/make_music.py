@@ -1,4 +1,4 @@
-"""Bikin musik latar 'Senja di Rejoso' -> assets/musik.wav (mono 22050 Hz, 16-bit).
+"""Bikin musik latar 'Senja di Rejoso' -> assets/musik_desa.wav (mono 22050 Hz, 16-bit).
 
 Akustik santai 84 BPM: gitar petik (Karplus-Strong), bas lembut, pad hangat, melodi lonceng & suling,
 kendang tipis + shaker. 32 birama (~91 detik), diulang di game. Python murni (tanpa numpy).
@@ -240,7 +240,7 @@ for i in range(N):
 peak = max(abs(v) for v in mix) or 1.0
 k = 0.92 / peak
 out = array.array("h", (int(math.tanh(v * k * 1.1) / math.tanh(1.1) * 0.9 * 32767) for v in mix))
-path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "musik.wav")
+path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "musik_desa.wav")
 with wave.open(path, "wb") as w:
     w.setnchannels(1)
     w.setsampwidth(2)

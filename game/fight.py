@@ -373,6 +373,9 @@ ARENAS = {"gang": ("Gang Senggol", arena_gang), "pasar": ("Pasar Kaget", arena_p
 
 # ================================================================ pilih karakter
 class CharSelectScene(Scene):
+    def track(self):
+        return "gelut"
+
     def __init__(self, game, picks=(0, 1)):
         super().__init__(game)
         self.sel = list(picks)
@@ -392,16 +395,16 @@ class CharSelectScene(Scene):
             if not self.ready[i]:
                 if inp.p(l):
                     self.sel[i] = (self.sel[i] - 1) % n
-                    self.sfx.play("blip")
+                    self.sfx.play("move")
                 if inp.p(r):
                     self.sel[i] = (self.sel[i] + 1) % n
-                    self.sfx.play("blip")
+                    self.sfx.play("move")
                 if inp.p(ok):
                     self.ready[i] = True
                     self.sfx.play("select")
             elif inp.p(cancel):
                 self.ready[i] = False
-                self.sfx.play("blip")
+                self.sfx.play("back")
         if all(self.ready):
             g = self.game
             f1 = data.FIGHTERS[self.sel[0]]
@@ -485,6 +488,9 @@ class CharSelectScene(Scene):
 
 # ==================================================================== GELUT
 class FightScene(Scene):
+    def track(self):
+        return "gelut"
+
     def __init__(self, game, f1def, f2def, cpu=False, on_end=None, level=2, arena="gang",
                  picks=(0, 1)):
         super().__init__(game)

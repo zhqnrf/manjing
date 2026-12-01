@@ -17,6 +17,9 @@ VOLCANO = [(96, 86), (134, 92), (160, 96), (196, 100), (226, 102), (250, 104), (
 
 
 class TravelScene(Scene):
+    def track(self):
+        return "pulau" if getattr(self, "ferry", False) else "kota"
+
     def __init__(self, game, kind="terminal"):
         super().__init__(game)
         st = self.st
@@ -44,11 +47,11 @@ class TravelScene(Scene):
             return
         if inp.p(UP) or inp.p(LEFT):
             self.i = (self.i - 1) % len(self.dests)
-            self.sfx.play("blip")
+            self.sfx.play("move")
             self.msg = None
         elif inp.p(DOWN) or inp.p(RIGHT):
             self.i = (self.i + 1) % len(self.dests)
-            self.sfx.play("blip")
+            self.sfx.play("move")
             self.msg = None
         elif inp.p(CONFIRM) and self.dests:
             dest = self.dests[self.i]
@@ -121,6 +124,9 @@ class TravelScene(Scene):
 
 
 class TransitScene(Scene):
+    def track(self):
+        return "pulau" if getattr(self, "veh", "") == "Kapal" else "kota"
+
     def __init__(self, game, a, b, dur, veh):
         super().__init__(game)
         self.a, self.b, self.dur, self.veh = a, b, dur, veh
