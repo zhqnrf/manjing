@@ -17,7 +17,7 @@ def text(s, msg, x, y, size, col, align="left", shadow=None):
     return _text(s, msg, x, y, size, col, align, shadow=shadow)
 
 PW, PH = 400, 690
-X0, Y0 = SW - PW - 24, (SH - PH) // 2          # di pojok kanan, seperti dipegang
+X0, Y0 = (SW - PW) // 2, (SH - PH) // 2
 SX, SY, SWD, SHT = X0 + 14, Y0 + 14, PW - 28, PH - 28        # layar
 OUT = (12, 12, 18)
 
@@ -66,6 +66,7 @@ CHAT = {
                                             "Nanti kalau sukses, bantu anak kampung lain ya.",
                                             "Traktir kopi aja kapan-kapan."])],
 }
+STORY_CHAT = {"Ibu": "Cerita dong, Bu...", "Bayu": "Bay, cerita dong."}
 GENERIC = [("Halo, apa kabar?", ["Baik! Kamu gimana di sana?", "Alhamdulillah sehat. Tumben chat, hehe.",
                                  "Baik-baik. Lagi santai nih."]),
            ("Lagi sibuk?", ["Lumayan, tapi buat kamu selalu ada waktu.", "Barusan selesai kerja. Kenapa?",
@@ -202,6 +203,7 @@ class Phone:
         self.typing = 0           # hitung mundur "sedang mengetik..."
         self.pending = None       # (kontak, balasan)
         self.after = None         # aksi setelah HP ditutup
+        self.queue = []           # gelembung cerita yang menunggu dikirim: (kontak, mine, teks)
         self.toast = None
         scene.sfx.play("page")
 
@@ -253,13 +255,23 @@ class Phone:
                 self.pending = None
                 self.st.setdefault("chat", {}).setdefault(who, []).append([self.st["day"], False, rep])
                 sfx.play("blip")
+        elif self.queue:
+            who, mine, txt = self.queue.pop(0)
+            if mine is False:
+                self.pending = (who, txt)
+                self.typing = max(30, min(80, len(txt)))
+            else:
+                self.st.setdefault("chat", {}).setdefault(who, []).append([self.st["day"], mine, txt])
+                self.typing = 26 if mine else 14
+                sfx.play("select" if mine else "page")
         up = inp.p(pygame.K_UP, pygame.K_w)
         down = inp.p(pygame.K_DOWN, pygame.K_s)
         left = inp.p(pygame.K_LEFT, pygame.K_a)
         right = inp.p(pygame.K_RIGHT, pygame.K_d)
         ok = inp.p(pygame.K_RETURN, pygame.K_SPACE, pygame.K_e, pygame.K_KP_ENTER)
         back = inp.p(pygame.K_ESCAPE, pygame.K_BACKSPACE, pygame.K_q)
-        if inp.p(pygame.K_h):
+        clicks = getattr(inp, "clicks", [])
+        if inp.p(pygame.K_h) or any(not pygame.Rect(X0, Y0, PW, PH).collidepoint(c) for c in clicks):
             self.close()
             return False
         # ---- beranda
@@ -287,7 +299,7 @@ class Phone:
                     self.compose = None
                     sfx.play("back")
                 return False
-            if ok and not self.typing:
+            if ok and not self.typing and not self.queue:
                 if opts:
                     self.compose = 0
                     sfx.play("select")
@@ -359,6 +371,31 @@ class Phone:
             save_settings(sc.game.settings)
             sc.sfx.play("toggle")
 
+    def story_chat(self, who):
+        """Obrolan cerita (yang biasanya tatap muka) dikirim sebagai deretan gelembung chat."""
+        st = self.st
+        import story
+        import gender
+        if who == "Ibu":
+            import ibu
+            raw = ibu.talk(st)
+        else:
+            import teman
+            raw = teman.talk(st)
+        me = st.get("name")
+        them = gender.tx(who)
+        for w_, m in story.lines(st, raw):
+            if not m:
+                continue
+            if w_ == me:
+                self.queue.append((who, True, m))
+            elif w_ == "":
+                self.queue.append((who, None, m))
+            elif w_ == them:
+                self.queue.append((who, False, m))
+            else:
+                self.queue.append((who, False, f"{w_}: {m}"))
+
     def call(self, who):
         sc = self.scene
         st = self.st
@@ -379,6 +416,8 @@ class Phone:
         f = st["flags"]
         who = self.who
         day = str(st["day"])
+        if who in STORY_CHAT:
+            return [STORY_CHAT[who]] + [a for a, _ in CHAT.get(who, GENERIC)]
         if who in CHAT:
             return [a for a, _ in CHAT[who]]
         if who == "Rani" and st.get("mq", 0) in (9, 10) and not f.get("chat_rani_" + day):
@@ -394,6 +433,9 @@ class Phone:
         day = str(st["day"])
         st.setdefault("chat", {}).setdefault(who, []).append([st["day"], True, msg])
         self.scene.sfx.play("select")
+        if STORY_CHAT.get(who) == msg:
+            self.story_chat(who)
+            return
         reply = None
         generic = dict(GENERIC)
         if who not in CHAT and msg in generic:
@@ -442,6 +484,35 @@ class Phone:
         surf = pygame.Surface((PW, PH), pygame.SRCALPHA)
         self.draw_body(surf)
         scr.blit(surf, (X0, Y0 + dy))
+        self.keychain(scr, X0 + PW - 14, Y0 + dy + 96)
+
+    def keychain(self, scr, ax, ay):
+        """Gantungan manik-manik (buatan Dinda) yang berayun di sisi HP."""
+        import math
+        swing = math.sin(self.t / 18) * 0.22 + math.exp(-self.open_t / 6) * 0.5
+        ang = 0.12 + swing
+        pygame.draw.circle(scr, (40, 40, 48), (ax, ay), 6, 3)                        # lubang tali
+        pts = [(ax, ay)]
+        cols = [(230, 70, 70), (250, 170, 50), (250, 230, 80), (90, 190, 100), (70, 150, 230), (160, 100, 210)]
+        x, y = ax, ay
+        for k in range(8):
+            x += math.sin(ang) * 11
+            y += math.cos(ang) * 11
+            pts.append((x, y))
+        pygame.draw.lines(scr, (60, 46, 40), False, pts, 2)
+        for k, (bx, by) in enumerate(pts[2:8]):
+            c = cols[k % len(cols)]
+            pygame.draw.circle(scr, (30, 22, 28), (int(bx), int(by)), 7)
+            pygame.draw.circle(scr, c, (int(bx), int(by)), 6)
+            pygame.draw.circle(scr, tuple(min(255, v + 80) for v in c), (int(bx) - 2, int(by) - 2), 2)
+        tx, ty = pts[-1]
+        tx += math.sin(ang) * 14
+        ty += math.cos(ang) * 14
+        pygame.draw.line(scr, (60, 46, 40), pts[-1], (tx, ty), 2)
+        pygame.draw.circle(scr, (30, 22, 28), (int(tx), int(ty) + 12), 16)          # liontin huruf D
+        pygame.draw.circle(scr, (250, 246, 230), (int(tx), int(ty) + 12), 14)
+        pygame.draw.circle(scr, (240, 110, 150), (int(tx), int(ty) + 12), 14, 3)
+        text(scr, "D", int(tx), int(ty) + 1, 24, (200, 60, 90), "center", shadow=False)
 
     def draw_body(self, s):
         # bodi & bingkai
@@ -491,7 +562,7 @@ class Phone:
 
     def status_bar(self, s, light=True):
         st = self.st
-        col = (255, 255, 255) if light and self.app is None else (30, 30, 40)
+        col = (255, 255, 255) if light else (30, 30, 40)
         w = s.get_width()
         text(s, CLOCK.get(st.get("slot", 0), "07:15"), 26, 14, 22, col)
         for k in range(4):                         # sinyal
@@ -509,20 +580,31 @@ class Phone:
         import world
         text(s, CLOCK.get(st.get("slot", 0), "07:15"), w // 2, 70, 80, WHITE, "center")
         city = world.CITIES.get(st.get("city"), {}).get("name", "")
-        text(s, f"Hari ke-{st.get('day', 1)}  |  {city}", w // 2, 156, 24, (240, 240, 250), "center")
-        # kartu ringkas: uang & tujuan
-        card = pygame.Surface((w - 40, 84), pygame.SRCALPHA)
-        pygame.draw.rect(card, (255, 255, 255, 70), (0, 0, w - 40, 84), border_radius=18)
-        s.blit(card, (20, 196))
-        text(s, f"Saldo  {rupiah(st['money'])}", 38, 208, 24, WHITE)
+        # tanggal di pil gelap supaya terbaca di wallpaper terang
+        lab = f"Hari ke-{st.get('day', 1)}  •  {city}"
+        lw = font(22).size(lab)[0] + 28
+        pill = pygame.Surface((lw, 32), pygame.SRCALPHA)
+        pygame.draw.rect(pill, (10, 14, 30, 130), (0, 0, lw, 32), border_radius=16)
+        s.blit(pill, (w // 2 - lw // 2, 152))
+        text(s, lab, w // 2, 157, 22, WHITE, "center", shadow=False)
+        # kartu ringkas: saldo & tujuan (kaca gelap, teks besar & kontras)
         import story
         try:
             goal = story.objective(st)
         except Exception:
             goal = ""
         goal = goal if isinstance(goal, str) else (goal[2] if goal and len(goal) > 2 else "")
-        for k, line in enumerate(wrap(goal or "-", 20, w - 80)[:2]):
-            text(s, line, 38, 238 + k * 20, 20, (250, 246, 220))
+        glines = wrap(goal or "-", 19, w - 84)[:3]
+        ch = 70 + len(glines) * 22
+        card = pygame.Surface((w - 36, ch), pygame.SRCALPHA)
+        pygame.draw.rect(card, (12, 16, 34, 175), (0, 0, w - 36, ch), border_radius=18)
+        pygame.draw.rect(card, (255, 255, 255, 60), (0, 0, w - 36, ch), 2, border_radius=18)
+        s.blit(card, (18, 198))
+        text(s, "SALDO", 36, 210, 15, (170, 180, 210), shadow=False)
+        text(s, rupiah(st["money"]), 36, 226, 28, (120, 230, 150), shadow=False)
+        pygame.draw.line(s, (255, 255, 255, 40), (36, 262), (w - 36, 262))
+        for k, line in enumerate(glines):
+            text(s, line, 36, 268 + k * 22, 19, (255, 236, 170), shadow=False)
         # ikon aplikasi
         gx, gy = 22, h - 300
         cell = (w - 44) // 4
@@ -542,21 +624,54 @@ class Phone:
             if aid == "chat" and badge:
                 pygame.draw.circle(s, (240, 60, 60), (cx + 28, cy + 4), 12)
                 text(s, str(min(9, badge)), cx + 28, cy - 5, 20, WHITE, "center")
-        text(s, "Panah: pilih   Enter: buka   Esc/H: tutup", w // 2, h - 40, 18, (240, 240, 250), "center")
+        self.hint(s, "Panah: pilih   Enter: buka   Esc/H: tutup")
 
-    def header(self, s, title, col):
+    def back_button(self, s, cx, cy):
+        """Tombol kembali bulat: lingkaran transparan + chevron tebal."""
+        b = pygame.Surface((44, 44), pygame.SRCALPHA)
+        pygame.draw.circle(b, (255, 255, 255, 46), (22, 22), 21)
+        pygame.draw.circle(b, (255, 255, 255, 90), (22, 22), 21, 2)
+        s.blit(b, (cx - 22, cy - 22))
+        pygame.draw.lines(s, WHITE, False, [(cx + 4, cy - 9), (cx - 5, cy), (cx + 4, cy + 9)], 4)
+        pygame.draw.circle(s, WHITE, (cx + 4, cy - 9), 2)
+        pygame.draw.circle(s, WHITE, (cx + 4, cy + 9), 2)
+        pygame.draw.circle(s, WHITE, (cx - 5, cy), 2)
+
+    def header(self, s, title, col, sub=None):
         w = s.get_width()
-        pygame.draw.rect(s, col, (0, 0, w, 96))
+        top = tuple(min(255, v + 26) for v in col)
+        for y in range(112):
+            k = y / 111
+            pygame.draw.line(s, tuple(int(top[i] + (col[i] - top[i]) * k) for i in range(3)), (0, y), (w, y))
+        sh = pygame.Surface((w, 8), pygame.SRCALPHA)
+        for k in range(8):
+            pygame.draw.line(sh, (0, 0, 0, 40 - k * 5), (0, k), (w, k))
+        s.blit(sh, (0, 112))
         self.status_bar(s, light=True)
-        text(s, "<", 24, 50, 34, WHITE)
-        text(s, title, 54, 52, 30, WHITE)
+        self.back_button(s, 38, 76)
+        text(s, title, 72, 58 if sub else 62, 30, WHITE)
+        if sub:
+            text(s, sub, 72, 88, 18, tuple(int(v * 0.25 + 255 * 0.75) for v in col), shadow=False)
+
+    def hint(self, s, msg):
+        """Petunjuk tombol di bawah layar aplikasi (pil abu-abu)."""
+        w, h = s.get_size()
+        tw = font(16).size(msg)[0] + 28
+        pygame.draw.rect(s, (226, 228, 236), (w // 2 - tw // 2, h - 46, tw, 26), border_radius=13)
+        text(s, msg, w // 2, h - 42, 16, (110, 112, 124), "center")
 
     def list_app(self, s):
         st = self.st
         w, h = s.get_size()
         meta = {a[0]: a for a in APPS}[self.app]
-        self.header(s, meta[1], meta[2])
-        y = 110
+        subs = {"dompet": "Saldo & tagihan", "misi": "Tujuan hidup di rantau", "galeri": "Kenang-kenangan",
+                "telp": "Panggilan suara", "musik": "Lagu latar game"}
+        self.header(s, meta[1], meta[2], subs.get(self.app))
+        self.hint(s, "Esc: kembali" if self.app in ("misi", "galeri") else
+                  ("Panah: pilih   Enter: putar   Esc: kembali" if self.app == "musik" else
+                   ("Panah: pilih   Enter: telepon   Esc: kembali" if self.app == "telp" else
+                    "Panah: pilih   Enter: bayar   Esc: kembali")))
+        y = 132
         if self.app == "dompet":
             debt = st.get("debt", 0)
             pygame.draw.rect(s, (255, 255, 255), (16, y, w - 32, 96), border_radius=16)
@@ -567,27 +682,48 @@ class Phone:
             y += 112
         if self.app == "misi":
             import saga
+            import story
             mq = st.get("mq", 0)
             steps = saga.all_main(st)
-            text(s, "CERITA UTAMA", 24, y, 22, (150, 100, 230))
-            y += 28
-            for i, (title, desc) in enumerate(steps):
-                if i < mq - 2 or i > mq:
-                    continue
+            text(s, "CERITA UTAMA", 22, y, 16, (150, 100, 230))
+            y += 26
+            shown = [(i, t_) for i, t_ in enumerate(steps) if mq - 2 <= i <= mq]
+            for n, (i, (title, desc)) in enumerate(shown):
                 done = i < mq
-                text(s, ("v " if done else "> ") + title, 24, y, 22, (150, 150, 160) if done else (30, 30, 40))
-                y += 24
-                if not done:
-                    for line in wrap(desc, 18, w - 60)[:4]:
-                        text(s, line, 40, y, 18, (80, 80, 90))
-                        y += 20
-            y += 10
-            text(s, "MISI SAMPINGAN", 24, y, 22, (150, 100, 230))
-            y += 28
-            import story
-            for title, desc, done in story.side_quests(st)[:6]:
-                text(s, ("v " if done else "- ") + title, 24, y, 20, (150, 150, 160) if done else (30, 30, 40))
-                y += 24
+                cx, cy = 34, y + 11
+                if n < len(shown) - 1:
+                    pygame.draw.line(s, (214, 206, 236), (cx, cy + 12), (cx, cy + 30), 3)
+                if done:
+                    pygame.draw.circle(s, (70, 190, 110), (cx, cy), 11)
+                    pygame.draw.lines(s, WHITE, False, [(cx - 5, cy), (cx - 1, cy + 4), (cx + 6, cy - 4)], 3)
+                    text(s, title, 56, y + 1, 19, (150, 150, 162))
+                    y += 32
+                else:
+                    pygame.draw.circle(s, (150, 100, 230), (cx, cy), 11 + (self.t // 10) % 3, 2)
+                    pygame.draw.circle(s, (150, 100, 230), (cx, cy), 6)
+                    text(s, title, 56, y, 20, (30, 30, 40))
+                    lines = wrap(desc, 16, w - 80)[:3]
+                    card_h = len(lines) * 19 + 14
+                    pygame.draw.rect(s, (240, 234, 252), (52, y + 26, w - 70, card_h), border_radius=10)
+                    for k, line in enumerate(lines):
+                        text(s, line, 62, y + 33 + k * 19, 16, (80, 70, 110))
+                    y += 34 + card_h
+            y += 8
+            text(s, "MISI SAMPINGAN", 22, y, 16, (150, 100, 230))
+            y += 26
+            for title, desc, done in story.side_quests(st):
+                if y > h - 100:
+                    break
+                r = pygame.Rect(14, y, w - 28, 46)
+                pygame.draw.rect(s, (255, 255, 255), r, border_radius=12)
+                pygame.draw.rect(s, (226, 228, 236), r, 1, border_radius=12)
+                text(s, title, r.x + 14, r.y + 13, 18, (150, 150, 162) if done else (30, 30, 40))
+                chip = "SELESAI" if done else "BERJALAN"
+                ccol = (70, 190, 110) if done else (240, 160, 60)
+                cw = font(14).size(chip)[0] + 16
+                pygame.draw.rect(s, ccol, (r.right - cw - 10, r.y + 12, cw, 22), border_radius=11)
+                text(s, chip, r.right - cw // 2 - 10, r.y + 15, 14, WHITE, "center", shadow=False)
+                y += 54
             return
         if self.app == "galeri":
             import hadiah
@@ -684,20 +820,29 @@ class Phone:
         st = self.st
         w, h = s.get_size()
         if self.who is None:
-            self.header(s, "Chat", (40, 190, 100))
-            y = 110
+            self.header(s, "Chat", (36, 170, 96), "Pesan & obrolan")
+            self.hint(s, "Panah: pilih   Enter: buka   Esc: kembali")
+            y = 128
             rows = contacts(st)
             for n, who in enumerate(rows):
+                if y > h - 120:
+                    break
                 sel = n == self.i
                 if sel:
-                    pygame.draw.rect(s, (220, 245, 228), (10, y - 4, w - 20, 64), border_radius=14)
-                s.blit(avatar(who), (22, y + 2))
-                text(s, who, 80, y + 2, 24, (30, 30, 40))
+                    pygame.draw.rect(s, (220, 245, 228), (10, y - 2, w - 20, 66), border_radius=16)
+                pygame.draw.circle(s, (255, 255, 255), (44, y + 30), 25)
+                s.blit(avatar(who, 46), (21, y + 7))
+                text(s, who, 82, y + 8, 24, (30, 30, 40))
                 th = thread(st, who)
-                last = th[-1][1] if th else "Ketuk untuk mengobrol"
-                last = last if len(last) < 30 else last[:28] + "..."
-                text(s, last, 80, y + 30, 18, (120, 120, 130))
-                y += 70
+                last = th[-1][1] if th else "Mulai obrolan..."
+                if th and th[-1][0] is True:
+                    last = "Kamu: " + last
+                last = last if len(last) < 27 else last[:25] + "..."
+                text(s, last, 82, y + 36, 17, (120, 120, 130))
+                pygame.draw.lines(s, (180, 182, 192), False, [(w - 34, y + 22), (w - 26, y + 30), (w - 34, y + 38)], 3)
+                if n < len(rows) - 1:
+                    pygame.draw.line(s, (232, 234, 240), (82, y + 64), (w - 18, y + 64))
+                y += 68
             return
         # obrolan
         pygame.draw.rect(s, (236, 229, 221), (0, 0, w, h))
@@ -707,16 +852,16 @@ class Phone:
         pygame.draw.rect(s, (32, 150, 84), (0, 0, w, 114))
         pygame.draw.rect(s, (24, 128, 70), (0, 112, w, 3))
         self.status_bar(s, light=True)
-        pygame.draw.lines(s, WHITE, False, [(32, 64), (22, 76), (32, 88)], 4)            # panah kembali
-        pygame.draw.circle(s, (255, 255, 255), (68, 76), 25)
-        s.blit(avatar(self.who, 46), (45, 53))
-        text(s, self.who, 104, 56, 28, WHITE)
+        self.back_button(s, 30, 76)
+        pygame.draw.circle(s, (255, 255, 255), (80, 76), 25)
+        s.blit(avatar(self.who, 46), (57, 53))
+        text(s, self.who, 114, 56, 28, WHITE)
         if self.typing:
             dots = "." * (1 + (self.t // 12) % 3)
-            text(s, "sedang mengetik" + dots, 104, 86, 18, (200, 250, 214))
+            text(s, "sedang mengetik" + dots, 114, 86, 18, (200, 250, 214))
         else:
-            pygame.draw.circle(s, (120, 240, 140), (110, 96), 5)
-            text(s, "online", 120, 86, 18, (200, 250, 214))
+            pygame.draw.circle(s, (120, 240, 140), (120, 96), 5)
+            text(s, "online", 130, 86, 18, (200, 250, 214))
         # gelembung dari bawah ke atas
         bottom = h - 86
         bubbles = []
@@ -727,6 +872,17 @@ class Phone:
             bubbles.append((False, ["..."]))
         y = bottom
         for mine, lines in reversed(bubbles):
+            if mine is None:
+                lines = wrap(" ".join(lines), 16, w - 80)
+                bh = len(lines) * 20 + 12
+                bw = max(font(16).size(l)[0] for l in lines) + 24
+                y -= bh + 10
+                if y < 124:
+                    break
+                pygame.draw.rect(s, (214, 222, 232), (w // 2 - bw // 2, y, bw, bh), border_radius=10)
+                for k, l in enumerate(lines):
+                    text(s, l, w // 2, y + 6 + k * 20, 16, (90, 96, 110), "center")
+                continue
             bh = len(lines) * 24 + 16
             bw = max(font(20).size(l)[0] for l in lines) + 28
             y -= bh + 10

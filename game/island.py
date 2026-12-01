@@ -783,7 +783,8 @@ class IslandScene(citymod.StreetScene):
             self.bigmap = BigIslandMap(self)
             self.sfx.play("select")
             return
-        if self.inp.p(pygame.K_h):
+        import hud
+        if self.inp.p(pygame.K_h) or any(hud.PHONE_BTN.collidepoint(c) for c in self.inp.clicks):
             import phone
             self.phone = phone.Phone(self)
             return
@@ -1054,6 +1055,9 @@ class IslandScene(citymod.StreetScene):
                 text(scr, b["b"]["name"], sx, max(4, sy - 8), 26, YELLOW, "center")
         import hud
         hud.draw(scr, self)
+        if not (self.talk or self.menu or self.journal is not None or self.bigmap is not None
+                or self.phone is not None):
+            hud.draw_phone_button(scr, self)
         quiet = (self.talk or self.menu or self.journal is not None or self.bigmap is not None
                  or self.inside is not None or self.entering or self.phone is not None)
         if not quiet:

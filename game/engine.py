@@ -153,7 +153,7 @@ def draw_now_playing(scr, sfx):
     b[1] -= 1
     k = min(1.0, b[1] / 30, (200 - b[1]) / 15)
     w = 70 + len(b[0]) * 15
-    x = 20 - int((1 - k) * 60)
+    x = 108 - int((1 - k) * 60)
     y = SH - 70
     s = pygame.Surface((w, 46), pygame.SRCALPHA)
     pygame.draw.rect(s, (14, 18, 34, int(220 * k)), (0, 0, w, 46), border_radius=23)
@@ -183,13 +183,17 @@ class Input:
     def __init__(self):
         self.pressed = set()
         self.chars = []
+        self.clicks = []          # posisi klik kiri mouse frame ini
         self.held = None
 
     def begin(self):
         self.pressed.clear()
         self.chars = []
+        self.clicks = []
 
     def event(self, e):
+        if e.type == pygame.MOUSEBUTTONDOWN and getattr(e, "button", 1) == 1:
+            self.clicks.append(e.pos)
         if e.type == pygame.KEYDOWN:
             self.pressed.add(e.key)
             if getattr(e, "unicode", ""):

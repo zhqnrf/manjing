@@ -209,6 +209,42 @@ def draw(scr, scene):
         text(scr, lab, 14 + 44, yy + 7, 22, col)
 
 
+PHONE_BTN = pygame.Rect(18, SH - 108, 76, 92)
+
+
+def draw_phone_button(scr, scene):
+    """Ikon HP di pojok kiri bawah: klik atau tekan H. Badge merah = pesan belum dibaca."""
+    import phone
+    st = scene.st
+    t = scene.t
+    n = phone.unread(st)
+    r = PHONE_BTN
+    bob = int(abs(math.sin(t / 10)) * 4) if n else 0
+    hover = r.collidepoint(pygame.mouse.get_pos()) if pygame.mouse.get_focused() else False
+    chip(scr, r.x, r.y - bob, r.w, r.h, (255, 206, 90) if hover else (150, 160, 200))
+    # badan HP mini
+    px, py = r.x + 22, r.y + 12 - bob
+    pygame.draw.rect(scr, OUT, (px - 2, py - 2, 36, 58), border_radius=9)
+    pygame.draw.rect(scr, (60, 62, 76), (px, py, 32, 54), border_radius=8)
+    for yy in range(46):
+        k = yy / 45
+        pygame.draw.line(scr, (int(90 + 140 * k), int(170 + 40 * k), int(250 - 60 * k)), (px + 3, py + 4 + yy),
+                         (px + 28, py + 4 + yy))
+    pygame.draw.rect(scr, (60, 62, 76), (px, py, 32, 54), 3, border_radius=8)
+    pygame.draw.circle(scr, OUT, (px + 16, py + 6), 2)
+    for i in range(2):
+        for j in range(2):
+            pygame.draw.rect(scr, (255, 255, 255), (px + 7 + i * 10, py + 18 + j * 12, 7, 7), border_radius=2)
+    # tuts H
+    pygame.draw.rect(scr, OUT, (r.right - 30, r.bottom - 30 - bob, 24, 22), border_radius=6)
+    pygame.draw.rect(scr, (236, 236, 244), (r.right - 30, r.bottom - 32 - bob, 24, 22), border_radius=6)
+    text(scr, "H", r.right - 18, r.bottom - 32 - bob, 20, (40, 40, 50), "center", shadow=False)
+    if n:
+        pygame.draw.circle(scr, OUT, (r.right - 6, r.y + 6 - bob), 13)
+        pygame.draw.circle(scr, (240, 60, 60), (r.right - 6, r.y + 6 - bob), 11)
+        text(scr, str(min(9, n)), r.right - 6, r.y - 4 - bob, 20, WHITE, "center", shadow=False)
+
+
 def _last_day():
     import story
     return story.LAST_DAY
