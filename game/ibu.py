@@ -77,6 +77,8 @@ IBU_KERJA = [
 def talk(st):
     """Obrolan berikutnya dengan Ibu sesuai tahap cerita (+10 energi, sekali sehari)."""
     f = st["flags"]
+    import phone
+    phone.bump(st, "ibu", 4, "ngobrol")
     mq = st.get("mq", 0)
     if st.get("job"):
         pool, key = IBU_KERJA, "ibu_k"

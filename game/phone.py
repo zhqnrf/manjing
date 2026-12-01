@@ -26,6 +26,7 @@ APPS = [  # id, label, warna, glyph
     ("dompet", "Dompet", (250, 150, 40), "dompet"), ("misi", "Misi", (150, 100, 230), "misi"),
     ("peta", "Peta", (230, 70, 80), "peta"), ("galeri", "Galeri", (240, 110, 170), "galeri"),
     ("musik", "Musik", (30, 30, 40), "musik"), ("setelan", "Setelan", (120, 130, 150), "setelan"),
+    ("hub", "Hubungan", (236, 76, 120), "hati"),
 ]
 CLOCK = {0: "07:15", 1: "12:30", 2: "16:45", 3: "21:10"}
 WALL = {0: ((120, 190, 250), (250, 220, 170)), 1: ((70, 150, 240), (170, 220, 250)),
@@ -75,6 +76,21 @@ GENERIC = [("Halo, apa kabar?", ["Baik! Kamu gimana di sana?", "Alhamdulillah se
 RANI_LINES = ["Aku lihat cincin di mal, 8 juta. Kode keras, ya.",
               "Kamu tuh baik. Tapi baik aja nggak cukup buat nikah, Sayang.",
               "Aku juga capek, tahu. Tiap hari Mama bandingin aku sama sepupuku yang udah nikah."]
+
+
+BASE_REL = {"ibu": 70, "dinda": 65, "bayu": 55, "dimas": 35}
+
+
+def bump(st, key, n, why="umum"):
+    """Naikkan keakraban (sekali per hari per alasan)."""
+    import saga
+    f = st["flags"]
+    tag = f"akrab_{key}_{why}_{st['day']}"
+    if f.get(tag):
+        return
+    f[tag] = True
+    r_ = saga.rel(st)
+    r_[key] = min(100, r_.get(key, BASE_REL.get(key, 40)) + n)
 
 
 def contacts(st):
@@ -142,6 +158,10 @@ def glyph(s, kind, r):
         pygame.draw.line(s, c, (cx - 3, cy + 9), (cx - 3, cy - 14), 3)
         pygame.draw.line(s, c, (cx + 15, cy + 6), (cx + 15, cy - 17), 3)
         pygame.draw.line(s, c, (cx - 3, cy - 14), (cx + 15, cy - 17), 5)
+    elif kind == "hati":
+        pygame.draw.circle(s, c, (cx - 8, cy - 4), 10)
+        pygame.draw.circle(s, c, (cx + 8, cy - 4), 10)
+        pygame.draw.polygon(s, c, [(cx - 17, cy), (cx + 17, cy), (cx, cy + 18)])
     elif kind == "setelan":
         pygame.draw.circle(s, c, (cx, cy), 15)
         for k in range(8):
@@ -443,6 +463,7 @@ class Phone:
         elif who in CHAT:
             pool = dict(CHAT[who])[msg]
             reply = random.choice(pool)
+            bump(st, who.lower(), 3, "chat")
             if who in ("Ibu", "Dinda") and f.get("chat_energi") != day:
                 f["chat_energi"] = day
                 st["energy"] = min(100, st["energy"] + 5)
@@ -606,12 +627,12 @@ class Phone:
         for k, line in enumerate(glines):
             text(s, line, 36, 268 + k * 22, 19, (255, 236, 170), shadow=False)
         # ikon aplikasi
-        gx, gy = 22, h - 300
+        gx, gy = 22, h - 326
         cell = (w - 44) // 4
         badge = unread(st)
         for idx, (aid, label, col, gl) in enumerate(APPS):
             cx = gx + (idx % 4) * cell + cell // 2
-            cy = gy + (idx // 4) * 110
+            cy = gy + (idx // 4) * 92
             sel = idx == self.i
             ic = icon(gl, col)
             if sel:
@@ -664,10 +685,10 @@ class Phone:
         st = self.st
         w, h = s.get_size()
         meta = {a[0]: a for a in APPS}[self.app]
-        subs = {"dompet": "Saldo & tagihan", "misi": "Tujuan hidup di rantau", "galeri": "Kenang-kenangan",
+        subs = {"hub": "Hati & keakraban", "dompet": "Saldo & tagihan", "misi": "Tujuan hidup di rantau", "galeri": "Kenang-kenangan",
                 "telp": "Panggilan suara", "musik": "Lagu latar game"}
         self.header(s, meta[1], meta[2], subs.get(self.app))
-        self.hint(s, "Esc: kembali" if self.app in ("misi", "galeri") else
+        self.hint(s, "Esc: kembali" if self.app in ("misi", "galeri", "hub") else
                   ("Panah: pilih   Enter: putar   Esc: kembali" if self.app == "musik" else
                    ("Panah: pilih   Enter: telepon   Esc: kembali" if self.app == "telp" else
                     "Panah: pilih   Enter: bayar   Esc: kembali")))
@@ -725,6 +746,9 @@ class Phone:
                 text(s, chip, r.right - cw // 2 - 10, r.y + 15, 14, WHITE, "center", shadow=False)
                 y += 54
             return
+        if self.app == "hub":
+            self.relations(s, y)
+            return
         if self.app == "galeri":
             import hadiah
             got = st.get("galeri", [])
@@ -771,6 +795,67 @@ class Phone:
             y += 58
         if self.app == "dompet" and not rows:
             text(s, "Belum ada tagihan.", w // 2, y + 20, 22, (120, 120, 130), "center")
+
+    def relations(self, s, y):
+        """Meter hati & keakraban dengan orang-orang terdekat."""
+        import saga
+        import gender
+        st = self.st
+        f = st["flags"]
+        mq = st.get("mq", 0)
+        r_ = saga.rel(st)
+        w = s.get_width()
+        partner = gender.cast("Laras")
+        rows = []
+        if mq >= 11 or r_.get("laras", 0) > 0:
+            v = r_.get("laras", 0)
+            if f.get("married"):
+                lab, note = ("Suami" if st.get("gender") == "p" else "Istri"), "Sudah menikah. Keluarga kecilmu."
+            elif v >= 100:
+                lab, note = "Calon pasangan", "Hati penuh! Siap dilamar (Bab 4)."
+            else:
+                lab, note = "Calon pasangan", "Ngobrol, kencan, chat & bantu kedai."
+            rows.append((partner, lab, v, (240, 90, 140), note))
+        else:
+            rows.append(("???", "Jodoh", 0, (200, 200, 210), "Belum bertemu. Nanti di Bandung..."))
+        if mq >= 9:
+            v = r_.get("rani", 45)
+            rows.append((gender.cast("Rani"), "Mantan" if (f.get("rani_putus") or mq >= 11) else "Pacar", v,
+                         (250, 140, 90), "Hubungan rumit." if mq < 11 else "Sudah berakhir."))
+        for key, nm, lab, col in (("ibu", "Ibu", "Keluarga", (90, 170, 250)), ("dinda", "Dinda", "Keluarga", (90, 170, 250)),
+                                  ("bayu", "Bayu", "Sahabat", (90, 200, 150)), ("dimas", "Dimas", "Teman", (150, 130, 230))):
+            if key == "bayu" and not f.get("bayu_met"):
+                continue
+            if key == "dimas" and mq < 3:
+                continue
+            rows.append((gender.cast(nm), lab, r_.get(key, BASE_REL[key]), col, None))
+        for nm, lab, v, col, note in rows:
+            h_ = 74 if note else 58
+            if y + h_ > s.get_height() - 60:
+                break
+            r = pygame.Rect(14, y, w - 28, h_)
+            pygame.draw.rect(s, (255, 255, 255), r, border_radius=14)
+            pygame.draw.rect(s, (230, 232, 240), r, 1, border_radius=14)
+            if nm != "???":
+                pygame.draw.circle(s, (240, 240, 244), (r.x + 30, r.y + 28), 22)
+                s.blit(avatar(nm, 40), (r.x + 10, r.y + 8))
+            else:
+                pygame.draw.circle(s, (220, 222, 230), (r.x + 30, r.y + 28), 20)
+                text(s, "?", r.x + 30, r.y + 14, 28, (150, 150, 160), "center")
+            text(s, nm, r.x + 62, r.y + 8, 20, (30, 30, 40))
+            text(s, lab, r.x + 62 + font(20).size(nm)[0] + 10, r.y + 11, 15, col)
+            bx, bw = r.x + 62, r.w - 120
+            pygame.draw.rect(s, (236, 236, 242), (bx, r.y + 36, bw, 10), border_radius=5)
+            pygame.draw.rect(s, col, (bx, r.y + 36, int(bw * v / 100), 10), border_radius=5)
+            text(s, f"{v}", r.right - 40, r.y + 30, 18, (90, 90, 100))
+            if lab in ("Calon pasangan", "Pacar", "Suami", "Istri", "Mantan") and nm != "???":
+                hx, hy = r.right - 22, r.y + 16
+                pygame.draw.circle(s, col, (hx - 4, hy - 2), 5)
+                pygame.draw.circle(s, col, (hx + 4, hy - 2), 5)
+                pygame.draw.polygon(s, col, [(hx - 9, hy), (hx + 9, hy), (hx, hy + 9)])
+            if note:
+                text(s, note, bx, r.y + 52, 15, (120, 120, 132))
+            y += h_ + 8
 
     WALLET = {"debt200": ((230, 80, 70), "Rp", "Bayar"), "debtall": ((60, 170, 100), "ok", "Lunasi"),
               "spp": ((70, 130, 230), "buku", "Bayar"), "ibu": ((240, 110, 160), "hati", "Kirim")}

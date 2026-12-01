@@ -14,6 +14,7 @@ NAMES = {
     "bekal": "Bekal Nasi Bungkus dari Ibu",
     "uang": "Uang Patungan Rp 30.000",
     "surat": "Surat Pengantar Pak Kades",
+    "kopi": "Kopi Senja Selamanya",
 }
 
 _cur = None        # [jenis, caption, t]
@@ -130,7 +131,21 @@ def _surat():
     return s
 
 
-ART = {"gelang": _gelang, "kaos": _kaos, "bekal": _bekal, "uang": _uang, "surat": _surat}
+def _kopi():
+    s = pygame.Surface((300, 220), pygame.SRCALPHA)
+    pygame.draw.ellipse(s, (0, 0, 0, 50), (60, 180, 180, 24))
+    pygame.draw.polygon(s, OUT, [(92, 40), (208, 40), (196, 196), (104, 196)])
+    pygame.draw.polygon(s, (236, 240, 246), [(96, 44), (204, 44), (193, 192), (107, 192)])
+    pygame.draw.polygon(s, (120, 70, 40), [(100, 100), (200, 100), (194, 190), (106, 190)])   # kopi
+    pygame.draw.polygon(s, (236, 214, 180), [(99, 70), (201, 70), (200, 100), (100, 100)])   # susu
+    pygame.draw.rect(s, (40, 120, 80), (110, 120, 80, 34), border_radius=8)                  # stiker
+    text(s, "KOPI", 150, 124, 22, (255, 255, 255), "center")
+    pygame.draw.rect(s, OUT, (84, 30, 132, 14), border_radius=6)                              # tutup
+    pygame.draw.line(s, (220, 60, 60), (170, 34), (190, 4), 6)                               # sedotan
+    return s
+
+
+ART = {"kopi": _kopi, "gelang": _gelang, "kaos": _kaos, "bekal": _bekal, "uang": _uang, "surat": _surat}
 
 
 def update():

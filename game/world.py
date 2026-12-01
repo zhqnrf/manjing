@@ -367,3 +367,18 @@ for _city, _bid, _nm in (("jakarta", "rs_jkt", "RSUD Jakarta"), ("bandung", "rs_
         _bs.append({"id": _bid, "type": "klinik", "name": _nm, "x": 0, "w": 130})
 LOOKS.setdefault("Barista Senior", make_look(skin=(200, 150, 106), hair=(30, 24, 22), shirt=(60, 40, 30),
                                              pants=(40, 40, 44), apron=True, top="kaos"))
+
+# calon pasangan tokoh cewek (acak)
+LOOKS["Arya"] = make_look(skin=(196, 146, 100), hair=(26, 22, 22), shirt=(70, 110, 180), pants=(40, 44, 60),
+                          style="rapi", top="kemeja", glasses=True)
+LOOKS["Fajar"] = make_look(skin=(176, 124, 84), hair=(30, 24, 22), shirt=(220, 120, 60), pants=(60, 56, 50),
+                           style="jabrik", top="kaos")
+LOOKS["Rizky"] = make_look(skin=(214, 166, 120), hair=(50, 34, 26), shirt=(60, 150, 110), pants=(50, 50, 60),
+                           top="jaket")
+
+# Pos Ronda Rejoso: tempat Bapak nongkrong (rokok & judi online) setelah kamu merantau
+if not any(b["id"] == "ronda_desa" for b in CITIES["desa"]["buildings"]):
+    CITIES["desa"]["buildings"].append({"id": "ronda_desa", "type": "ronda", "name": "Pos Ronda Rejoso", "x": 0, "w": 56,
+                                         "owner": "Bapak"})
+LOOKS["Polisi"] = make_look(skin=(190, 140, 100), hair=(26, 22, 22), shirt=(150, 120, 80), pants=(60, 50, 40),
+                            hat="topi", hatc=(60, 50, 40), top="seragam")

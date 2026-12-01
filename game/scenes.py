@@ -209,7 +209,7 @@ def text_speed(game):
 
 
 class DialogScene(Scene):
-    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama", "layat": "drama"}
+    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama", "layat": "drama", "rusak": "drama", "penjara": "drama"}
 
     def track(self):
         if getattr(self, "force_track", None):
@@ -702,6 +702,8 @@ def start_new(game, n, name, gender="l"):
     import gender as gmod
     game.state = new_state(name, 1, n)
     game.state["gender"] = gender
+    if gender == "p":
+        game.state["jodoh"] = random.choice(gmod.JODOH_P)
     gmod.apply(game.state)
     save_game(game.state)
     lines = story.INTRO[:1] + gmod.opening(game.state) + story.INTRO[1:]
@@ -938,7 +940,7 @@ class EndingScene(Scene):
                 st["job"] = None
                 st["failed"] = True
                 save_game(st)
-        self.sfx.play("win" if good else ("st_drama" if eid == "pundak" else "bad"))
+        self.sfx.play("win" if good else ("st_drama" if eid in ("pundak", "darah") else "bad"))
 
     def update(self):
         super().update()
@@ -946,7 +948,7 @@ class EndingScene(Scene):
             self.game.change(TitleScene(self.game))
 
     def track(self):
-        return "drama" if self.eid == "pundak" else "judul"
+        return "drama" if self.eid in ("pundak", "darah") else "judul"
 
     def draw(self, low):
         if self.eid == "pundak":
@@ -960,6 +962,10 @@ class EndingScene(Scene):
                 pygame.draw.rect(low, (240, 236, 220), (x, 112, 3, 8))
                 fl = 2 + (self.t // 6 + k) % 2
                 pygame.draw.circle(low, (255, 200, 90), (x + 1, 110 - fl // 2), fl)
+            return
+        if self.eid == "darah":
+            import akhir
+            akhir.bg_penjara(low, self.t)
             return
         if self.good:
             bg_sky(low, (90, 160, 240), (250, 230, 170))
@@ -978,7 +984,8 @@ class EndingScene(Scene):
             akhir.draw_memorial(scr, self)
             return
         st = self.st or {}
-        head = "SELAMAT!" if self.good else ("SELAMAT JALAN..." if self.eid == "pundak" else "PULANG KAMPUNG...")
+        head = "SELAMAT!" if self.good else ("SELAMAT JALAN..." if self.eid == "pundak" else
+                                             ("TAMAT." if self.eid == "darah" else "PULANG KAMPUNG..."))
         text(scr, head, SW // 2, 30, 80, YELLOW if self.good else ((210, 220, 255) if self.eid == "pundak" else RED),
              "center")
         import portrait
@@ -1102,11 +1109,11 @@ class GalleryScene(Scene):
             ok = eid in got
             x = 110 if i % 2 == 0 else SW // 2 + 20
             if i % 2 == 0 and i:
-                y += 100
-            r = pygame.Rect(x, y, SW // 2 - 130, 88)
+                y += 88
+            r = pygame.Rect(x, y, SW // 2 - 130, 80)
             panel(scr, r, color=(40, 40, 70) if ok else (30, 30, 40), alpha=240)
             text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 10, 30, YELLOW if ok else GREY)
-            for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 22,
+            for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 20,
                                           r.w - 40)[:2]):
-                text(scr, line, r.x + 20, r.y + 44 + k * 22, 22, WHITE if ok else GREY)
+                text(scr, line, r.x + 20, r.y + 42 + k * 20, 20, WHITE if ok else GREY)
         text(scr, "Enter/Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")

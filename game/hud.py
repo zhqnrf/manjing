@@ -167,6 +167,17 @@ def draw(scr, scene):
         right_limit = SW - 14 - dw - 12
     else:
         right_limit = SW - 14
+    # pengingat mandi
+    if st.get("bersih", 100) < 35:
+        lab = "Badan bau! Waktunya mandi"
+        lw = font(22).size(lab)[0] + 58
+        rx = SW - 14 - lw
+        ry = yy + (46 if st.get("debt", 0) > 0 else 0) + (46 if st["flags"].get("lelah", 0) >= 4 else 0)
+        chip(scr, rx, ry, lw, 36, (120, 200, 255))
+        cxm, cym = rx + 24, ry + 16
+        pygame.draw.circle(scr, (120, 200, 255), (cxm, cym + 3), 7)
+        pygame.draw.polygon(scr, (120, 200, 255), [(cxm - 6, cym + 1), (cxm + 6, cym + 1), (cxm, cym - 10)])
+        text(scr, lab, rx + 44, ry + 7, 22, (170, 220, 255))
     # tanda kelelahan
     lel = st["flags"].get("lelah", 0)
     if lel >= 4:

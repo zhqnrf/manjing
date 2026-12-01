@@ -86,6 +86,8 @@ def talk(st):
         st["energy"] = min(100, st["energy"] + 10)
         lines.append(("", "Ketawa bareng sahabat lama. Energi +10."))
     f["bayu_met"] = True
+    import phone
+    phone.bump(st, "bayu", 5, "ngobrol")
     return lines
 
 
@@ -143,6 +145,8 @@ def mancing_done(scene):
         else:
             lines.append("Seri! Es tehnya patungan.")
         st["flags"]["mancing_n"] = st["flags"].get("mancing_n", 0) + 1
+        import phone
+        phone.bump(st, "bayu", 8, "mancing")
         scene.result("MANCING SELESAI", lines)
     return done
 

@@ -304,3 +304,125 @@ def tragic(scene):
     d = DialogScene(g, lines, end)
     d.force_track = "drama"
     g.change(d)
+
+
+
+# ------------------------------------------------------------------ Pos Ronda Rejoso & ending 'Darah di Pos Ronda'
+def pos_ronda(scene, b):
+    """Pulang dari rantau, Bapak kedapatan merokok & main judi online di pos ronda."""
+    from scenes import Menu
+    st = scene.st
+    f = st["flags"]
+    here = st.get("slot", 0) >= 2 and st.get("mq", 0) >= 3 and not f.get("bapak_berubah") and not f.get("bapak_pergi")
+    if not here:
+        scene.say([("", "Pos ronda sepi. Hanya kentongan yang tergantung dan puntung rokok berserakan.")])
+        return
+    first = not f.get("ronda_bapak_lihat")
+    f["ronda_bapak_lihat"] = True
+    intro = [("", "Asap rokok mengepul di Pos Ronda Rejoso. Di bawah lampu redup, Bapak menunduk ke layar HP."),
+             ("", "Suara notifikasi slot online berbunyi berulang-ulang. Di sampingnya, tiga bungkus rokok kosong."),
+             ("Bapak", "[kaget]Lho, kamu pulang? ...Pas sekali. Kirimi Bapak dua ratus ribu, Bapak lagi nanggung."),
+             ("{N}", "[marah](Uang yang aku kirim untuk SPP Dinda dan obat Ibu... habis di sini.)")]
+    if not first:
+        intro = intro[:1] + [("Bapak", "[marah]Ngapain lagi kamu ke sini? Mau ceramah lagi?")]
+
+    def pick(v):
+        if v == "tegur":
+            f["bapak_tolak"] = f.get("bapak_tolak", 0) + 1
+            st["rep"] += 1
+            scene.say([("{N}", "Pak. Aku capek kerja di rantau tiap hari. Ibu jualan sampai pingsan. Tolong berhenti."),
+                       ("Bapak", "[marah]...Sudah, pergi sana. Jangan ganggu Bapak."),
+                       ("", "Bapak membuang muka. Tapi tangannya berhenti menekan layar sebentar. Reputasi +1")])
+        elif v == "pergi":
+            scene.say([("", "Kamu berbalik dan pulang. Dadamu sesak, tapi kamu memilih diam malam ini.")])
+        elif v == "amarah":
+            scene.menu = Menu("KAMU YAKIN?", [("Tidak. Tarik napas, pergi dari sini.", "batal"),
+                                              ("Ya. Luapkan semuanya. (tidak bisa ditarik kembali)", "ya")],
+                              lambda w: darah(scene) if w == "ya" else scene.say(
+                                  [("", "Kamu mengepalkan tangan, lalu melepasnya. Kamu berjalan pergi dengan gemetar.")]),
+                              lambda: None, ["Amarah sesaat bisa menghancurkan semua yang ingin kamu lindungi."])
+    scene.say(intro, lambda: setattr(scene, "menu", Menu(
+        "POS RONDA REJOSO", [("Tegur Bapak baik-baik", "tegur"), ("Pergi saja", "pergi"),
+                             ("Luapkan amarah pada Bapak", "amarah")], pick, lambda: None,
+        ["Bapak sedang judi online dengan uang kirimanmu."])))
+
+
+def bg_rusak(low, t):
+    """Rumah keluarga porak-poranda malam hari, lampu polisi berkedip."""
+    for y in range(H):
+        k = y / H
+        pygame.draw.line(low, (int(20 + 20 * k), int(22 + 16 * k), int(40 + 20 * k)), (0, y), (W, y))
+    pygame.draw.rect(low, (60, 54, 50), (0, 120, W, H - 120))
+    pygame.draw.rect(low, (120, 100, 80), (110, 56, 120, 64))
+    pygame.draw.polygon(low, (90, 44, 40), [(100, 58), (170, 26), (240, 58)])
+    pygame.draw.polygon(low, (20, 18, 24), [(150, 26), (176, 30), (164, 46)])               # atap jebol
+    for wx in (124, 202):                                                                   # jendela pecah
+        pygame.draw.rect(low, (30, 30, 40), (wx, 74, 22, 18))
+        pygame.draw.line(low, (170, 190, 210), (wx, 74), (wx + 22, 92))
+        pygame.draw.line(low, (170, 190, 210), (wx + 22, 74), (wx + 6, 92))
+    pygame.draw.rect(low, (40, 30, 24), (160, 84, 22, 36))                                  # pintu roboh
+    pygame.draw.polygon(low, (90, 64, 44), [(160, 120), (190, 112), (196, 122), (166, 128)])
+    for k in range(9):                                                                      # barang berserakan
+        x = 40 + (k * 37) % 250
+        pygame.draw.rect(low, [(150, 110, 70), (200, 200, 190), (120, 60, 50)][k % 3], (x, 130 + (k * 7) % 30, 10, 6))
+    for x in range(0, W, 26):                                                               # garis polisi
+        pygame.draw.line(low, (250, 210, 40) if (x // 26) % 2 else (30, 30, 30), (x, 112), (x + 26, 110), 2)
+    on = (t // 10) % 2
+    glow = pygame.Surface((W, H), pygame.SRCALPHA)
+    glow.fill((220, 40, 40, 40) if on else (40, 80, 240, 40))
+    low.blit(glow, (0, 0))
+    pygame.draw.rect(low, (230, 230, 236), (250, 128, 54, 20))                              # mobil polisi
+    pygame.draw.rect(low, (30, 30, 34), (250, 140, 54, 6))
+    pygame.draw.rect(low, (240, 60, 60) if on else (60, 100, 250), (268, 122, 8, 6))
+    pygame.draw.rect(low, (60, 100, 250) if on else (240, 60, 60), (278, 122, 8, 6))
+
+
+def bg_penjara(low, t):
+    low.fill((52, 54, 60))
+    pygame.draw.rect(low, (70, 72, 78), (0, 120, W, 60))
+    pygame.draw.rect(low, (120, 140, 160), (240, 30, 40, 26))                               # jendela kecil
+    for x in range(244, 280, 8):
+        pygame.draw.line(low, (40, 40, 46), (x, 30), (x, 56), 2)
+    pygame.draw.polygon(low, (110, 130, 150), [(240, 56), (280, 56), (300, 120), (220, 120)])
+    for x in range(10, W, 22):                                                              # jeruji
+        pygame.draw.rect(low, (30, 30, 36), (x, 0, 5, H))
+    pygame.draw.rect(low, (30, 30, 36), (0, 20, W, 5))
+
+
+scenes.BACKGROUNDS["rusak"] = bg_rusak
+scenes.BACKGROUNDS["penjara"] = bg_penjara
+
+
+def darah(scene):
+    """Ending 'Darah di Pos Ronda' (tanpa detail kekerasan; fokus ke akibatnya)."""
+    st = scene.st
+    g = scene.game
+    lines = [
+        ("desa", "Bapak", "[marah]Apa?! Mau sok jadi orang suci kamu? Bapak yang besarkan kamu! (mendorongmu keras)"),
+        ("desa", "{N}", "[marah]SPP Dinda! Obat Ibu! Semua habis ke HP itu, Pak! SEMUANYA!"),
+        ("desa", "", "Amarah yang ditahan bertahun-tahun meledak dalam satu malam. Teriakan, benturan... lalu sunyi."),
+        ("desa", "", "Bapak tergeletak di lantai pos ronda. Tidak bergerak lagi. HP-nya masih berbunyi: 'Coba lagi, bonus menanti!'"),
+        ("desa", "{N}", "[kaget]Pak...? Pak, bangun... Pak! Aku nggak bermaksud... aku nggak..."),
+        ("rusak", "", "Sirene. Lampu biru-merah memantul di dinding rumah-rumah Rejoso. Warga berkerumun."),
+        ("rusak", "Polisi", "Saudara {N}, Anda kami amankan. Ikut kami ke kantor polisi."),
+        ("rusak", "Ibu", "[nangis]Jangan bawa anakku! Ya Allah... suamiku... anakku... dua-duanya..."),
+        ("rusak", "", "Malam itu juga penagih pinjol datang. Mendengar kabar, mereka mengangkut apa saja yang tersisa."),
+        ("rusak", "", "Jendela pecah, pintu roboh. Rumah kecil keluarga itu porak-poranda."),
+        ("rusak", "Dinda", "[nangis]Kak... kenapa... Sekarang Dinda sama Ibu tinggal di mana..."),
+        ("penjara", "", "Rumah tahanan. Di balik jeruji, {N} memandangi gelang manik dari Dinda yang masih melingkar di tangan."),
+        ("penjara", "{N}", "[sedih](Aku merantau untuk menyelamatkan keluarga. Pulang-pulang, aku sendiri yang menghancurkannya.)"),
+    ]
+    body = ("{N} divonis bersalah. Dalam satu malam, Ibu dan Dinda kehilangan suami, kakak, dan rumah. "
+            "Amarah yang tidak dikendalikan menghancurkan semua yang ingin kamu lindungi. "
+            "Kalau kamu sedang sangat marah pada seseorang: berhenti, pergi dulu, dan bicaralah pada orang yang kamu percaya.")
+    import story
+    from scenes import DialogScene, EndingScene
+    from engine import save_game
+
+    def end():
+        g.change(EndingScene(g, False, "Darah di Pos Ronda", story.N(st, body), "darah"))
+    st["failed"] = True
+    save_game(st)
+    d = DialogScene(g, lines, end)
+    d.force_track = "drama"
+    g.change(d)

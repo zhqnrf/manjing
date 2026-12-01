@@ -234,3 +234,73 @@ class CoffeeScene(Scene):
             text(scr, f"{len(self.scores)} minuman, tip {rupiah(self.money)}", SW // 2, SH // 2 - 10, 36, GREEN, "center")
             if self.over > 40:
                 text(scr, "Enter: lanjut", SW // 2, SH // 2 + 55, 30, CREAM, "center")
+
+
+
+# ====================================================================== MANDI
+class MandiScene(Scene):
+    """Mandi pakai gayung: byur! Badan bersih lagi."""
+    LEN = 170
+
+    def track(self):
+        return None
+
+    def __init__(self, game, then):
+        super().__init__(game)
+        self.then = then
+        self.drops = []
+
+    def update(self):
+        super().update()
+        t = self.t
+        if t in (30, 75, 120):
+            self.sfx.play("st_pulau")
+            import fx
+            fx.boom(SW // 2 + 60, 250, "BYUR!", 1.0, (120, 200, 255))
+        if t % 45 > 28 and t % 45 < 40:
+            for _ in range(4):
+                self.drops.append([172 + random.uniform(-6, 6), 104.0, random.uniform(-1.0, 1.0), random.uniform(0, 1), 34])
+        for d in self.drops:
+            d[0] += d[2]
+            d[1] += 2.2 + d[3]
+            d[4] -= 1
+        self.drops = [d for d in self.drops if d[4] > 0 and d[1] < 172]
+        if t > self.LEN or (t > 25 and self.inp.p(CONFIRM)):
+            then, self.then = self.then, None
+            if then:
+                then()
+
+    def draw(self, low):
+        low.fill((170, 206, 214))
+        for y in range(0, H, 12):                                       # keramik dinding
+            pygame.draw.line(low, (150, 190, 200), (0, y), (W, y))
+        for x in range(0, W, 12):
+            pygame.draw.line(low, (150, 190, 200), (x, 0), (x, 120))
+        pygame.draw.rect(low, (110, 140, 150), (0, 120, W, 60))
+        pygame.draw.rect(low, (70, 140, 180), (210, 92, 80, 40))        # bak mandi
+        pygame.draw.rect(low, (120, 190, 220), (214, 96, 72, 10))
+        pygame.draw.rect(low, (40, 90, 120), (210, 92, 80, 40), 2)
+        sp.draw_person(low, data.PLAYER_LOOK | {"shirt": (236, 236, 236), "top": "kaos"}, 168, 160, "idle",
+                       (self.t // 20) % 2, 1)
+        # gayung di atas kepala
+        ph = self.t % 45
+        pour = ph >= 28
+        gx, gy = (176, 98) if pour else (196, 112)          # gayung diangkat ke atas kepala lalu diguyur
+        pygame.draw.ellipse(low, (30, 20, 16), (gx - 8, gy - 5, 16, 11))
+        pygame.draw.ellipse(low, (240, 120, 60), (gx - 7, gy - 4, 14, 9))
+        hx, hy = (gx + 10, gy - 4) if pour else (gx + 9, gy + 4)
+        pygame.draw.line(low, (240, 120, 60), (gx + 5, gy), (hx, hy), 3)
+        if pour:
+            pygame.draw.line(low, (190, 230, 250), (gx - 2, gy + 4), (gx - 4, gy + 12), 3)
+        for x, y, vx, vy, life in self.drops:
+            pygame.draw.line(low, (220, 240, 255), (int(x), int(y)), (int(x), int(y) + 3))
+        for k in range(10):                                             # uap tipis
+            x = (k * 37 + self.t // 2) % W
+            y = 20 + (k * 13 + self.t // 4) % 40
+            low.set_at((x, y), (200, 226, 232))
+            low.set_at((x + 1, y), (200, 226, 232))
+
+    def draw_ui(self, scr):
+        text(scr, "Mandi dulu biar segar...", SW // 2, 40, 40, WHITE, "center")
+        if self.t > 25:
+            text(scr, "Enter: selesai", SW // 2, SH - 50, 26, CREAM, "center")

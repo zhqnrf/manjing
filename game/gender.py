@@ -56,6 +56,9 @@ def tx(s):
         out = out.replace(a, b)
     for pat, rep in _WORDS_P:
         out = pat.sub(rep, out)
+    if JODOH != "Bagas":                                 # pasangan acak: ganti nama di semua kalimat
+        out = re.sub(r"\bBagas\b", JODOH, out)
+        out = re.sub(r"\bBAGAS\b", JODOH.upper(), out)
     if len(_memo) > 4000:
         _memo.clear()
     _memo[s] = out
@@ -79,14 +82,21 @@ PORTRAIT_P = {"skin": (226, 174, 130), "hair": (44, 30, 30), "hairstyle": "gondr
               "top": "kemeja", "face_w": 18}
 
 
+JODOH_P = ["Bagas", "Arya", "Fajar", "Rizky"]       # calon pasangan tokoh cewek (dipilih acak)
+JODOH = "Bagas"
+
+
 def apply(st):
     """Pasang tampilan & teks untuk profil ini (dipanggil tiap ganti state)."""
-    global CUR
+    global CUR, JODOH
     g = (st or {}).get("gender", "l")
-    if g == CUR and st is not None and getattr(apply, "_done", False):
+    j = (st or {}).get("jodoh") or "Bagas"
+    if g == CUR and j == JODOH and st is not None and getattr(apply, "_done", False):
         return
     apply._done = True
     CUR = g
+    JODOH = j
+    CAST_P["Laras"] = j
     _memo.clear()
     import data
     from sprites import make_look

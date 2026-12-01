@@ -730,7 +730,7 @@ assert G.state["gender"] == "p" and G.state["name"] == "Cika", (G.state["gender"
 assert any("Juragan Harto" in m for _, _, m in G.scene.lines)
 frames(30)
 shot("04b_bapak_marah_cewek")
-assert gender.tx("Ketemu Laras dan Rani, Mas.") == "Ketemu Bagas dan Reza, Mbak.", gender.tx("Ketemu Laras dan Rani, Mas.")
+assert gender.tx("Ketemu Laras dan Rani, Mas.") == f"Ketemu {G.state['jodoh']} dan Reza, Mbak.", gender.tx("Ketemu Laras dan Rani, Mas.")
 assert gender.tx("Mas Joko") == "Mas Joko"
 G.state.update(job="bank", mq=12, city="bandung", money=5000000, b2=1, day=20)
 for ev, choice in [("jodoh_p", "Tolak"), ("hamil", None)]:
@@ -748,11 +748,11 @@ for ev, choice in [("jodoh_p", "Tolak"), ("hamil", None)]:
         else:
             break
 assert G.state["flags"].get("tolak_harto")
-assert city.stand_npc(G.state, {"type": "kedai"}) in ("Bagas", None)
+assert city.stand_npc(G.state, {"type": "kedai"}) in (G.state["jodoh"], None)
 G.state.update(mq=13, debt=0)
 saga.propose(G.scene)
 frames(5)
-assert scene() == "DialogScene" and any("Bagas" in w for _, w, _ in G.scene.lines)
+assert scene() == "DialogScene" and any(G.state["jodoh"] in w for _, w, _ in G.scene.lines)
 shot("27_nikah_cewek")
 G.state = None
 frames(3)

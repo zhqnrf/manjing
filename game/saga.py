@@ -43,6 +43,7 @@ ENDINGS = [
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
     ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
     ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
+    ("darah", "Darah di Pos Ronda", "Meluapkan amarah pada Bapak di pos ronda. Ending tercepat & paling kelam."),
     ("pundak", "Pundak yang Terlalu Berat", "Menanggung semuanya tanpa pernah istirahat, sampai tubuh menyerah."),
 ]
 
@@ -252,6 +253,11 @@ def work_done(scene, r):
     st["work_total"] = st.get("work_total", 0) + 1
     st["energy"] = max(0, st["energy"] - 35)
     st["slot"] = min(3, st["slot"] + 2)
+    if st.get("bersih", 100) < 35:
+        st["rep"] = max(0, st["rep"] - 1)
+        bau = True
+    else:
+        bau = False
     frac = r.get("frac", r["perfect"] / 12)
     frac = max(0.0, min(1.0, frac))
     bonus = int(frac * 12) * 5000
@@ -260,6 +266,8 @@ def work_done(scene, r):
              f"Bonus kinerja {rupiah(bonus)}. Masuk minggu ini: {st['work_days']}/5 hari."]
     if "frac" in r and r.get("money"):
         lines.append(f"Tip & insentif: {rupiah(r['money'] // 4)}")
+    if bau:
+        lines.append("Rekan kerja menutup hidung... kamu belum mandi. Reputasi -1")
     if frac >= 0.75:
         st["rep"] += 1
         lines.append("Atasan memujimu di rapat. Reputasi +1")
@@ -330,6 +338,9 @@ def new_day(st):
     # kejadian acak
     if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
         ev.append("bapak_minta")
+    if mq in (9, 10) and not f.get("rani_putus") and random.random() < 0.22 and f.get("dugem_day") != st["day"]:
+        f["dugem_day"] = st["day"]
+        ev.append("rani_dugem")
     elif st.get("debt", 0) > 0 and random.random() < 0.5:
         out.append("SMS: \"BAYAR HUTANG BAPAK ANDA. KAMI TAHU ALAMAT KOS ANDA.\"")
     if st.get("debt", 0) >= DC_BATAS and f.get("dc_day") != st["day"]:
@@ -466,9 +477,42 @@ def _menu(scene, title, opts, pick, info=None):
     scene.menu = Menu(title, opts, pick, None, info or [], width=980)
 
 
+def rani_dugem(scene):
+    st = scene.st
+    f = st["flags"]
+    r_ = rel(st)
+    cost = 150000
+
+    def pick(v):
+        if v == "ikut":
+            st["money"] -= cost
+            st["energy"] = max(0, st["energy"] - 40)
+            r_["rani"] = min(100, r_.get("rani", 45) + 10)
+            st["rep"] = max(0, st["rep"] - 1)
+            f["lelah"] = f.get("lelah", 0) + 2
+            st["bersih"] = max(0, st.get("bersih", 100) - 30)
+            scene.say([("", "Musik berdentum sampai jam tiga pagi. Rani tertawa, lalu minta dibayarin semua minumnya."),
+                       ("Rani", "Seru kan? Kamu tuh kaku banget, Sayang. Sesekali hidup itu dinikmati!"),
+                       ("", f"Uang -{rupiah(cost)}, energi -40, Reputasi -1. Besok pagi kepalamu berat sekali.")])
+        else:
+            r_["rani"] = max(0, r_.get("rani", 45) - 5)
+            scene.say([("{N}", "Ran, besok aku masuk pagi. Utang Bapak juga belum lunas. Lain kali, ya."),
+                       ("Rani", "Ih, ngebosenin! Ya udah, aku pergi sama temen-temen aja."),
+                       ("", "Kamu tidur cukup malam ini. Hati Rani -5.")])
+    scene.say([("Rani", "(telepon, jam sepuluh malam) Sayaaang! Ke tempat karaoke yuk, temen-temenku udah nunggu!"),
+               ("Rani", "Nanti kamu yang bayarin ya, gajimu kan baru turun. Hehe."),
+               ("{N}", "(Besok masuk kerja pagi... dan uangnya buat cicil utang.)")],
+              lambda: _menu(scene, "RANI NGAJAK DUGEM", [(f"Ikut & bayarin ({rupiah(cost)})", "ikut", st["money"] >= cost),
+                                                         ("Tolak, besok kerja", "tolak")], pick,
+                            ["Ikut bikin Rani senang, tapi menguras uang, energi & badan."]))
+
+
 def run_event(scene, ev):
     import kisah
     import gender
+    if ev == "rani_dugem":
+        rani_dugem(scene)
+        return
     if ev == "jodoh_p":
         gender.dijodohkan(scene)
         return
@@ -939,6 +983,10 @@ END_TEXT = {
 
 def ending(scene, eid):
     from scenes import DialogScene, EndingScene
+    if eid == "darah":
+        import akhir
+        akhir.darah(scene)
+        return
     if eid == "pundak":
         import akhir
         akhir.tragic(scene)

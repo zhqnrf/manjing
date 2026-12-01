@@ -42,6 +42,10 @@ def _stand_npc(st, b):
     t = b["type"]
     f = st["flags"]
     slot = st["slot"]
+    if b.get("id") == "ronda_desa":
+        if slot >= 2 and st.get("mq", 0) >= 3 and not f.get("bapak_berubah") and not f.get("bapak_pergi"):
+            return "Bapak"
+        return None
     if t in ("warung", "ronda") and slot < 3:
         return b.get("owner")
     if t == "ojol" and slot < 3:
@@ -163,6 +167,20 @@ class StreetScene(Scene):
 
     def next_slot(self, n=1):
         self.st["slot"] = min(3, self.st["slot"] + n)
+        self.st["bersih"] = max(0, self.st.get("bersih", 100) - 12 * n)      # makin bau setelah beraktivitas
+
+    def mandi(self, where="kos"):
+        """Mandi: badan bersih lagi + sedikit segar."""
+        st = self.st
+        from minigames4 import MandiScene
+        g = self.game
+
+        def done():
+            st["bersih"] = 100
+            st["energy"] = min(100, st["energy"] + 5)
+            g.change(CityScene(g))
+            g.next_scene.toast("Segar! Badan bersih lagi. Energi +5")
+        g.change(MandiScene(g, done))
 
     def can_work(self, energy):
         st = self.st
@@ -453,6 +471,9 @@ class StreetScene(Scene):
         elif where == "rumah":
             lines.append("Ibu masak sayur lodeh kesukaanmu. Gratis!")
         st["energy"] = energy
+        st["bersih"] = max(0, st.get("bersih", 100) - 25)
+        if st["bersih"] < 35:
+            lines.append("Badanmu lengket dan bau. Waktunya mandi!")
         lines += story.new_day(st)
         import akhir
         lines += akhir.lelah(st, e0, hungry, where)
@@ -468,7 +489,8 @@ class StreetScene(Scene):
     def at_rumah(self, b):
         st = self.st
         f = st["flags"]
-        opts = [("Tidur (gratis, energi penuh)", "sleep"), ("Ngobrol dengan Ibu", "talk")]
+        opts = [("Tidur (gratis, energi penuh)", "sleep"), ("Ngobrol dengan Ibu", "talk"),
+                ("Mandi" + (" (badan bau!)" if st.get("bersih", 100) < 35 else ""), "mandi")]
         if st["slot"] >= 2 and f.get("masak_day") != st["day"]:
             opts.insert(1, ("Masak sambal teri bareng Ibu", "masak"))
         if f.get("ibu_minta") and not f.get("kirim"):
@@ -491,6 +513,8 @@ class StreetScene(Scene):
                 self.give_mom()
             elif v == "masak":
                 self.masak_ibu()
+            elif v == "mandi":
+                self.mandi("rumah")
             elif v == "save":
                 self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
         self.menu = Menu("RUMAH", opts, pick, lambda: None)
@@ -804,6 +828,43 @@ class StreetScene(Scene):
                              ["Gudang paket lagi kebanjiran kiriman. Dibayar per paket yang benar.",
                               "Kirim uang ke kampung lewat wesel pos."])
 
+    def order_coffee(self, b):
+        """Beli kopi di Kopi Senja Selamanya: energi naik, ada kartu zoom minumannya."""
+        st = self.st
+        f = st["flags"]
+        staff = st.get("job") == "barista"
+        menu = [("Kopi Susu Gula Aren", 15000, 15), ("Es Kopi Susu", 12000, 12), ("Caffe Latte", 18000, 15),
+                ("Americano", 10000, 10)]
+        day_key = "kopi_" + str(st["day"]) + "_" + str(st["slot"])
+        opts = []
+        for nm, price, en in menu:
+            p = 0 if staff else price
+            opts.append((f"{nm} - {'gratis (karyawan)' if staff else rupiah(price)}  (+{en} energi)", nm,
+                         st["money"] >= p and not f.get(day_key)))
+        opts.append(("Ngobrol dengan barista", "talk"))
+        opts.append(("Batal", "no"))
+
+        def pick(v):
+            if v == "talk":
+                self.say([("Barista Senior", random.choice([
+                    "Rahasia kopi enak? Takaran pas, dan jangan buru-buru.",
+                    "Kami lagi cari barista. Lamar lewat Pusat Karir Bandung, ya!",
+                    "Gula aren dari Jawa Barat, kopinya dari petani Garut. Lokal semua!"]))])
+                return
+            for nm, price, en in menu:
+                if v == nm:
+                    p = 0 if staff else price
+                    st["money"] -= p
+                    st["energy"] = min(100, st["energy"] + en)
+                    f[day_key] = True
+                    import hadiah
+                    hadiah.show("kopi", nm)
+                    self.sfx.play("coin")
+                    self.say([("Barista Senior", f"Silakan, {nm}-nya. Selamat menikmati!"),
+                              ("", f"Srrrp... hangat dan manis. Energi +{en}.")])
+        self.menu = Menu("KOPI SENJA SELAMANYA", opts, pick, lambda: None,
+                         ["Kopi bikin segar lagi (sekali per waktu)."])
+
     def at_kantor(self, b):
         """Gedung perusahaan: tempat masuk kerja kalau ini kantormu."""
         st = self.st
@@ -816,8 +877,7 @@ class StreetScene(Scene):
         style = b.get("style")
         who = "Barista Senior" if style == "kafe" else "HRD"
         if style == "kafe" and st["slot"] < 3:
-            self.say([(who, "Selamat datang di Kopi Senja Selamanya! Mau pesan apa?"),
-                      (who, "Kalau mau kerja di sini, lamar lewat Pusat Karir Bandung ya. Kami cari barista!")])
+            self.order_coffee(b)
         else:
             self.say([(who, f"Ini kantor {c.get('name', b['name'])}. Kami membuka lowongan {c.get('pos', '')}."),
                       (who, f"Lamarannya lewat Pusat Karir {world.CITIES[c.get('city', st['city'])]['name']}, ya.")])
@@ -972,6 +1032,10 @@ class StreetScene(Scene):
         owner = b.get("owner", "Pak RT")
         st = self.st
         f = st["flags"]
+        if b.get("id") == "ronda_desa":
+            import akhir
+            akhir.pos_ronda(self, b)
+            return
         if st["slot"] >= 3 and owner == "Pak RT":
             def pick(v):
                 if v == "ronda":
@@ -995,6 +1059,7 @@ class StreetScene(Scene):
             opts.append(("Tidur di serambi (gratis, energi 60)", "sleep"))
         if st["city"] == "desa":
             opts.append(("Ngobrol dengan Ustadz Hasan", "talk"))
+        opts.append(("Mandi & wudhu di kamar mandi masjid", "mandi"))
         opts.append(("Batal", "no"))
 
         def pick(v):
@@ -1004,6 +1069,8 @@ class StreetScene(Scene):
                 self.toast("Hati tenang, badan segar. Energi +25.")
             elif v == "sleep":
                 self.sleep(0, 60, "masjid")
+            elif v == "mandi":
+                self.mandi("masjid")
             elif v == "talk":
                 self.say([("Ustadz Hasan", random.choice([
                     "Rezeki sudah ada yang atur, {N}. Tugas kita ikhtiar dan jujur.",
@@ -1035,12 +1102,15 @@ class StreetScene(Scene):
             return
         info = [f"Menginap: {'GRATIS' if not cost else rupiah(cost)} per malam + makan {rupiah(FOOD)}."]
         opts = [("Tidur sampai besok", "sleep", st["money"] >= cost),
+                ("Mandi" + (" (badan bau!)" if st.get("bersih", 100) < 35 else ""), "mandi"),
                 ("Simpan game", "save"), ("Batal", "no")]
         if st["money"] < cost:
             info.append("Uangmu kurang. Tidur di serambi masjid gratis (malam hari).")
 
         def pick(v):
-            if v == "sleep":
+            if v == "mandi":
+                self.mandi("kos")
+            elif v == "sleep":
                 self.sleep(cost, 100, "kos")
             elif v == "save":
                 self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
