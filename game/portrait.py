@@ -440,6 +440,22 @@ ANGRY_WORDS = ("kurang ajar", "durhaka", "diam!", "diam kamu", "jangan ngaku", "
                "dipermalukan", "mana uang")
 
 
+NEUTRAL = ("HRD", "Petugas", "Mandor Herman", "Pak RT", "Mas Bowo", "Cak Kirun", "Mas Teguh", "Dokter Rina",
+           "Pak Kades", "Ustadz Hasan", "Copet Terminal")
+_NEG = ("jangan ", "nggak ", "ngga ", "gak ", "tidak ", "tak ", "bukan ", "tanpa ", "jgn ")
+
+
+def _found(t, w):
+    """Kata w ada di t dan TIDAK didahului kata penyangkal (jangan malu, nggak gagal, ...)."""
+    i = t.find(w)
+    while i >= 0:
+        before = t[max(0, i - 8):i]
+        if not any(before.endswith(n) for n in _NEG):
+            return True
+        i = t.find(w, i + 1)
+    return False
+
+
 def auto_expr(name, text):
     got = EXPR_OF.get((name, text))
     if got:
@@ -450,7 +466,9 @@ def auto_expr(name, text):
     if name in ("Bapak", "Juragan Harto") and "!" in t and "maaf" not in t:
         return "marah"
     for expr, words in _MOOD:
-        if any(w in t for w in words):
+        if expr in ("sedih", "kaget", "marah") and name in NEUTRAL:
+            continue
+        if any(_found(t, w) for w in words):
             return expr
     if name in VILLAINS:
         return "marah"

@@ -251,6 +251,23 @@ def _first(city, types):
     return None
 
 
+# kota yang bersebelahan di satu pulau (cukup jalan kaki lewat jalan raya)
+NEAR = {frozenset(("jakarta", "bandung")), frozenset(("balikpapan", "samarinda"))}
+
+
+def far_station(here, there):
+    """Id stasiun/terminal di kota ini kalau tujuan JAUH (perlu kereta/bus); None kalau cukup jalan kaki
+    atau beda pulau (urusan kapal ditangani peta)."""
+    if here == there or frozenset((here, there)) in NEAR:
+        return None
+    import island
+    if island.ISLAND_OF.get(here) != island.ISLAND_OF.get(there):
+        return None
+    if not world.route(here, there):
+        return None
+    return _first(here, ("stasiun", "terminal"))
+
+
 def target(st, open_world=False):
     """(kota, id_bangunan, label) tujuan misi saat ini, atau None."""
     city = st["city"]
@@ -260,10 +277,10 @@ def target(st, open_world=False):
         return saga.target(st)
 
     def go(c, bid, label):
-        if c == city or open_world:
+        if c == city or open_world or not far_station(city, c):
             return (city, bid, label)
-        stn = _first(city, ("terminal", "stasiun"))
-        return (city, stn, f"Naik bus/kereta ke {world.CITIES[c]['name']}") if stn else None
+        stn = far_station(city, c)
+        return (city, stn, f"Naik bus/kereta ke {world.CITIES[c]['name']}")
     if st["slot"] >= 3 and mq >= 3:
         bid = _first(city, ("rumah", "kos", "masjid"))
         return (city, bid, "Tempat tidur") if bid else None

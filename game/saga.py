@@ -117,8 +117,8 @@ def target(st):
         city, bid = job_building(st)
         pos = world.COMPANIES[st["job"]]["pos"]
         if city != st["city"]:
-            stn = next((b["id"] for b in world.CITIES[st["city"]]["buildings"]
-                        if b["type"] in ("stasiun", "terminal", "kapal")), None)
+            import story
+            stn = story.far_station(st["city"], city)
             if stn:
                 return (st["city"], stn, f"Ke {world.CITIES[city]['name']}: kerja jadi {pos}")
         return (city, bid, f"Masuk kerja ({pos})")

@@ -216,7 +216,7 @@ MAP_POS = {"jakarta": (78, 72), "bandung": (104, 98), "desa": (178, 104), "surab
 
 # (biaya, lama dalam waktu [pagi/siang/sore/malam], kendaraan)
 ROUTES = {
-    frozenset(("bandung", "jakarta")): (60000, 2, "Kereta"),
+    # Bandung - Jakarta bertetangga di peta: jalan kaki saja lewat jalan raya (tidak ada kereta)
     frozenset(("bandung", "surabaya")): (150000, 4, "Kereta"),
     frozenset(("jakarta", "surabaya")): (160000, 4, "Kereta"),
 }
