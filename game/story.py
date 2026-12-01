@@ -80,6 +80,15 @@ def side_quests(st):
     if f.get("sari_ask"):
         out.append(("Dompet Sari", "Rebut dompet Sari dari Bang Codet di Gang Senen (malam hari).",
                     bool(f.get("sari_done"))))
+    if st["city"] == "desa" or f.get("sambal_bisa"):
+        out.append(("Resep Ibu", "Masak sambal teri bareng Ibu di rumah (sore/malam).", bool(f.get("sambal_bisa"))))
+    if f.get("ronda_met"):
+        n = min(5, f.get("maling_n", 0))
+        out.append(("Penjaga Kampung", f"Tangkap 5 maling jemuran saat ronda malam di Pos Ronda Bandung. {n}/5",
+                    n >= 5))
+    if f.get("bayu_met"):
+        n = min(3, f.get("mancing_n", 0))
+        out.append(("Teman Mancing", f"Mancing bareng Bayu 3 kali. {n}/3", n >= 3))
     import kisah
     out += kisah.side_quests(st)
     return out

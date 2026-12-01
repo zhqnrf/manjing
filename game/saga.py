@@ -43,6 +43,7 @@ ENDINGS = [
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
     ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
     ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
+    ("pundak", "Pundak yang Terlalu Berat", "Menanggung semuanya tanpa pernah istirahat, sampai tubuh menyerah."),
 ]
 
 MAIN2 = [
@@ -904,6 +905,10 @@ END_TEXT = {
 
 def ending(scene, eid):
     from scenes import DialogScene, EndingScene
+    if eid == "pundak":
+        import akhir
+        akhir.tragic(scene)
+        return
     st = scene.st
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)

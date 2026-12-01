@@ -111,8 +111,11 @@ def at_teman(scene, b):
             g = scene.game
 
             def start():
-                g.change(TimingScene(g, "MANCING BARENG BAYU", "Tarik pancing pas di zona hijau!", "pelabuhan",
-                                     int(1800 * scene.pay()), mancing_done(scene)))
+                import gender
+                import world
+                from minigames3 import FishingScene
+                g.change(FishingScene(g, mancing_done(scene), 0.6 * scene.pay(), "MANCING BARENG BAYU",
+                                      buddy=world.LOOKS.get(gender.cast("Bayu"))))
             if not f.get("bayu_mancing"):
                 f["bayu_mancing"] = True
                 scene.say([("Bayu", "Ayo! Tempat biasa, di bawah jembatan bambu. Yang dapat paling sedikit bayar es."),
@@ -129,9 +132,17 @@ def mancing_done(scene):
         st["money"] += r["money"]
         st["energy"] = max(0, st["energy"] - 15)
         scene.next_slot()
-        lines = [f"Ikan dapat: {r['perfect'] + r['good']} ekor. Dijual ke Mbok Darmi: {rupiah(r['money'])}."]
-        lines.append(random.choice(["Bayu kalah, dia yang bayar es teh.", "Kamu kalah. Es teh traktiranmu.",
-                                    "Seri. Es tehnya patungan."]))
+        fish = r.get("fish", [])
+        bayu = random.randint(1, 4)
+        lines = [f"Ikan dapat: {len(fish)} ekor" + (f" ({', '.join(fish)})" if fish else "") + ".",
+                 f"Dijual ke Mbok Darmi: {rupiah(r['money'])}."]
+        if len(fish) > bayu:
+            lines.append(f"Bayu cuma dapat {bayu}. Dia yang bayar es teh!")
+        elif len(fish) < bayu:
+            lines.append(f"Bayu dapat {bayu}. Es teh traktiranmu, hehe.")
+        else:
+            lines.append("Seri! Es tehnya patungan.")
+        st["flags"]["mancing_n"] = st["flags"].get("mancing_n", 0) + 1
         scene.result("MANCING SELESAI", lines)
     return done
 

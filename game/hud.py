@@ -167,6 +167,18 @@ def draw(scr, scene):
         right_limit = SW - 14 - dw - 12
     else:
         right_limit = SW - 14
+    # tanda kelelahan
+    lel = st["flags"].get("lelah", 0)
+    if lel >= 4:
+        lab = "Badan drop! Istirahat dulu" if lel >= 7 else "Kecapekan, jangan dipaksa"
+        lw = font(22).size(lab)[0] + 58
+        rx = SW - 14 - lw
+        ry = yy + (46 if debt > 0 else 0)
+        col = (250, 90, 80) if lel >= 7 else (250, 170, 70)
+        pulse = 1 if (t // 20) % 2 and lel >= 7 else 0
+        chip(scr, rx, ry, lw, 36, col, fill=(50, 14, 20, 230) if pulse else BG)
+        ic_warn(scr, rx + 24, ry + 16)
+        text(scr, lab, rx + 44, ry + 7, 22, col)
     # tujuan
     if scene.settings.get("hints", True):
         import story

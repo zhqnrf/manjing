@@ -17,7 +17,7 @@ def text(s, msg, x, y, size, col, align="left", shadow=None):
     return _text(s, msg, x, y, size, col, align, shadow=shadow)
 
 PW, PH = 400, 690
-X0, Y0 = (SW - PW) // 2, (SH - PH) // 2
+X0, Y0 = SW - PW - 24, (SH - PH) // 2          # di pojok kanan, seperti dipegang
 SX, SY, SWD, SHT = X0 + 14, Y0 + 14, PW - 28, PH - 28        # layar
 OUT = (12, 12, 18)
 
@@ -66,6 +66,11 @@ CHAT = {
                                             "Nanti kalau sukses, bantu anak kampung lain ya.",
                                             "Traktir kopi aja kapan-kapan."])],
 }
+GENERIC = [("Halo, apa kabar?", ["Baik! Kamu gimana di sana?", "Alhamdulillah sehat. Tumben chat, hehe.",
+                                 "Baik-baik. Lagi santai nih."]),
+           ("Lagi sibuk?", ["Lumayan, tapi buat kamu selalu ada waktu.", "Barusan selesai kerja. Kenapa?",
+                            "Nggak kok. Ada apa?"]),
+           ("Makasih ya.", ["Sama-sama!", "Santai aja.", "Iya, semangat terus ya!"])]
 RANI_LINES = ["Aku lihat cincin di mal, 8 juta. Kode keras, ya.",
               "Kamu tuh baik. Tapi baik aja nggak cukup buat nikah, Sayang.",
               "Aku juga capek, tahu. Tiap hari Mama bandingin aku sama sepupuku yang udah nikah."]
@@ -377,10 +382,10 @@ class Phone:
         if who in CHAT:
             return [a for a, _ in CHAT[who]]
         if who == "Rani" and st.get("mq", 0) in (9, 10) and not f.get("chat_rani_" + day):
-            return ["Lagi apa, Sayang?", "Aku kangen kamu."]
+            return ["Lagi apa, Sayang?", "Aku kangen kamu."] + [a for a, _ in GENERIC]
         if who == "Laras" and st.get("mq", 0) >= 12 and not f.get("chat_laras_" + day):
-            return ["Kedai ramai hari ini?", "Semangat ya, Laras."]
-        return []
+            return ["Kedai ramai hari ini?", "Semangat ya, Laras."] + [a for a, _ in GENERIC]
+        return [a for a, _ in GENERIC]          # siapa pun bisa diajak ngobrol duluan
 
     def send(self, msg):
         st = self.st
@@ -390,7 +395,10 @@ class Phone:
         st.setdefault("chat", {}).setdefault(who, []).append([st["day"], True, msg])
         self.scene.sfx.play("select")
         reply = None
-        if who in CHAT:
+        generic = dict(GENERIC)
+        if who not in CHAT and msg in generic:
+            reply = random.choice(generic[msg])
+        elif who in CHAT:
             pool = dict(CHAT[who])[msg]
             reply = random.choice(pool)
             if who in ("Ibu", "Dinda") and f.get("chat_energi") != day:
@@ -429,7 +437,7 @@ class Phone:
         ease = 1 - (1 - k) ** 3
         dy = int((1 - ease) * (PH + 40))
         dim = pygame.Surface((SW, SH), pygame.SRCALPHA)
-        dim.fill((0, 0, 0, int(120 * ease)))
+        dim.fill((0, 0, 0, int(70 * ease)))
         scr.blit(dim, (0, 0))
         surf = pygame.Surface((PW, PH), pygame.SRCALPHA)
         self.draw_body(surf)
@@ -604,6 +612,9 @@ class Phone:
         rows = self.items()
         if self.app == "musik":
             cur = st and self.scene.game.settings.get("lagu", "auto")
+        if self.app == "dompet":
+            self.wallet_rows(s, rows, y)
+            return
         for n, (lab, v, en) in enumerate(rows):
             sel = n == self.i
             if sel:
@@ -623,6 +634,50 @@ class Phone:
                          (30, 30, 40) if en else (170, 170, 180))
             y += 58
         if self.app == "dompet" and not rows:
+            text(s, "Belum ada tagihan.", w // 2, y + 20, 22, (120, 120, 130), "center")
+
+    WALLET = {"debt200": ((230, 80, 70), "Rp", "Bayar"), "debtall": ((60, 170, 100), "ok", "Lunasi"),
+              "spp": ((70, 130, 230), "buku", "Bayar"), "ibu": ((240, 110, 160), "hati", "Kirim")}
+
+    def wallet_rows(self, s, rows, y):
+        w = s.get_width()
+        text(s, "TRANSAKSI", 22, y, 18, (130, 130, 145))
+        y += 26
+        for n, (lab, v, en) in enumerate(rows):
+            col, gl, verb = self.WALLET.get(v, ((150, 150, 160), "Rp", "Pilih"))
+            title, sub_ = (lab.split(" (", 1) + [""])[:2]
+            sub_ = sub_.rstrip(")")
+            r = pygame.Rect(14, y, w - 28, 72)
+            sel = n == self.i
+            pygame.draw.rect(s, (255, 255, 255), r, border_radius=16)
+            pygame.draw.rect(s, (255, 196, 80) if sel else (226, 228, 236), r, 3 if sel else 1, border_radius=16)
+            cx, cy = r.x + 34, r.centery
+            pygame.draw.circle(s, col if en else (200, 200, 208), (cx, cy), 20)
+            if gl == "Rp":
+                text(s, "Rp", cx, cy - 10, 18, WHITE, "center", shadow=False)
+            elif gl == "ok":
+                pygame.draw.lines(s, WHITE, False, [(cx - 8, cy), (cx - 2, cy + 6), (cx + 9, cy - 6)], 4)
+            elif gl == "buku":
+                pygame.draw.rect(s, WHITE, (cx - 10, cy - 8, 9, 16), border_radius=2)
+                pygame.draw.rect(s, WHITE, (cx + 1, cy - 8, 9, 16), border_radius=2)
+            else:
+                pygame.draw.circle(s, WHITE, (cx - 4, cy - 2), 5)
+                pygame.draw.circle(s, WHITE, (cx + 4, cy - 2), 5)
+                pygame.draw.polygon(s, WHITE, [(cx - 9, cy), (cx + 9, cy), (cx, cy + 9)])
+            tl = wrap(title, 18, r.w - 170)[:2]
+            for k, line in enumerate(tl):
+                text(s, line, r.x + 64, r.y + (14 if sub_ else 22) + k * 20 - (8 if len(tl) > 1 else 0), 18,
+                     (30, 30, 40) if en else (150, 150, 160))
+            if sub_:
+                text(s, sub_, r.x + 64, r.y + 44, 15, (130, 130, 145))
+            chip = verb if en else "Saldo kurang"
+            cw = font(16).size(chip)[0] + 20
+            pygame.draw.rect(s, col if en else (236, 236, 242), (r.right - cw - 12, r.centery - 13, cw, 26),
+                             border_radius=13)
+            text(s, chip, r.right - cw // 2 - 12, r.centery - 10, 16, WHITE if en else (150, 150, 160), "center",
+                 shadow=False)
+            y += 82
+        if not rows:
             text(s, "Belum ada tagihan.", w // 2, y + 20, 22, (120, 120, 130), "center")
 
     def chat(self, s):
@@ -649,12 +704,19 @@ class Phone:
         for yy in range(100, h, 26):                                   # motif latar halus
             for xx in range((yy // 26) % 2 * 20, w, 40):
                 pygame.draw.circle(s, (226, 218, 208), (xx, yy), 2)
-        pygame.draw.rect(s, (40, 160, 90), (0, 0, w, 96))
+        pygame.draw.rect(s, (32, 150, 84), (0, 0, w, 114))
+        pygame.draw.rect(s, (24, 128, 70), (0, 112, w, 3))
         self.status_bar(s, light=True)
-        text(s, "<", 20, 50, 34, WHITE)
-        s.blit(avatar(self.who, 40), (46, 44))
-        text(s, self.who, 96, 44, 26, WHITE)
-        text(s, "sedang mengetik..." if self.typing else "online", 96, 70, 16, (210, 250, 220))
+        pygame.draw.lines(s, WHITE, False, [(32, 64), (22, 76), (32, 88)], 4)            # panah kembali
+        pygame.draw.circle(s, (255, 255, 255), (68, 76), 25)
+        s.blit(avatar(self.who, 46), (45, 53))
+        text(s, self.who, 104, 56, 28, WHITE)
+        if self.typing:
+            dots = "." * (1 + (self.t // 12) % 3)
+            text(s, "sedang mengetik" + dots, 104, 86, 18, (200, 250, 214))
+        else:
+            pygame.draw.circle(s, (120, 240, 140), (110, 96), 5)
+            text(s, "online", 120, 86, 18, (200, 250, 214))
         # gelembung dari bawah ke atas
         bottom = h - 86
         bubbles = []
@@ -668,7 +730,7 @@ class Phone:
             bh = len(lines) * 24 + 16
             bw = max(font(20).size(l)[0] for l in lines) + 28
             y -= bh + 10
-            if y < 104:
+            if y < 124:
                 break
             bx = w - bw - 14 if mine else 14
             pygame.draw.rect(s, (215, 250, 200) if mine else (255, 255, 255), (bx, y, bw, bh), border_radius=14)

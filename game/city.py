@@ -434,20 +434,31 @@ class StreetScene(Scene):
     def sleep(self, cost, energy=100, where="kos"):
         st = self.st
         lines = []
+        e0 = st["energy"]
+        hungry = False
         if cost:
             st["money"] -= cost
             lines.append(f"Bayar penginapan {rupiah(cost)}.")
         food = 0 if where in ("rumah",) else FOOD
+        if food and where == "kos" and st["flags"].get("sambal_bisa"):
+            food = max(0, food - 5000)
+            lines.append("Kamu masak nasi + sambal teri resep Ibu. Hemat!")
         if food and st["money"] >= food:
             st["money"] -= food
             lines.append(f"Makan malam nasi telur {rupiah(food)}.")
         elif food:
             energy = min(energy, 55)
+            hungry = True
             lines.append("Nggak ada uang buat makan. Tidur sambil menahan lapar...")
         elif where == "rumah":
             lines.append("Ibu masak sayur lodeh kesukaanmu. Gratis!")
         st["energy"] = energy
         lines += story.new_day(st)
+        import akhir
+        lines += akhir.lelah(st, e0, hungry, where)
+        if akhir.habis(st):
+            akhir.tragic(self)
+            return
         if self.lose_day_check():
             return
         import senja
@@ -458,6 +469,8 @@ class StreetScene(Scene):
         st = self.st
         f = st["flags"]
         opts = [("Tidur (gratis, energi penuh)", "sleep"), ("Ngobrol dengan Ibu", "talk")]
+        if st["slot"] >= 2 and f.get("masak_day") != st["day"]:
+            opts.insert(1, ("Masak sambal teri bareng Ibu", "masak"))
         if f.get("ibu_minta") and not f.get("kirim"):
             opts.append(("Kasih Ibu Rp 100.000 untuk adik", "give", st["money"] >= 100000))
         opts += [("Simpan game", "save"), ("Batal", "no")]
@@ -476,6 +489,8 @@ class StreetScene(Scene):
                     self.say(ibu.talk(st) + extra)
             elif v == "give":
                 self.give_mom()
+            elif v == "masak":
+                self.masak_ibu()
             elif v == "save":
                 self.toast("Game tersimpan." if save_game(st) else "Gagal menyimpan.")
         self.menu = Menu("RUMAH", opts, pick, lambda: None)
@@ -517,6 +532,69 @@ class StreetScene(Scene):
             self.say([("Pak Darmo", "{N}! Mau bantu panen? Bapak bayar per ikat padi yang rapi."),
                       ("Pak Darmo", "Tekan SPASI pas penandanya di hijau. Kuning juga boleh, tapi kurang rapi.")],
                      start)
+        else:
+            start()
+
+    def ronda(self):
+        st = self.st
+        f = st["flags"]
+        f["ronda_day"] = st["day"]
+        g = self.game
+        from minigames3 import RondaScene
+
+        def done(r):
+            st["money"] += r["money"]
+            st["energy"] = max(0, st["energy"] - 15)
+            n = r["perfect"]
+            f["maling_n"] = f.get("maling_n", 0) + n
+            lines = [f"Maling tertangkap: {n}. Uang rokok dari Pak RT: {rupiah(r['money'])}."]
+            if n >= 3:
+                st["rep"] += 1
+                lines.append("Warga lega, jemuran aman. Reputasi +1")
+            if f["maling_n"] >= 5 and not f.get("ronda_jagoan"):
+                f["ronda_jagoan"] = True
+                st["rep"] += 1
+                lines.append("Misi selesai: Penjaga Kampung! Pak RT bangga. Reputasi +1")
+            self.result("RONDA SELESAI", lines)
+
+        def start():
+            g.change(RondaScene(g, done))
+        if not f.get("ronda_met"):
+            f["ronda_met"] = True
+            self.say([("Pak RT", "Pas sekali kamu lewat. Seminggu ini jemuran warga hilang terus."),
+                      ("Pak RT", "Malingnya suka sembunyi di semak. Bawa senter ini, kita sergap!"),
+                      ("{N}", "[senyum]Siap, Pak! Saya bantu.")], start)
+        else:
+            start()
+
+    def masak_ibu(self):
+        st = self.st
+        f = st["flags"]
+        f["masak_day"] = st["day"]
+        g = self.game
+        from minigames3 import SambalScene
+
+        def done(r):
+            sc = r["score"]
+            st["energy"] = min(100, st["energy"] + 25)
+            first = not f.get("sambal_bisa")
+            f["sambal_bisa"] = True
+            lines = [f"Nilai sambal: {sc}/100.", "Makan malam bareng Ibu & Dinda. Energi +25."]
+            if sc >= 80:
+                st["rep"] += 1
+                lines.append("Ibu: \"Ini baru sambal! Persis buatan Ibu.\" Reputasi +1")
+            elif sc < 50:
+                lines.append("Dinda: \"Kak, ini pedesnya kebangetan!\" Semua ketawa.")
+            if first:
+                lines.append("Resep baru: Sambal Teri Ibu. Di kos, masak sendiri hemat Rp 5.000 tiap malam.")
+            self.result("MASAK BARENG IBU", lines)
+
+        def start():
+            g.change(SambalScene(g, done))
+        if not f.get("sambal_bisa"):
+            self.say([("Ibu", "[senyum]Sini, Nak. Mumpung masih di rumah, Ibu ajari bikin sambal teri."),
+                      ("Ibu", "[senyum]Nanti di rantau nggak ada yang masakin. Minimal bisa bikin sambal."),
+                      ("{N}", "[senyum]Siap, Bu! Aku perhatikan.")], start)
         else:
             start()
 
@@ -677,11 +755,21 @@ class StreetScene(Scene):
                 nm = names[min(st["skill"], 9)]
                 st["money"] -= cost
                 st["energy"] = max(0, st["energy"] - 15)
-                st["skill"] = min(10, st["skill"] + gain)
-                self.next_slot()
-                self.result("KURSUS SELESAI", [f"Kamu ikut kelas \"{nm}\" di {b['name']}.",
-                                               f"Skill +{gain} (sekarang {st['skill']})",
-                                               "Energi -15, waktu berjalan."])
+                from minigames3 import TypingScene
+
+                def done(r):
+                    st["skill"] = min(10, st["skill"] + gain)
+                    self.next_slot()
+                    acc = int(r["acc"] * 100)
+                    lines = [f"Kelas \"{nm}\" di {b['name']}.", f"Ujian ngetik: {r['words']} kata, akurasi {acc}%.",
+                             f"Skill +{gain} (sekarang {st['skill']}). Energi -15."]
+                    if r["words"] >= 12 and acc >= 90:
+                        st["rep"] += 1
+                        lines.append("Instruktur: \"Cepat dan teliti! Nanti saya rekomendasikan.\" Reputasi +1")
+                    elif acc < 60:
+                        lines.append("Instruktur: \"Pelan-pelan saja, yang penting teliti.\"")
+                    self.result("KURSUS SELESAI", lines)
+                self.game.change(TypingScene(self.game, done, nm))
             elif v == "send":
                 st["money"] -= 105000
                 f["kirim"] = True
@@ -863,8 +951,18 @@ class StreetScene(Scene):
 
     def at_ronda(self, b):
         owner = b.get("owner", "Pak RT")
-        if self.st["slot"] >= 3 and owner == "Pak RT":
-            self.say([("Pak RT", "Malam-malam begini Bapak jaga ronda. Hati-hati di Gang Senggol, ya.")])
+        st = self.st
+        f = st["flags"]
+        if st["slot"] >= 3 and owner == "Pak RT":
+            def pick(v):
+                if v == "ronda":
+                    self.ronda()
+                elif v == "talk":
+                    self.say([("Pak RT", "Malam-malam begini Bapak jaga ronda. Hati-hati di Gang Senggol, ya.")])
+            opts = [("Ikut ronda malam (-15 energi)", "ronda", st["energy"] >= 15 and f.get("ronda_day") != st["day"]),
+                    ("Ngobrol dengan Pak RT", "talk"), ("Batal", "no")]
+            self.menu = Menu("POS RONDA", opts, pick, lambda: None,
+                             ["Maling jemuran berkeliaran. Pak RT kasih uang rokok Rp 5.000 per maling."])
             return
         self.say([(owner, story.tip(owner))])
 
@@ -1132,6 +1230,14 @@ class StreetScene(Scene):
                 st["money"] -= cost
                 st["flags"][key] = True
                 st["energy"] = min(100, st["energy"] + 60)
+                import akhir
+                parah = st["flags"].get("lelah", 0) >= akhir.WARN1
+                akhir.rest(st, 3)
+                if parah:
+                    self.say([("Dokter Rina", "[kaget]Ya Allah, kamu ini kelelahan berat. Jantungmu berdebar nggak teratur."),
+                              ("Dokter Rina", "Uang bisa dicari lagi, badan nggak bisa diganti. Istirahat beberapa hari, ya."),
+                              ("", "Kelelahanmu berkurang. Energi +60.")])
+                    return
                 self.say([("Dokter Rina", "Tensinya agak rendah. Kurang tidur, ya? Ini vitamin, istirahat dulu."),
                           ("", "Badanmu terasa jauh lebih segar. Energi +60.")])
             elif v == "talk":
@@ -1143,6 +1249,20 @@ class StreetScene(Scene):
 
     def at_nelayan(self, b):
         if not self.can_work(25):
+            return
+        if b["id"] == "mahakam":
+            from minigames3 import FishingScene
+            g = self.game
+
+            def done(r):
+                st = self.st
+                st["money"] += r["money"]
+                st["energy"] = max(0, st["energy"] - 25)
+                self.next_slot()
+                fish = r.get("fish", [])
+                self.result("MANCING DI MAHAKAM", [f"Dapat {len(fish)} ekor" + (f": {', '.join(fish)}" if fish else "."),
+                                                   f"Dijual ke pengepul: {rupiah(r['money'])}."])
+            g.change(FishingScene(g, done, 1.3 * self.pay(b), "MANCING DI SUNGAI MAHAKAM"))
             return
         from minigames import TimingScene
         st = self.st

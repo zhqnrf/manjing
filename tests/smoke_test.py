@@ -126,6 +126,22 @@ def pick(label_part):
     tap(pygame.K_RETURN, 6)
 
 
+def play_typing():
+    """Ujian ngetik kursus: ketik huruf demi huruf sampai waktu habis."""
+    for _ in range(6000):
+        sc = G.scene
+        if scene() != "TypingScene":
+            return
+        if sc.count <= 0 and sc.time > 0:
+            ch = sc.word()[len(sc.typed)]
+            G.step([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_a, mod=0, unicode=ch, scancode=0)])
+            frames(3)
+        elif sc.time <= 0 and sc.over > 45:
+            tap(pygame.K_RETURN, 8)
+        else:
+            frames(1)
+
+
 def play_timing():
     for _ in range(6000):
         sc = G.scene
@@ -322,6 +338,7 @@ go_to("kursus_bdg")
 pick("Cetak CV")
 go_to("kursus_bdg")
 pick("Ikut kursus")
+play_typing()
 confirm_result()
 assert st["mq"] == 6, st["mq"]
 go_to("ojol_bdg")
