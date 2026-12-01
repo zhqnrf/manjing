@@ -145,6 +145,32 @@ def pill(surf, rect, color=(255, 196, 60), glow=True):
     pygame.draw.rect(surf, hi, (r.x + rad // 2, r.y + 3, r.w - rad, max(2, r.h // 5)), border_radius=rad)
 
 
+def draw_now_playing(scr, sfx):
+    """Spanduk kecil kanan bawah: lagu yang sedang diputar (muncul sebentar saat lagu berganti)."""
+    b = getattr(sfx, "banner", None)
+    if not b or b[1] <= 0:
+        return
+    b[1] -= 1
+    k = min(1.0, b[1] / 30, (200 - b[1]) / 15)
+    w = 70 + len(b[0]) * 15
+    x = SW - w - 24 + int((1 - k) * 60)
+    y = 88
+    s = pygame.Surface((w, 46), pygame.SRCALPHA)
+    pygame.draw.rect(s, (14, 18, 34, int(220 * k)), (0, 0, w, 46), border_radius=23)
+    pygame.draw.rect(s, (255, 214, 110, int(255 * k)), (0, 0, w, 46), 2, border_radius=23)
+    # ikon not balok
+    c = (255, 214, 110, int(255 * k))
+    pygame.draw.ellipse(s, c, (14, 25, 11, 9))
+    pygame.draw.ellipse(s, c, (28, 22, 11, 9))
+    pygame.draw.line(s, c, (24, 29), (24, 10), 3)
+    pygame.draw.line(s, c, (38, 26), (38, 7), 3)
+    pygame.draw.line(s, c, (24, 10), (38, 7), 4)
+    scr.blit(s, (x, y))
+    img = font(26).render(b[0], True, (250, 244, 226))
+    img.set_alpha(int(255 * k))
+    scr.blit(img, (x + 52, y + 23 - img.get_height() // 2))
+
+
 def bar(surf, x, y, w, h, frac, color, back=(40, 40, 50)):
     frac = max(0.0, min(1.0, frac))
     pygame.draw.rect(surf, back, (x, y, w, h))
@@ -186,6 +212,11 @@ class Input:
 
 
 # ---------------------------------------------------------------- suara
+TRACKS = [("judul", "Merantau"), ("desa", "Senja di Rejoso"), ("kota", "Lampu Kota"), ("pulau", "Angin Pantai"),
+          ("gelut", "Gang Senggol"), ("kerja", "Banting Tulang"), ("drama", "Hujan di Rumah")]
+TRACK_TITLE = dict(TRACKS)
+
+
 class Sfx:
     def __init__(self):
         self.ok = False
@@ -275,11 +306,64 @@ class Sfx:
         self.snd["special"] = t([200, 400, 800, 1200], 0.25, 0.25)
         self.snd["jump"] = t([300, 500], 0.08, 0.12, "tri")
         self.snd["spray"] = t([100], 0.09, 0.05, "noise", decay=False)
+        self._build_stingers()
         # musik: beberapa lagu (assets/musik_<nama>.wav), dimuat saat pertama dibutuhkan
         self.tracks = {}
         self.cur = None
         self.want = "judul"
         self.ch_i = 0
+
+    def _noise_lp(self, dur, k, fn):
+        """Desis yang dihaluskan (k kecil = makin berat), dikali amplop fn(t)."""
+        sr = self.rate
+        out, y = [], 0.0
+        for i in range(int(sr * dur)):
+            y += (random.uniform(-1, 1) - y) * k
+            out.append(y * fn(i / sr))
+        return out
+
+    def _build_stingers(self):
+        """Efek suara singkat saat lagu/tempat berganti, beda tiap suasana."""
+        sr = self.rate
+        S, P, X = math.sin, 2 * math.pi, math.exp
+
+        def snd(samples, vol):
+            return self._to_sound([int(max(-1.0, min(1.0, v)) * vol * 32767) for v in samples])
+
+        def mix(*parts):
+            n = max(len(p) for p in parts)
+            return [sum(p[i] for p in parts if i < len(p)) for i in range(n)]
+
+        def tone(dur, fn):
+            return [fn(i / sr) for i in range(int(sr * dur))]
+
+        # desa: kicau burung + 'tung' kentongan
+        chirp = tone(0.7, lambda t: sum(S(P * (2600 + 900 * ((t - d) * 14 % 1)) * (t - d)) * X(-(t - d) * 18)
+                                        for d in (0.0, 0.12, 0.42, 0.52) if t >= d) * 0.45)
+        tung = tone(0.5, lambda t: S(P * 330 * t) * X(-t * 9) * 0.6)
+        self.snd["st_desa"] = snd(mix(chirp, tung), 0.5)
+        # kota: klakson 'tin-tin' + desir kendaraan lewat
+        horn = tone(0.42, lambda t: ((1 if (t * 410) % 1 < .5 else -1) * .5 + (1 if (t * 520) % 1 < .5 else -1) * .5)
+                    * (1 if t < .12 or .2 < t < .36 else 0) * 0.35)
+        swish = self._noise_lp(0.6, 0.25, lambda t: S(P * t / 1.2) ** 2 * 0.8)
+        self.snd["st_kota"] = snd(mix(horn, swish), 0.45)
+        # pulau: debur ombak + camar
+        wave = self._noise_lp(1.1, 0.12, lambda t: (S(P * t / 2.2) ** 2) * 1.6)
+        gull = tone(0.5, lambda t: S(P * (1500 - 700 * t) * t) * X(-t * 6) * (t > .15) * 0.25)
+        self.snd["st_pulau"] = snd(mix(wave, gull), 0.55)
+        # gelut: dentuman berat + denting logam
+        boom = tone(0.6, lambda t: S(P * (40 + 90 * X(-t * 20)) * t) * X(-t * 5))
+        clang = tone(0.5, lambda t: (S(P * 1250 * t) + S(P * 1873 * t) * .6) * X(-t * 10) * 0.3)
+        self.snd["st_gelut"] = snd(mix(boom, clang, self._noise_lp(0.15, 0.6, lambda t: X(-t * 30) * .6)), 0.6)
+        # kerja: lonceng 'ding' + tepuk
+        ding = tone(0.8, lambda t: (S(P * 1046 * t) + .4 * S(P * 2092 * t)) * X(-t * 4) * 0.5)
+        self.snd["st_kerja"] = snd(mix(ding, self._noise_lp(0.1, 0.9, lambda t: X(-t * 40) * .5)), 0.45)
+        # drama: guntur jauh
+        self.snd["st_drama"] = snd(self._noise_lp(1.6, 0.03, lambda t: min(1, t / 0.15) * X(-t * 2.2) * 6), 0.5)
+        # judul: kilau naik
+        self.snd["st_judul"] = snd(tone(0.9, lambda t: sum(S(P * f * (t - d)) * X(-(t - d) * 5)
+                                                          for d, f in ((0, 784), (.07, 988), (.14, 1175), (.21, 1568))
+                                                          if t >= d) * 0.3), 0.45)
 
     def _track(self, name):
         if name not in self.tracks:
@@ -346,15 +430,31 @@ class Sfx:
             snd.set_volume(getattr(self, "mvol", 0.5))
             pygame.mixer.Channel(self.ch_i).play(snd, loops=-1, fade_ms=900 if self.cur else 400)
             self.cur = self.want
+            self.banner = [TRACK_TITLE.get(self.want, self.want), 200]
         except Exception:
             pass
 
     def set_track(self, name):
-        if not name or name == self.want:
+        """Lagu yang diminta adegan. Kalau pemain memilih lagu tetap, itu yang dipakai."""
+        if not name:
             return
-        self.want = name
+        self.scene_want = name
+        target = getattr(self, "fixed", None) or name
+        if target == self.want:
+            return
+        self.want = target
         if self.music_on and self.cur is not None:
+            self.play("st_" + target)
             self.start_music()
+
+    def set_fixed(self, name):
+        """name: 'auto' / None = ikut adegan, atau nama lagu."""
+        self.fixed = name if name in TRACK_TITLE else None
+        want = self.fixed or getattr(self, "scene_want", self.want)
+        if want != self.want:
+            self.want = want
+            if self.music_on and self.cur is not None:
+                self.start_music()
 
     def toggle_music(self):
         if not self.ok:
@@ -488,7 +588,7 @@ def diff_of(st):
 
 
 # ---------------------------------------------------------------- pengaturan
-DEFAULT_SETTINGS = {"fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
+DEFAULT_SETTINGS = {"lagu": "auto", "fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
                     "hints": True, "endings": []}
 
 

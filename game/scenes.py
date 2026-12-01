@@ -607,7 +607,8 @@ def start_new(game, n, name, gender="l"):
 
 # ------------------------------------------------------------------ pengaturan
 class SettingsScene(Scene):
-    ROWS = [("music", "Volume musik"), ("sfx", "Volume efek suara"), ("fullscreen", "Layar penuh"),
+    ROWS = [("music", "Volume musik"), ("lagu", "Lagu latar"), ("sfx", "Volume efek suara"),
+            ("fullscreen", "Layar penuh"),
             ("text_speed", "Kecepatan teks"), ("shake", "Getar layar saat gelut"),
             ("hints", "Tampilkan petunjuk 'Tujuan'"), ("reset", "Kembalikan ke awal"),
             ("wipe", "Hapus SEMUA data (profil & pengaturan)"), ("back", "Kembali")]
@@ -649,6 +650,14 @@ class SettingsScene(Scene):
             self.s[key] = max(0, min(10, self.s[key] + d))
             self.apply()
             self.sfx.play("toggle")
+        elif key == "lagu" and (d or ok):
+            from engine import TRACKS
+            opts = ["auto"] + [k for k, _ in TRACKS]
+            cur = self.s.get("lagu", "auto")
+            i = opts.index(cur) if cur in opts else 0
+            self.s["lagu"] = opts[(i + (d or 1)) % len(opts)]
+            self.apply()
+            self.sfx.play("toggle")
         elif key == "text_speed" and (d or ok):
             self.s[key] = (self.s[key] + (d or 1)) % 3
             self.apply()
@@ -684,7 +693,7 @@ class SettingsScene(Scene):
 
     def draw_ui(self, scr):
         text(scr, "PENGATURAN", SW // 2, 40, 64, YELLOW, "center")
-        y = 140
+        y = 118
         speeds = ["Lambat", "Normal", "Cepat"]
         for k, (key, label) in enumerate(self.ROWS):
             sel = k == self.i
@@ -700,9 +709,14 @@ class SettingsScene(Scene):
                 text(scr, str(self.s[key]), vx + 260, y, 32, WHITE)
             elif key == "text_speed":
                 text(scr, f"< {speeds[self.s[key]]} >", vx, y, 32, WHITE)
+            elif key == "lagu":
+                from engine import TRACK_TITLE
+                v = self.s.get("lagu", "auto")
+                text(scr, f"< {TRACK_TITLE.get(v, 'Otomatis (ikut tempat)')} >", vx, y, 30,
+                     WHITE if v in TRACK_TITLE else GREEN)
             elif key in ("fullscreen", "shake", "hints"):
                 text(scr, "< YA >" if self.s[key] else "< TIDAK >", vx, y, 32, GREEN if self.s[key] else GREY)
-            y += 52
+            y += 48
         if self.msg:
             text(scr, self.msg, SW // 2, SH - 100, 28, ORANGE, "center")
         text(scr, "Atas/Bawah pilih   Kiri/Kanan ubah   Enter pilih   Esc kembali", SW // 2, SH - 50, 26,

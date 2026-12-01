@@ -28,3 +28,22 @@ go(scenes.DialogScene(G, [("rumah", "Bapak", "Diam!")], lambda: None), "drama")
 G.sfx.toggle_music(); assert sf.cur is None
 G.sfx.toggle_music(); assert sf.cur == "drama"
 print("musik ok")
+# efek pindah lagu & spanduk
+for n in ("desa", "kota", "pulau", "gelut", "kerja", "drama", "judul"):
+    assert "st_" + n in sf.snd, n
+G.state.update(city="jakarta", pos=None); go(city.CityScene(G), "kota")
+assert sf.banner and sf.banner[0] == "Lampu Kota", sf.banner
+for _ in range(10): G.step([])
+import pygame as pg
+pg.image.save(G.screen, os.path.join(HERE, "shots", "musik_spanduk.png"))
+# lagu tetap dari pengaturan
+G.settings["lagu"] = "gelut"; G.apply_settings()
+for _ in range(3): G.step([])
+assert sf.cur == "gelut", sf.cur
+G.change(scenes.SettingsScene(G))
+for _ in range(5): G.step([])
+pg.image.save(G.screen, os.path.join(HERE, "shots", "musik_pengaturan.png"))
+G.settings["lagu"] = "auto"; G.apply_settings()
+for _ in range(3): G.step([])
+assert sf.cur == "judul", sf.cur
+print("stinger & pilih lagu ok")

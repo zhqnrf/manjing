@@ -47,6 +47,8 @@ class Game:
     def apply_settings(self):
         s = self.settings
         self.sfx.set_volumes(s.get("music", 6), s.get("sfx", 8))
+        if self.sfx.ok:
+            self.sfx.set_fixed(s.get("lagu", "auto"))
         want = bool(s.get("fullscreen"))
         if want == self.is_full or os.environ.get("SDL_VIDEODRIVER") == "dummy":
             return
@@ -114,6 +116,8 @@ class Game:
         sprites.flush(self.screen, SW // W, ox, oy)
         self.scene.draw_ui(self.screen)
         fx.draw(self.screen)
+        from engine import draw_now_playing
+        draw_now_playing(self.screen, self.sfx)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)
             self.screen.blit(self.fade_surf, (0, 0))
