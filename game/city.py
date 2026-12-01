@@ -344,12 +344,19 @@ class StreetScene(Scene):
         if c in ("bandung", "jakarta", "surabaya") and not f.get("copet"):
             f["copet"] = True
             import kisah
-            self.say(kisah.sarip_lines(st) + [("", "Pulau Jawa. Pertama kali kakimu menginjak tanah rantau. Pelabuhan sesak dan bising."),
-                      ("", "Turun dari kapal... tiba-tiba seseorang menyenggol {N} dengan keras."),
-                      ("{N}", "Hei! Dompetku! COPEEET!"),
-                      ("Copet Terminal", "Hehehe, anak kampung. Mau ngejar? Sini kalau berani!")],
-                     self.fight_copet)
+            veh = st.get("last_veh", "Kapal")
+            by_ship = veh == "Kapal"
+            # Pak Sarip hanya di dek kapal; kalau tiba naik kereta/bus, ceritanya menyesuaikan
+            first = kisah.sarip_lines(st) if by_ship else []
+            place = {"Kapal": "Pelabuhan", "Kereta": "Stasiun", "Bus": "Terminal"}.get(veh, "Terminal")
+            alight = {"Kapal": "kapal", "Kereta": "kereta", "Bus": "bus"}.get(veh, "kendaraan")
             story.advance(st, 3)
+            save_game(st)                  # adegan ini tidak terulang kalau game ditutup di tengah jalan
+            self.say(first + [("", f"{world.CITIES[c]['name']}, Pulau Jawa. Kota rantau pertamamu. {place} sesak dan bising."),
+                      ("", f"Turun dari {alight}... tiba-tiba seseorang menyenggol {{N}} dengan keras."),
+                      ("{N}", "[kaget]Hei! Dompetku! COPEEET!"),
+                      ("Copet Terminal", "[ketawa]Hehehe, anak kampung. Mau ngejar? Sini kalau berani!")],
+                     self.fight_copet)
             return
         if c == "nusa" and not f.get("visit_nusa"):
             f["visit_nusa"] = True

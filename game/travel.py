@@ -153,6 +153,7 @@ class TransitScene(Scene):
             st["slot"] = total
             st["energy"] = max(0, st["energy"] - 8 * self.dur)
         st["city"] = self.b
+        st["last_veh"] = self.veh          # cara tiba (adegan kedatangan menyesuaikan: kapal/kereta/bus)
         st["pos"] = None
         stn = None
         want = {"Kapal": "kapal", "Kereta": "stasiun", "Bus": "terminal"}.get(self.veh, "terminal")
