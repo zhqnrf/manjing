@@ -209,7 +209,8 @@ def text_speed(game):
 
 
 class DialogScene(Scene):
-    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama", "layat": "drama", "rusak": "drama", "penjara": "drama"}
+    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama", "layat": "drama", "rusak": "drama", "penjara": "drama", "ronda": "drama",
+                "ronda_ribut": "drama", "ronda_sunyi": "drama"}
 
     def track(self):
         if getattr(self, "force_track", None):
@@ -1109,11 +1110,11 @@ class GalleryScene(Scene):
             ok = eid in got
             x = 110 if i % 2 == 0 else SW // 2 + 20
             if i % 2 == 0 and i:
-                y += 88
-            r = pygame.Rect(x, y, SW // 2 - 130, 80)
+                y += 82
+            r = pygame.Rect(x, y, SW // 2 - 130, 76)
             panel(scr, r, color=(40, 40, 70) if ok else (30, 30, 40), alpha=240)
-            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 10, 30, YELLOW if ok else GREY)
+            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 8, 28, YELLOW if ok else GREY)
             for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 20,
                                           r.w - 40)[:2]):
-                text(scr, line, r.x + 20, r.y + 42 + k * 20, 20, WHITE if ok else GREY)
+                text(scr, line, r.x + 20, r.y + 38 + k * 18, 18, WHITE if ok else GREY)
         text(scr, "Enter/Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")

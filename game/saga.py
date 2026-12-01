@@ -43,6 +43,7 @@ ENDINGS = [
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
     ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
     ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
+    ("bucin", "Bucin Sampai Bangkrut", "Menuruti semua mau Rani sampai uang, kerja, dan keluarga berantakan."),
     ("darah", "Darah di Pos Ronda", "Meluapkan amarah pada Bapak di pos ronda. Ending tercepat & paling kelam."),
     ("pundak", "Pundak yang Terlalu Berat", "Menanggung semuanya tanpa pernah istirahat, sampai tubuh menyerah."),
 ]
@@ -338,11 +339,21 @@ def new_day(st):
     # kejadian acak
     if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
         ev.append("bapak_minta")
-    if mq in (9, 10) and not f.get("rani_putus") and random.random() < 0.22 and f.get("dugem_day") != st["day"]:
-        f["dugem_day"] = st["day"]
-        ev.append("rani_dugem")
     elif st.get("debt", 0) > 0 and random.random() < 0.5:
         out.append("SMS: \"BAYAR HUTANG BAPAK ANDA. KAMI TAHU ALAMAT KOS ANDA.\"")
+    # Rani: paling banyak satu ulah per hari (selama masih pacaran)
+    if mq in (9, 10) and not f.get("rani_putus") and f.get("rani_ulah_day") != st["day"]:
+        pilihan = []
+        if since >= 5 and not f.get("rani_pinjol"):
+            pilihan.append(("rani_pinjol", 0.35))
+        if (r_.get("laras", 0) > 0 or any(k.startswith("laras_talk_") for k in f)) and not f.get("rani_cemburu"):
+            pilihan.append(("rani_cemburu", 0.30))
+        pilihan += [("rani_transfer", 0.22), ("rani_sakit", 0.12), ("rani_dugem", 0.18)]
+        for nama, peluang in pilihan:
+            if random.random() < peluang:
+                f["rani_ulah_day"] = st["day"]
+                ev.append(nama)
+                break
     if st.get("debt", 0) >= DC_BATAS and f.get("dc_day") != st["day"]:
         ev.append("dc")
     if mq in (9, 10) and random.random() < 0.45:
@@ -477,6 +488,140 @@ def _menu(scene, title, opts, pick, info=None):
     scene.menu = Menu(title, opts, pick, None, info or [], width=980)
 
 
+RANI_BUCIN = 6          # sekian kali menuruti Rani -> ending 'Bucin Sampai Bangkrut'
+
+
+def turuti_rani(scene):
+    """Catat sekali lagi menuruti Rani; kalau sudah kebablasan, ending bucin."""
+    f = scene.st["flags"]
+    f["rani_turuti"] = f.get("rani_turuti", 0) + 1
+    if f["rani_turuti"] >= RANI_BUCIN and not f.get("rani_putus"):
+        scene.st.setdefault("events", []).append("end_bucin")
+
+
+def pesan(st, who, txt):
+    st.setdefault("phone", []).append([st["day"], who, txt])
+
+
+def rani_transfer(scene):
+    st = scene.st
+    r_ = rel(st)
+    amt = random.choice([75000, 100000, 150000])
+    alasan = random.choice(["skincare-ku habis", "mau beli tas yang lagi diskon", "temenku ulang tahun, malu kalau nggak kasih kado",
+                            "paket data habis, nggak bisa chat kamu"])
+    pesan(st, "Rani", f"Sayang, transfer {rupiah(amt)} dong. {alasan.capitalize()}. Nanti aku ganti. Janji!")
+
+    def pick(v):
+        if v == "kirim":
+            st["money"] -= amt
+            r_["rani"] = min(100, r_.get("rani", 45) + 5)
+            scene.say([("Rani", "Makasih, Sayang! Kamu emang paling ngerti aku. Muah!"),
+                       ("", f"Uang -{rupiah(amt)}. Hati Rani +5. (Uangnya tidak pernah diganti.)")])
+            turuti_rani(scene)
+        else:
+            r_["rani"] = max(0, r_.get("rani", 45) - 6)
+            scene.say([("{N}", "Ran, aku lagi nabung buat lunasi utang Bapak. Bulan depan aja, ya."),
+                       ("Rani", "[marah]Oh gitu. Pelit. Pacar temenku aja beliin HP baru."),
+                       ("", "Rani tidak membalas chat seharian. Hati Rani -6.")])
+    scene.say([("", "HP bergetar. Pesan dari Rani."),
+               ("Rani", f"Sayang, transfer {rupiah(amt)} dong. {alasan.capitalize()}. Nanti aku ganti. Janji!")],
+              lambda: _menu(scene, "RANI MINTA TRANSFER", [(f"Kirim {rupiah(amt)}", "kirim", st["money"] >= amt),
+                                                           ("Tolak dengan halus", "tolak")], pick,
+                            ["Rani sudah sering minta, dan belum pernah mengganti."]))
+
+
+def rani_sakit(scene):
+    st = scene.st
+    f = st["flags"]
+    r_ = rel(st)
+    pesan(st, "Rani", "Sayang... aku demam tinggi. Sendirian di kos. Ke sini sekarang ya, please.")
+
+    def pick(v):
+        if v == "datang":
+            st["energy"] = max(0, st["energy"] - 30)
+            st["money"] = max(0, st["money"] - 40000)
+            f["lelah"] = f.get("lelah", 0) + 1
+            r_["rani"] = min(100, r_.get("rani", 45) + 6)
+            scene.say([("", "Kamu naik ojek tengah malam sambil bawa bubur, obat, dan buah. Rp 40.000 melayang."),
+                       ("", "Pintu kos dibuka. Rani sehat walafiat, lagi nonton drama Korea sambil makan seblak."),
+                       ("Rani", "[ketawa]Hehe, aku cuma kangen. Kalau nggak bilang sakit, kamu nggak bakal datang."),
+                       ("", "Kamu pulang jam tiga pagi. Energi -30, kecapekan bertambah.")])
+            turuti_rani(scene)
+        else:
+            r_["rani"] = max(0, r_.get("rani", 45) - 5)
+            scene.say([("{N}", "Ran, minum obat dulu ya. Besok pagi sebelum kerja aku mampir bawa bubur."),
+                       ("Rani", "[marah]Kamu nggak sayang aku! Kalau aku kenapa-kenapa gimana?!"),
+                       ("", "Paginya, story Rani di media sosial: nongkrong di kafe sampai subuh. Hati Rani -5.")])
+    scene.say([("", "Jam sebelas malam. HP berdering terus."),
+               ("Rani", "[sedih]Sayang... aku demam tinggi. Sendirian di kos. Ke sini sekarang ya, please...")],
+              lambda: _menu(scene, "RANI BILANG SAKIT", [("Datang malam ini juga", "datang"),
+                                                         ("Besok pagi saja, sekarang istirahat", "tolak")], pick,
+                            ["Besok kamu harus masuk kerja pagi."]))
+
+
+def rani_pinjol(scene):
+    st = scene.st
+    f = st["flags"]
+    r_ = rel(st)
+    f["rani_pinjol"] = True
+    jumlah = 1000000
+    st["debt"] = st.get("debt", 0) + jumlah
+    pesan(st, "PinjamCepat", f"Yth. {st.get('name')}, pinjaman Rp 1.000.000 atas nama Anda telah cair. Jatuh tempo 7 hari.")
+
+    def pick(v):
+        if v == "tegas":
+            r_["rani"] = max(0, r_.get("rani", 45) - 20)
+            st["rep"] += 1
+            scene.say([("{N}", "Ran. Kamu pakai KTP-ku buat pinjol tanpa bilang. Itu bukan hal kecil."),
+                       ("Rani", "[marah]Ih, lebay! Cuma sejuta! Nanti juga aku bayar... kalau ada."),
+                       ("{N}", "Aku sudah menanggung utang Bapak. Aku nggak mau menanggung kebohongan juga."),
+                       ("", "Rani menutup telepon. Utang +Rp 1.000.000 tetap atas namamu. Hati Rani -20, Reputasi +1.")])
+        else:
+            r_["rani"] = min(100, r_.get("rani", 45) + 3)
+            scene.say([("{N}", "...Ya sudah, Ran. Nanti aku yang cicil."),
+                       ("Rani", "Tuh kan, kamu emang baik banget. Makanya aku sayang!"),
+                       ("", "Utang +Rp 1.000.000 atas namamu. Kamu menelan semuanya sendirian.")])
+            turuti_rani(scene)
+    scene.say([("", "SMS masuk: \"Pinjaman Rp 1.000.000 atas nama Anda telah cair. Jatuh tempo 7 hari.\""),
+               ("{N}", "[kaget]Pinjaman apa?! Aku nggak pernah daftar!"),
+               ("Rani", "(telepon) Eh... iya, itu aku, Sayang. Aku pinjam KTP-mu yang kamu taruh di tasku. Buat bayar arisan."),
+               ("Rani", "Kan kamu udah kerja. Kamu aja yang bayar ya, Sayang? Please?")],
+              lambda: _menu(scene, "PINJOL ATAS NAMAMU", [("Tegas: ini tidak boleh terjadi lagi", "tegas"),
+                                                          ("Diam saja, bayar sendiri", "diam")], pick,
+                            ["Utang Rp 1.000.000 sudah tercatat atas namamu (bunga harian)."]))
+
+
+def rani_cemburu(scene):
+    st = scene.st
+    f = st["flags"]
+    r_ = rel(st)
+    f["rani_cemburu"] = True
+
+    def pick(v):
+        if v == "bela":
+            r_["rani"] = max(0, r_.get("rani", 45) - 12)
+            r_["laras"] = min(100, r_.get("laras", 0) + 5)
+            scene.say([("{N}", "Ran, cukup. Laras nggak salah apa-apa. Aku cuma beli kue di sini."),
+                       ("Rani", "[marah]Oh, jadi belain dia?! Oke! Lihat aja nanti!"),
+                       ("Laras", "[sedih](pelan) Makasih ya... maaf jadi bikin ribut."),
+                       ("", "Hati Rani -12, Hati Laras +5.")])
+        else:
+            r_["laras"] = max(0, r_.get("laras", 0) - 10)
+            r_["rani"] = min(100, r_.get("rani", 45) + 4)
+            scene.say([("{N}", "...Maaf, Ran. Ayo pulang."),
+                       ("", "Kamu menunduk dan pergi. Di balik etalase, Laras merapikan kue dengan tangan gemetar."),
+                       ("", "Hati Laras -10.")])
+            turuti_rani(scene)
+    scene.say([("", "Siang itu kamu mampir ke Kedai Kue Laras. Tiba-tiba pintu kedai terbanting."),
+               ("Rani", "[marah]Oh, jadi ini?! Chat aku nggak dibales, tapi bisa ketawa-ketiwi di sini!"),
+               ("Rani", "[marah]Dan kamu! Jualan kue apa jualan senyum?! Jangan dekat-dekat pacar orang!"),
+               ("Laras", "[kaget]Mbak, saya cuma melayani pembeli..."),
+               ("", "Semua pengunjung kedai menoleh. Suasana jadi sangat canggung.")],
+              lambda: _menu(scene, "RANI CEMBURU", [("Bela Laras, minta Rani berhenti", "bela"),
+                                                    ("Diam, ikut Rani pulang", "diam")], pick,
+                            ["Laras tidak salah apa-apa."]))
+
+
 def rani_dugem(scene):
     st = scene.st
     f = st["flags"]
@@ -491,6 +636,7 @@ def rani_dugem(scene):
             st["rep"] = max(0, st["rep"] - 1)
             f["lelah"] = f.get("lelah", 0) + 2
             st["bersih"] = max(0, st.get("bersih", 100) - 30)
+            turuti_rani(scene)
             scene.say([("", "Musik berdentum sampai jam tiga pagi. Rani tertawa, lalu minta dibayarin semua minumnya."),
                        ("Rani", "Seru kan? Kamu tuh kaku banget, Sayang. Sesekali hidup itu dinikmati!"),
                        ("", f"Uang -{rupiah(cost)}, energi -40, Reputasi -1. Besok pagi kepalamu berat sekali.")])
@@ -510,8 +656,14 @@ def rani_dugem(scene):
 def run_event(scene, ev):
     import kisah
     import gender
-    if ev == "rani_dugem":
-        rani_dugem(scene)
+    rani_ev = {"rani_dugem": rani_dugem, "rani_transfer": rani_transfer, "rani_sakit": rani_sakit,
+               "rani_pinjol": rani_pinjol, "rani_cemburu": rani_cemburu}
+    if ev in rani_ev:
+        rani_ev[ev](scene)
+        return
+    if ev == "end_bucin":
+        import akhir
+        akhir.bucin(scene)
         return
     if ev == "jodoh_p":
         gender.dijodohkan(scene)
@@ -986,6 +1138,10 @@ def ending(scene, eid):
     if eid == "darah":
         import akhir
         akhir.darah(scene)
+        return
+    if eid == "bucin":
+        import akhir
+        akhir.bucin(scene)
         return
     if eid == "pundak":
         import akhir

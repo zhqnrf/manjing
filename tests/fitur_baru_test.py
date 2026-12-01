@@ -96,7 +96,7 @@ k = 0
 while scene() == "DialogScene" and k < 40:
     for _ in range(40): G.step([])
     bg = G.scene.lines[G.scene.k][0]
-    if G.scene.k in (3, 9, 12):
+    if G.scene.k in (1, 3, 5, 9, 12):
         shot(f"darah_{G.scene.k:02d}_{bg}")
     G.step(ev()); G.step(ev()); k += 1
 for _ in range(80): G.step([])

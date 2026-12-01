@@ -398,11 +398,14 @@ def darah(scene):
     st = scene.st
     g = scene.game
     lines = [
-        ("desa", "Bapak", "[marah]Apa?! Mau sok jadi orang suci kamu? Bapak yang besarkan kamu! (mendorongmu keras)"),
-        ("desa", "{N}", "[marah]SPP Dinda! Obat Ibu! Semua habis ke HP itu, Pak! SEMUANYA!"),
-        ("desa", "", "Amarah yang ditahan bertahun-tahun meledak dalam satu malam. Teriakan, benturan... lalu sunyi."),
-        ("desa", "", "Bapak tergeletak di lantai pos ronda. Tidak bergerak lagi. HP-nya masih berbunyi: 'Coba lagi, bonus menanti!'"),
-        ("desa", "{N}", "[kaget]Pak...? Pak, bangun... Pak! Aku nggak bermaksud... aku nggak..."),
+        ("ronda", "", "Malam itu di Pos Ronda Rejoso. Asap rokok, lampu redup, dan suara notifikasi judi online."),
+        ("ronda", "Bapak", "[marah]Apa?! Mau sok jadi orang suci kamu? Bapak yang besarkan kamu!"),
+        ("ronda", "{N}", "[marah]SPP Dinda! Obat Ibu! Semua habis ke HP itu, Pak! SEMUANYA!"),
+        ("ronda_ribut", "", "Bapak mendorongmu keras. Amarah yang ditahan bertahun-tahun meledak dalam satu malam."),
+        ("ronda_ribut", "", "Teriakan. Dorongan. Benturan..."),
+        ("ronda_sunyi", "", "...lalu sunyi. Bapak tergeletak di lantai pos ronda. Tidak bergerak lagi."),
+        ("ronda_sunyi", "", "HP-nya masih menyala di lantai: 'Coba lagi, bonus menanti!'"),
+        ("ronda_sunyi", "{N}", "[kaget]Pak...? Pak, bangun... Pak! Aku nggak bermaksud... aku nggak..."),
         ("rusak", "", "Sirene. Lampu biru-merah memantul di dinding rumah-rumah Rejoso. Warga berkerumun."),
         ("rusak", "Polisi", "Saudara {N}, Anda kami amankan. Ikut kami ke kantor polisi."),
         ("rusak", "Ibu", "[nangis]Jangan bawa anakku! Ya Allah... suamiku... anakku... dua-duanya..."),
@@ -426,3 +429,128 @@ def darah(scene):
     d = DialogScene(g, lines, end)
     d.force_track = "drama"
     g.change(d)
+
+
+
+def bucin(scene):
+    """Ending 'Bucin Sampai Bangkrut': terlalu sering menuruti Rani."""
+    st = scene.st
+    g = scene.game
+    lines = [
+        ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani."),
+        ("kota", "HRD", "[marah]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
+        ("kota", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk."),
+        ("kota", "Rani", "Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
+        ("kota", "", "Story Rani malam itu: makan malam di hotel bintang lima, bersama lelaki berjam tangan emas."),
+        ("desa", "Ibu", "[sedih](telepon) Nak... sudah tiga minggu nggak ada kabar. SPP Dinda nunggak. Kamu baik-baik saja?"),
+        ("desa", "{N}", "[sedih](Aku tidak sanggup menjawab. Uangku habis. Utangku menumpuk. Aku malu pulang.)"),
+        ("desa", "", "Akhirnya kamu pulang naik bus paling murah. Tanpa oleh-oleh, tanpa pekerjaan, dengan utang atas namamu."),
+    ]
+    debt = st.get("debt", 0)
+    body = ("{N} menghabiskan uang, waktu, dan pekerjaannya demi menyenangkan Rani, lalu ditinggalkan saat semuanya habis."
+            + (f" Utang Rp {debt:,}".replace(",", ".") + " kini atas namanya sendiri." if debt else "")
+            + " Sayang itu saling menjaga, bukan saling menguras. Berani berkata 'tidak' juga bentuk menyayangi diri sendiri.")
+    import story
+    from scenes import DialogScene, EndingScene
+    from engine import save_game
+
+    def end():
+        g.change(EndingScene(g, False, "Bucin Sampai Bangkrut", story.N(st, body), "bucin"))
+    st["failed"] = True
+    save_game(st)
+    d = DialogScene(g, lines, end)
+    d.force_track = "drama"
+    g.change(d)
+
+
+
+# ------------------------------------------------------------------ latar Pos Ronda malam (ending Darah)
+def _ronda_base(low, t, shake=0):
+    import random as _r
+    ox = _r.randint(-shake, shake) if shake else 0
+    for y in range(H):
+        k = y / H
+        pygame.draw.line(low, (int(10 + 16 * k), int(12 + 18 * k), int(30 + 26 * k)), (0, y), (W, y))
+    for i in range(30):                                              # bintang
+        x, y = (i * 53) % W, (i * 29) % 70
+        if (t // 20 + i) % 5:
+            low.set_at((x, y), (200, 200, 220))
+    pygame.draw.rect(low, (36, 40, 36), (0, 128, W, H - 128))       # tanah
+    pygame.draw.rect(low, (52, 48, 44), (0, 126, W, 4))
+    # gardu ronda kayu
+    gx = 70 + ox
+    pygame.draw.polygon(low, (70, 44, 34), [(gx - 16, 60), (gx + 70, 40), (gx + 156, 60)])     # atap
+    pygame.draw.rect(low, (54, 36, 28), (gx - 6, 60, 152, 6))
+    for x in (gx, gx + 134):
+        pygame.draw.rect(low, (80, 56, 40), (x, 66, 6, 66))
+    pygame.draw.rect(low, (96, 70, 48), (gx - 6, 112, 152, 8))                                 # lantai panggung
+    pygame.draw.rect(low, (70, 50, 36), (gx - 6, 120, 152, 4))
+    pygame.draw.rect(low, (120, 84, 52), (gx + 14, 70, 8, 26))                                 # kentongan
+    pygame.draw.circle(low, (30, 20, 16), (gx + 18, 80), 2)
+    # lampu bohlam redup berayun
+    lx = gx + 70 + int(math.sin(t / 40) * 3)
+    pygame.draw.line(low, (40, 40, 40), (gx + 70, 60), (lx, 74))
+    glow = pygame.Surface((90, 90), pygame.SRCALPHA)
+    for r in range(44, 6, -6):
+        pygame.draw.circle(glow, (255, 210, 120, 12), (45, 45), r)
+    low.blit(glow, (lx - 45, 74 - 45))
+    pygame.draw.circle(low, (255, 230, 160), (lx, 76), 3)
+    # bungkus rokok & gelas kopi di lantai gardu
+    for k in range(3):
+        pygame.draw.rect(low, (200, 40, 40) if k % 2 else (230, 230, 230), (gx + 100 + k * 8, 108, 6, 4))
+    return ox
+
+
+def _phone_glow(low, x, y):
+    pygame.draw.rect(low, (20, 20, 26), (x - 3, y - 4, 6, 9))
+    pygame.draw.rect(low, (120, 200, 255), (x - 2, y - 3, 4, 6))
+    g = pygame.Surface((24, 24), pygame.SRCALPHA)
+    pygame.draw.circle(g, (120, 200, 255, 40), (12, 12), 11)
+    low.blit(g, (x - 12, y - 12))
+
+
+def bg_ronda(low, t):
+    """Malam di Pos Ronda: Bapak merokok sambil main judi online, kamu berdiri di depannya."""
+    import data
+    import world
+    ox = _ronda_base(low, t)
+    bapak = world.LOOKS["Bapak"] | {"mood": "marah"}
+    sp.draw_person(low, bapak, 150 + ox, 124, "idle", (t // 30) % 2, 1)
+    _phone_glow(low, 160 + ox, 98)
+    for k in range(3):                                               # asap rokok
+        ph = (t + k * 25) % 75
+        pygame.draw.circle(low, (150, 150, 160), (int(142 + ox + math.sin(ph / 9) * 3), 92 - ph // 2), 2 + ph // 30)
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "marah"}, 214, 150, "idle", (t // 30) % 2, -1)
+
+
+def bg_ronda_ribut(low, t):
+    """Amarah meledak: layar bergetar, keduanya saling dorong, kilatan putih."""
+    import data
+    import world
+    ox = _ronda_base(low, t, shake=3)
+    bapak = world.LOOKS["Bapak"] | {"mood": "marah"}
+    push = (t // 8) % 2
+    sp.draw_person(low, bapak, 168 + ox + (4 if push else 0), 140, "block" if push else "hurt", 0, 1)
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "marah"}, 196 + ox - (4 if push else 0), 142, "block" if not push else "punch", 0, -1)
+    if (t // 6) % 5 == 0:
+        fl = pygame.Surface((W, H), pygame.SRCALPHA)
+        fl.fill((255, 255, 255, 70))
+        low.blit(fl, (0, 0))
+
+
+def bg_ronda_sunyi(low, t):
+    """Sunyi: Bapak tergeletak tak bergerak, HP-nya masih menyala; kamu terpaku."""
+    import data
+    import world
+    _ronda_base(low, t)
+    dim = pygame.Surface((W, H), pygame.SRCALPHA)
+    dim.fill((0, 0, 20, 70))
+    low.blit(dim, (0, 0))
+    sp.draw_person(low, world.LOOKS["Bapak"], 150, 150, "ko", 0, 1)
+    _phone_glow(low, 128, 150)
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "takut"}, 214, 150, "idle", 0, -1)
+
+
+scenes.BACKGROUNDS["ronda"] = bg_ronda
+scenes.BACKGROUNDS["ronda_ribut"] = bg_ronda_ribut
+scenes.BACKGROUNDS["ronda_sunyi"] = bg_ronda_sunyi

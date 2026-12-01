@@ -27,6 +27,9 @@ SENTENCES_P = [
     ("aku mau jadi bapak", "aku mau jadi ibu"),
     ("Anaknya Mbakyu! Sudah besar kamu, Le!", "Anaknya Mbakyu! Sudah gede kamu, Nduk!"),
     ("Sayang! Selamat", "Sayang! Selamat"),
+    ("Aku capek sama cowok yang nggak punya masa depan", "Aku capek sama cewek yang nggak punya masa depan"),
+    ("bersama lelaki berjam tangan emas", "bersama perempuan bergaun mahal"),
+    ("Pacar temenku aja beliin HP baru", "Pacar temenku aja dibeliin HP baru sama cowoknya"),
 ]
 _WORDS_P = [
     (re.compile(r"\bRani\b"), "Reza"),
