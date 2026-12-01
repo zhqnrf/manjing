@@ -428,7 +428,8 @@ class StreetScene(Scene):
         lines += story.new_day(st)
         if self.lose_day_check():
             return
-        self.result(f"HARI KE-{st['day']}", lines)
+        import senja
+        senja.after_sleep(self, f"HARI KE-{st['day']}", lines)
 
     # ------------------------------------------------------------ tempat-tempat
     def at_rumah(self, b):

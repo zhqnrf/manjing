@@ -79,7 +79,17 @@ def finish_talk():
     settle()
 
 
+def skip_sky():
+    """Lewati pemandangan pergantian hari (senja -> pagi) setelah tidur."""
+    for _ in range(4):
+        if scene() != "SkyScene":
+            return
+        frames(20)
+        tap(pygame.K_RETURN, 6)
+
+
 def confirm_result():
+    skip_sky()
     if scene() == "ResultScene":
         frames(35)
         tap(pygame.K_RETURN, 14)
@@ -340,6 +350,8 @@ finish_talk()                                # perkenalan Bu Ratna
 go_to("kos_bdg")
 day0 = st["day"]
 pick("Tidur")
+assert scene() == "SkyScene", scene()
+skip_sky()
 assert scene() == "ResultScene"
 shot("15_pagi")
 confirm_result()

@@ -476,8 +476,9 @@ class ProfileScene(Scene):
         def sub(v):
             if v == "load":
                 from city import CityScene
+                import senja
                 g.state = st
-                g.change(CityScene(g))
+                g.change(senja.SkyScene(g, lambda: g.change(CityScene(g)), "buka"))
             elif v == "reset":
                 self.confirm(f"Reset profil {st.get('name')}? Semua progres hilang.",
                              lambda: start_new(g, n, st.get("name", "Raka"), st.get("gender", "l")))

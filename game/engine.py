@@ -360,6 +360,20 @@ class Sfx:
         self.snd["st_kerja"] = snd(mix(ding, self._noise_lp(0.1, 0.9, lambda t: X(-t * 40) * .5)), 0.45)
         # drama: guntur jauh
         self.snd["st_drama"] = snd(self._noise_lp(1.6, 0.03, lambda t: min(1, t / 0.15) * X(-t * 2.2) * 6), 0.5)
+        # ayam berkokok: "ku-ku-ruu-yuuuk"
+        def kokok(t):
+            segs = ((0.0, 0.12, 620, 700), (0.15, 0.27, 640, 720), (0.30, 0.55, 700, 980), (0.58, 1.15, 980, 620))
+            for a, b, f1, f2 in segs:
+                if a <= t < b:
+                    k = (t - a) / (b - a)
+                    f = f1 + (f2 - f1) * k
+                    e = min(1, (t - a) / 0.02) * min(1, (b - t) / 0.05)
+                    return (S(P * f * t) + 0.5 * S(P * 2 * f * t) + 0.3 * S(P * 3 * f * t)) * e * 0.5 \
+                        * (1 + 0.3 * S(P * 28 * t))
+            return 0.0
+        self.snd["kokok"] = snd(tone(1.2, kokok), 0.4)
+        self.snd["jangkrik"] = snd(tone(0.35, lambda t: S(P * 4400 * t) * (S(P * 60 * t) > 0.3)
+                                          * min(1, (0.35 - t) / 0.05) * 0.4), 0.25)
         # judul: kilau naik
         self.snd["st_judul"] = snd(tone(0.9, lambda t: sum(S(P * f * (t - d)) * X(-(t - d) * 5)
                                                           for d, f in ((0, 784), (.07, 988), (.14, 1175), (.21, 1568))
