@@ -372,6 +372,7 @@ WORDS = ["laporan", "anggaran", "pelanggan", "jadwal", "rapat", "faktur", "gudan
 
 class TypingScene(Scene):
     TIME = 60 * 35
+    text_input = True          # tombol M = huruf, bukan matikan musik
 
     def track(self):
         return "kerja"

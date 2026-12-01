@@ -115,7 +115,7 @@ class Game:
                     self.apply_settings()
                     save_settings(self.settings)
                     continue
-                if e.key == pygame.K_m:
+                if e.key == pygame.K_m and not getattr(self.scene, "text_input", False):
                     self.sfx.toggle_music()
                     continue
             self.input.event(e)

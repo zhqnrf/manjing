@@ -569,6 +569,7 @@ class GenderScene(Scene):
 
 
 class NameScene(Scene):
+    text_input = True          # nama boleh mengandung huruf m
     def __init__(self, game, n, name="", gender="l"):
         super().__init__(game)
         self.n = n
