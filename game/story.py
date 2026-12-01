@@ -9,7 +9,7 @@ LAST_DAY = 21
 
 def N(st, s):
     import gender
-    return gender.tx(s.replace("{N}", st.get("name") or "Raka"))
+    return gender.tx(s.replace("{N}", st.get("name") or "Yudi"))
 
 
 def lines(st, raw):

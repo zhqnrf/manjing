@@ -224,7 +224,7 @@ class DialogScene(Scene):
 
     def __init__(self, game, lines, on_done):
         super().__init__(game)
-        name = (game.state or {}).get("name") or "Raka"
+        name = (game.state or {}).get("name") or "Yudi"
         import gender
         import portrait
         self.lines = []
@@ -572,17 +572,25 @@ class NameScene(Scene):
     def __init__(self, game, n, name="", gender="l"):
         super().__init__(game)
         self.n = n
-        self.name = name
+        import gender as _g
+        self.name = name or _g.DEFAULT_NAME.get(gender, "Yudi")     # nama saran, langsung terisi
+        self.fresh = not name          # huruf pertama yang diketik menggantikan nama saran
         self.gender = gender
 
     def update(self):
         super().update()
         inp = self.inp
         for ch in inp.chars:
+            if self.fresh and ch.isalpha():
+                self.name = ""
+                self.fresh = False
             if (ch.isalpha() or ch in " '-") and len(self.name) < 12:
                 if not (ch == " " and (not self.name or self.name.endswith(" "))):
                     self.name += ch
-        if inp.p(pygame.K_BACKSPACE):
+        if inp.p(pygame.K_BACKSPACE) and self.fresh:
+            self.name = ""
+            self.fresh = False
+        elif inp.p(pygame.K_BACKSPACE):
             self.name = self.name[:-1]
         if inp.p(BACK):
             self.sfx.play("back")
@@ -895,8 +903,8 @@ class EndingScene(Scene):
         text(scr, head, SW // 2, 30, 80, YELLOW if self.good else ((210, 220, 255) if self.eid == "pundak" else RED),
              "center")
         import portrait
-        portrait.draw_box(scr, 40, SH - 70, st.get("name") or "Raka", "ketawa" if self.good else ("senyum" if self.eid == "pundak" else "sedih"),
-                          st.get("name") or "Raka", scale=1.6)
+        portrait.draw_box(scr, 40, SH - 70, st.get("name") or "Yudi", "ketawa" if self.good else ("senyum" if self.eid == "pundak" else "sedih"),
+                          st.get("name") or "Yudi", scale=1.6)
         if self.good:
             portrait.draw_box(scr, SW - 40 - int(portrait.PW * 1.6) - 12, SH - 70, "Ibu", "ketawa", scale=1.6,
                               flip=True, bg=((240, 190, 120), (255, 230, 180)))

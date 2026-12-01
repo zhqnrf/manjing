@@ -63,7 +63,7 @@ def fighter(fid):
 
 def player_fighter(st):
     f = dict(FIGHTERS[0])
-    f["name"] = (st or {}).get("name") or "Raka"
+    f["name"] = (st or {}).get("name") or "Yudi"
     return f
 
 

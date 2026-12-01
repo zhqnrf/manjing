@@ -717,9 +717,9 @@ tap(pygame.K_RIGHT, 4)
 shot("02c_gender_cewek")
 tap(pygame.K_RETURN, 12)
 assert scene() == "NameScene"
-tap(pygame.K_RETURN, 12)                     # nama kosong -> Sekar
+tap(pygame.K_RETURN, 12)                     # nama saran -> Cika
 assert scene() == "DialogScene"
-assert G.state["gender"] == "p" and G.state["name"] == "Sekar", (G.state["gender"], G.state["name"])
+assert G.state["gender"] == "p" and G.state["name"] == "Cika", (G.state["gender"], G.state["name"])
 assert any("Juragan Harto" in m for _, _, m in G.scene.lines)
 frames(30)
 shot("04b_bapak_marah_cewek")

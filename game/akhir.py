@@ -180,7 +180,7 @@ def draw_memorial(scr, scene):
     import portrait
     st = scene.st or {}
     t = scene.t
-    name = st.get("name") or "Raka"
+    name = st.get("name") or "Yudi"
     a = min(1.0, t / 60)
     text(scr, "SELAMAT JALAN...", SW // 2, 26, 76, (222, 228, 255), "center")
     text(scr, scene.title, SW // 2, 106, 32, (200, 200, 220), "center")

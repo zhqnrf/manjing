@@ -514,7 +514,7 @@ def _migrate_old():
             base = new_state()
             base.update(st)
             base["profile"] = 1
-            base.setdefault("name", "Raka")
+            base.setdefault("name", "Yudi")
             base["city"] = "bandung"
             base["mq"] = max(base.get("mq", 0), 4)
             with open(slot_path(1), "w", encoding="utf-8") as f:
@@ -567,7 +567,7 @@ def list_profiles():
     return {n: load_game(n) for n in range(1, PROFILES + 1)}
 
 
-def new_state(name="Raka", diff=1, profile=None):
+def new_state(name="Yudi", diff=1, profile=None):
     return {
         "name": name,
         "profile": profile,
@@ -595,7 +595,7 @@ SLOTS = ["Pagi", "Siang", "Sore", "Malam"]
 DIFFS = [
     {"name": "Santai", "pay": 1.3, "lodge": 0.7, "cpu": -1, "start": 90000,
      "desc": "Upah besar, penginapan murah, preman lebih lemah."},
-    {"name": "Normal", "pay": 1.0, "lodge": 1.0, "cpu": 0, "start": 50000,
+    {"name": "Normal", "pay": 1.5, "lodge": 0.8, "cpu": 0, "start": 75000,
      "desc": "Seimbang, sesuai cerita."},
     {"name": "Susah", "pay": 0.75, "lodge": 1.4, "cpu": 1, "start": 30000,
      "desc": "Upah kecil, penginapan mahal, preman jago gelut."},

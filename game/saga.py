@@ -10,9 +10,9 @@ from engine import rupiah, save_game
 import world
 import story
 
-GAJI = {1: 600000, 2: 750000, 3: 1100000, 4: 1400000}
+GAJI = {1: 850000, 2: 1050000, 3: 1500000, 4: 1950000}
 PINJOL_AWAL = 2500000
-BUNGA = 0.01
+BUNGA = 0.005
 SPP = 250000
 SPP_TIAP = 10
 NIKAH = 3000000
@@ -86,7 +86,7 @@ def objective(st):
     debt = st.get("debt", 0)
     work = ""                         # pengingat kerja ada di chip status kerja (bawah strip Tujuan)
     if mq == 9:
-        return f"Lunasi utang Bapak {rupiah(debt)} (bunga 1%/hari) lewat HP (H).{work}"
+        return f"Lunasi utang Bapak {rupiah(debt)} (bunga 0,5%/hari) lewat HP (H).{work}"
     if mq == 10:
         return "Rani mengajak ketemu di Alun-Alun Bandung." + work
     if mq == 11:
@@ -913,7 +913,7 @@ def ending(scene, eid):
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
     good = eid in ("berbakti", "rumah", "juragan", "utuh")
-    name = st.get("name", "Raka")
+    name = st.get("name", "Yudi")
     stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "berbakti": "***"}.get(eid, "")
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",

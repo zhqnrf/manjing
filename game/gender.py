@@ -8,7 +8,7 @@ import re
 CUR = "l"                       # jenis kelamin profil yang sedang dimainkan
 
 CAST_P = {"Rani": "Reza", "Laras": "Bagas", "Bayu": "Wulan"}
-DEFAULT_NAME = {"l": "Raka", "p": "Sekar"}
+DEFAULT_NAME = {"l": "Yudi", "p": "Cika"}
 
 # kalimat khusus yang harus ditulis ulang untuk tokoh cewek (dicek sebelum ganti nama)
 SENTENCES_P = [
