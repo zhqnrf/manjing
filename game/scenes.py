@@ -407,10 +407,38 @@ class TitleScene(Scene):
 
     def update(self):
         super().update()
+        from updater import UPDATER
+        g = self.game
+        if UPDATER.state == "available" and not getattr(g, "update_prompted", False):
+            g.update_prompted = True
+            self.popup = {"i": 0, "t": 0}
+            self.sfx.play("st_judul")
+        pop = getattr(self, "popup", None)
+        if pop is not None:
+            pop["t"] += 1
+            inp = self.inp
+            if inp.p(LEFT) or inp.p(RIGHT) or inp.p(UP) or inp.p(DOWN):
+                pop["i"] = 1 - pop["i"]
+                self.sfx.play("move")
+            elif inp.p(CONFIRM) and pop["t"] > 15:
+                self.popup = None
+                if pop["i"] == 0:
+                    self.sfx.play("select")
+                    g.change(UpdateScene(g, auto=True))
+                else:
+                    self.sfx.play("back")
+            elif inp.p(BACK):
+                self.popup = None
+                self.sfx.play("back")
+            self.walk_people()
+            return
         m = self.menu
         m.update(self.inp, self.sfx)
         if m.done and self.menu is m:
             self.make_menu()
+        self.walk_people()
+
+    def walk_people(self):
         nw = []
         for x, d, lk, spd in self.walkers:
             x += d * spd
@@ -447,6 +475,56 @@ class TitleScene(Scene):
         if UPDATER.state == "available":
             text(scr, f"Update v{UPDATER.latest} tersedia! Pilih 'Cek Update'.", SW - 20, SH - 40, 26,
                  GREEN, "right")
+        if getattr(self, "popup", None) is not None:
+            self.draw_update_popup(scr)
+
+    def draw_update_popup(self, scr):
+        """Kartu ajakan update: versi lama -> baru, ringkasan isi, tombol Update sekarang / Nanti saja."""
+        from updater import UPDATER, APP_VERSION
+        pop = self.popup
+        k = min(1.0, pop["t"] / 12)
+        dim = pygame.Surface((SW, SH), pygame.SRCALPHA)
+        dim.fill((0, 0, 0, int(150 * k)))
+        scr.blit(dim, (0, 0))
+        w, h = 640, 400
+        x, y = SW // 2 - w // 2, SH // 2 - h // 2 + int((1 - k) * 40)
+        panel(scr, (x, y, w, h), color=(26, 30, 52), border=(255, 206, 90), alpha=250)
+        # ikon unduh di lingkaran
+        cx, cy = x + 70, y + 74
+        pygame.draw.circle(scr, (60, 190, 110), (cx, cy), 36)
+        pygame.draw.circle(scr, (120, 230, 160), (cx, cy), 36, 3)
+        pygame.draw.rect(scr, WHITE, (cx - 5, cy - 20, 10, 24), border_radius=3)
+        pygame.draw.polygon(scr, WHITE, [(cx - 16, cy + 2), (cx + 16, cy + 2), (cx, cy + 18)])
+        pygame.draw.rect(scr, WHITE, (cx - 20, cy + 20, 40, 5), border_radius=2)
+        text(scr, "UPDATE TERSEDIA!", x + 126, y + 38, 44, YELLOW)
+        text(scr, "Versi baru Manjing sudah keluar.", x + 128, y + 84, 26, CREAM, shadow=False)
+        # chip versi lama -> baru
+        cy2 = y + 132
+        for label, ver, col, cx2 in (("Versimu", APP_VERSION, (150, 150, 170), x + 40),
+                                     ("Terbaru", UPDATER.latest or "?", (90, 210, 130), x + 340)):
+            pygame.draw.rect(scr, (40, 44, 70), (cx2, cy2, 260, 56), border_radius=16)
+            pygame.draw.rect(scr, col, (cx2, cy2, 260, 56), 2, border_radius=16)
+            text(scr, label, cx2 + 18, cy2 + 8, 20, (170, 174, 200), shadow=False)
+            text(scr, "v" + ver, cx2 + 18, cy2 + 26, 28, col, shadow=False)
+        pygame.draw.polygon(scr, (255, 206, 90), [(x + 306, cy2 + 18), (x + 326, cy2 + 28), (x + 306, cy2 + 38)])
+        # ringkasan isi update (baris pertama catatan rilis)
+        notes = [ln.strip("- ").strip() for ln in (UPDATER.notes or "").splitlines() if ln.strip()][:2]
+        yy = y + 206
+        for ln in notes:
+            for k2, part in enumerate(wrap(ln, 22, w - 100)[:2]):
+                text(scr, ("- " if k2 == 0 else "  ") + part, x + 44, yy, 22, (220, 222, 236), shadow=False)
+                yy += 24
+        # tombol
+        for i, (lab, col) in enumerate((("Update sekarang", (60, 190, 110)), ("Nanti saja", (110, 116, 140)))):
+            r = pygame.Rect(x + 40 + i * 290, y + h - 82, 270, 56)
+            sel = pop["i"] == i
+            if sel:
+                pill(scr, r, col)
+            else:
+                pygame.draw.rect(scr, (44, 48, 74), r, border_radius=28)
+                pygame.draw.rect(scr, col, r, 2, border_radius=28)
+            text(scr, lab, r.centerx, r.y + 14, 30, WHITE if sel else (200, 204, 220), "center", shadow=False)
+        text(scr, "Kiri/Kanan pilih   Enter konfirmasi   Esc nanti", SW // 2, y + h + 14, 22, GREY, "center")
 
 
 # ------------------------------------------------------------------ profil
@@ -928,12 +1006,14 @@ class EndingScene(Scene):
 
 # ------------------------------------------------------------------ update
 class UpdateScene(Scene):
-    def __init__(self, game):
+    def __init__(self, game, auto=False):
         super().__init__(game)
-        from updater import UPDATER
+        from updater import UPDATER, is_frozen
         self.u = UPDATER
         if self.u.state in ("idle", "latest", "error"):
             self.u.check()
+        elif auto and self.u.state == "available" and is_frozen():
+            self.u.download()          # dari popup: langsung unduh
 
     def update(self):
         super().update()
