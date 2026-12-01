@@ -442,9 +442,11 @@ class Sfx:
                 old.fadeout(900)
                 self.ch_i = 1 - self.ch_i
             snd.set_volume(getattr(self, "mvol", 0.5))
-            pygame.mixer.Channel(self.ch_i).play(snd, loops=-1, fade_ms=900 if self.cur else 400)
+            switching = self.cur is not None
+            pygame.mixer.Channel(self.ch_i).play(snd, loops=-1, fade_ms=900 if switching else 400)
             self.cur = self.want
-            self.banner = [TRACK_TITLE.get(self.want, self.want), 200]
+            if switching:          # spanduk hanya saat lagu berganti, bukan saat game baru dibuka
+                self.banner = [TRACK_TITLE.get(self.want, self.want), 200]
         except Exception:
             pass
 

@@ -47,3 +47,8 @@ G.settings["lagu"] = "auto"; G.apply_settings()
 for _ in range(3): G.step([])
 assert sf.cur == "judul", sf.cur
 print("stinger & pilih lagu ok")
+# spanduk tidak muncul saat musik pertama kali mulai
+import engine as E
+s2 = E.Sfx(); s2.set_volumes(6, 8); s2.start_music()
+assert not getattr(s2, "banner", None), s2.banner
+print("tanpa spanduk di awal ok")
