@@ -567,7 +567,7 @@ G.change(scenes.SettingsScene(G))
 settle()
 tap(pygame.K_LEFT, 2)
 assert G.settings["music"] == 5
-for _ in range(3):
+for _ in range(4):
     tap(pygame.K_DOWN, 2)
 tap(pygame.K_RETURN, 2)
 assert G.settings["text_speed"] == 2
