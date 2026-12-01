@@ -56,7 +56,7 @@ def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
     import gender
     s = gender.tx(s)
     f = font(size)
-    img = f.render(s, False, color)
+    img = _render(f, s, color)
     r = img.get_rect()
     if align == "center":
         r.midtop = (x, y)
@@ -65,10 +65,31 @@ def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
     else:
         r.topleft = (x, y)
     if shadow:
-        sh = f.render(s, False, BLACK)
-        surf.blit(sh, r.move(2, 2))
+        # bayangan tipis & transparan supaya huruf kecil tetap tajam (tidak tebal/buram)
+        small = size < 28
+        sh = _render(f, s, (0, 0, 0), 110 if small else 150)
+        off = 1 if small else 2
+        surf.blit(sh, r.move(off, off))
     surf.blit(img, r)
     return r
+
+
+_tcache = {}
+
+
+def _render(f, s, color, alpha=None):
+    """Render teks halus (antialias), di-cache supaya ringan dipanggil tiap frame."""
+    key = (id(f), s, tuple(color), alpha)
+    img = _tcache.get(key)
+    if img is None:
+        img = f.render(s, True, color)
+        if alpha is not None:
+            img = img.convert_alpha() if pygame.display.get_surface() else img
+            img.set_alpha(alpha)
+        if len(_tcache) > 3000:
+            _tcache.clear()
+        _tcache[key] = img
+    return img
 
 
 def wrap(s, size, maxw):
