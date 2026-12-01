@@ -73,11 +73,42 @@ def base_salary(st):
 
 
 def job_building(st):
+    """Tempat kerja = gedung perusahaanmu sendiri (bukan Pusat Karir)."""
     c = world.COMPANIES[st["job"]]
+    bid = "kantor_" + st["job"]
+    for b in world.CITIES[c["city"]]["buildings"]:
+        if b["id"] == bid:
+            return c["city"], bid
     for b in world.CITIES[c["city"]]["buildings"]:
         if b["type"] == "karir":
             return c["city"], b["id"]
     return None, None
+
+
+def job_scene(scene, job, done):
+    """Minigame kerja sesuai pekerjaan. done(r) menerima r dengan kunci 'frac' (0..1)."""
+    g = scene.game
+    title, hint = JOBS[job]
+    from minigames import TimingScene
+    if job == "barista":
+        from minigames4 import CoffeeScene
+        return CoffeeScene(g, done, 1.0)
+    if job in ("gudang", "ekspedisi"):
+        from minigames2 import SortirScene
+
+        def d2(r):
+            r["frac"] = r["perfect"] / max(25, r["perfect"] + r["miss"])
+            done(r)
+        return SortirScene(g, d2, 0.6)
+    if job == "admin":
+        from minigames3 import TypingScene
+
+        def d3(r):
+            r["frac"] = min(1.0, r["words"] / 18) * r["acc"]
+            done(r)
+        return TypingScene(g, d3, "Admin IT")
+    kind = {"tambang_op": "tambang", "sawit_m": "sawit", "galangan": "bengkel", "kilang": "bengkel"}.get(job, "kantor")
+    return TimingScene(g, title, hint, kind, 8000, done)
 
 
 def objective(st):
@@ -201,10 +232,9 @@ def at_kantor(scene, b):
                 scene.say([("HRD", f"Selamat datang di hari pertama! Ini meja kerjamu."),
                            ("HRD", "Di sini kita kerja tim. Jujur, tepat waktu, dan jangan malu bertanya."),
                            ("{N}", "(Meja sendiri. Kursi sendiri. Ibu, aku berhasil.)")],
-                          lambda: scene.game.change(TimingScene(scene.game, title, hint, "kantor", 8000,
-                                                                lambda r: work_done(scene, r))))
+                          lambda: scene.game.change(job_scene(scene, st["job"], lambda r: work_done(scene, r))))
                 return
-            scene.game.change(TimingScene(scene.game, title, hint, "kantor", 8000, lambda r: work_done(scene, r)))
+            scene.game.change(job_scene(scene, st["job"], lambda r: work_done(scene, r)))
         elif v == "resign":
             f["resign"] = True
             scene.say([("HRD", "Sayang sekali. Tapi saya doakan usahamu sukses."),
@@ -222,11 +252,15 @@ def work_done(scene, r):
     st["work_total"] = st.get("work_total", 0) + 1
     st["energy"] = max(0, st["energy"] - 35)
     st["slot"] = min(3, st["slot"] + 2)
-    bonus = r["perfect"] * 5000
-    st["money"] += bonus
-    lines = [f"Hari kerja selesai. Kinerja: {r['perfect']} sempurna, {r['good']} bagus, {r['miss']} meleset.",
+    frac = r.get("frac", r["perfect"] / 12)
+    frac = max(0.0, min(1.0, frac))
+    bonus = int(frac * 12) * 5000
+    st["money"] += bonus + (r.get("money", 0) // 4 if "frac" in r else 0)
+    lines = [f"Hari kerja selesai. Kinerja {int(frac * 100)}%.",
              f"Bonus kinerja {rupiah(bonus)}. Masuk minggu ini: {st['work_days']}/5 hari."]
-    if r["perfect"] >= 9:
+    if "frac" in r and r.get("money"):
+        lines.append(f"Tip & insentif: {rupiah(r['money'] // 4)}")
+    if frac >= 0.75:
         st["rep"] += 1
         lines.append("Atasan memujimu di rapat. Reputasi +1")
     if st["work_total"] >= 12 and not f.get("naik_jabatan"):

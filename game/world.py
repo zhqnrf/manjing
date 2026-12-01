@@ -217,8 +217,8 @@ MAP_POS = {"jakarta": (78, 72), "bandung": (104, 98), "desa": (178, 104), "surab
 # (biaya, lama dalam waktu [pagi/siang/sore/malam], kendaraan)
 ROUTES = {
     # Bandung - Jakarta bertetangga di peta: jalan kaki saja lewat jalan raya (tidak ada kereta)
-    frozenset(("bandung", "surabaya")): (150000, 4, "Kereta"),
-    frozenset(("jakarta", "surabaya")): (160000, 4, "Kereta"),
+    frozenset(("bandung", "surabaya")): (4000, 3, "Kereta"),
+    frozenset(("jakarta", "surabaya")): (4000, 3, "Kereta"),
 }
 
 
@@ -311,7 +311,7 @@ FERRY[frozenset(("desa", "balikpapan"))] = (230000, 6, "Kapal")
 FERRY[frozenset(("surabaya", "balikpapan"))] = (190000, 5, "Kapal")
 FERRY[frozenset(("jakarta", "balikpapan"))] = (250000, 6, "Kapal")
 FERRY[frozenset(("nusa", "balikpapan"))] = (180000, 5, "Kapal")
-ROUTES[frozenset(("balikpapan", "samarinda"))] = (40000, 2, "Bus")
+ROUTES[frozenset(("balikpapan", "samarinda"))] = (3000, 2, "Bus")
 
 LOOKS["Bang Udin"] = make_look(skin=(170, 118, 80), hair=(30, 26, 24), shirt=(60, 70, 90), pants=(50, 50, 60),
                                top="kaos", hat="topi", hatc=(200, 70, 50))
@@ -348,3 +348,22 @@ LOOKS["Bayu"] = make_look(skin=(184, 132, 90), hair=(30, 24, 22), shirt=(230, 90
                           style="jabrik", top="kaos")
 LOOKS["Wulan"] = make_look(skin=(204, 152, 108), shirt=(240, 170, 60), pants=(80, 70, 110), hat="hijab",
                            hatc=(90, 150, 200), skirt=True)
+
+
+# ------------------------------------------------------------------ gedung perusahaan (tempat kerja sungguhan)
+KANTOR_STYLE = {"gudang": "gudang", "barista": "kafe", "ekspedisi": "gudang", "admin": "kantor", "bank": "bank",
+                "hotel": "hotel", "galangan": "pabrik", "tambang_op": "kantor", "kilang": "pabrik", "sawit_m": "kantor"}
+for _cid, _c in COMPANIES.items():
+    _city = CITIES[_c["city"]]["buildings"]
+    _bid = "kantor_" + _cid
+    if not any(b["id"] == _bid for b in _city):
+        _city.append({"id": _bid, "type": "kantor", "name": _c["name"], "x": 0, "w": 140, "company": _cid,
+                      "style": KANTOR_STYLE.get(_cid, "kantor")})
+# rumah sakit & puskesmas (periksa, istirahat, meredakan kelelahan)
+for _city, _bid, _nm in (("jakarta", "rs_jkt", "RSUD Jakarta"), ("bandung", "rs_bdg", "Rumah Sakit Bandung"),
+                         ("surabaya", "rs_sby", "RS Surabaya Sehat"), ("desa", "puskesmas_desa", "Puskesmas Rejoso")):
+    _bs = CITIES[_city]["buildings"]
+    if not any(b["id"] == _bid for b in _bs):
+        _bs.append({"id": _bid, "type": "klinik", "name": _nm, "x": 0, "w": 130})
+LOOKS.setdefault("Barista Senior", make_look(skin=(200, 150, 106), hair=(30, 24, 22), shirt=(60, 40, 30),
+                                             pants=(40, 40, 44), apron=True, top="kaos"))

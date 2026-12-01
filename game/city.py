@@ -804,6 +804,24 @@ class StreetScene(Scene):
                              ["Gudang paket lagi kebanjiran kiriman. Dibayar per paket yang benar.",
                               "Kirim uang ke kampung lewat wesel pos."])
 
+    def at_kantor(self, b):
+        """Gedung perusahaan: tempat masuk kerja kalau ini kantormu."""
+        st = self.st
+        cid = b.get("company")
+        c = world.COMPANIES.get(cid, {})
+        if st.get("job") == cid:
+            import saga
+            saga.at_kantor(self, b)
+            return
+        style = b.get("style")
+        who = "Barista Senior" if style == "kafe" else "HRD"
+        if style == "kafe" and st["slot"] < 3:
+            self.say([(who, "Selamat datang di Kopi Senja Selamanya! Mau pesan apa?"),
+                      (who, "Kalau mau kerja di sini, lamar lewat Pusat Karir Bandung ya. Kami cari barista!")])
+        else:
+            self.say([(who, f"Ini kantor {c.get('name', b['name'])}. Kami membuka lowongan {c.get('pos', '')}."),
+                      (who, f"Lamarannya lewat Pusat Karir {world.CITIES[c.get('city', st['city'])]['name']}, ya.")])
+
     def at_karir(self, b):
         st = self.st
         if st.get("job"):
@@ -812,7 +830,8 @@ class StreetScene(Scene):
             if b["id"] == bid:
                 saga.at_kantor(self, b)
             else:
-                self.toast("Kamu sudah bekerja di " + world.COMPANIES[st["job"]]["name"] + ".")
+                c = world.COMPANIES[st["job"]]
+                self.toast(f"Kamu sudah kerja sebagai {c['pos']}. Kantormu: {c['name']} ({world.CITIES[c['city']]['name']}).")
             return
         if st["slot"] >= 2:
             self.toast("Pusat Karir cuma buka Pagi dan Siang. Datang lagi besok.")

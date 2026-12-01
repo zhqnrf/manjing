@@ -33,9 +33,9 @@ ISLAND_OF = {"desa": "rejoso", "bandung": "jawa", "jakarta": "jawa", "surabaya":
 # daerah: (x, y, lebar, tinggi) dalam tile
 DISTRICTS = {
     "desa": (20, 120, 48, 30),
-    "jakarta": (78, 42, 38, 48),
-    "bandung": (122, 34, 40, 36),
-    "surabaya": (170, 44, 44, 36),
+    "jakarta": (78, 42, 38, 60),
+    "bandung": (122, 34, 40, 56),
+    "surabaya": (170, 44, 44, 50),
     "nusa": (220, 142, 32, 14),
     "samarinda": (322, 34, 50, 40),
     "balikpapan": (296, 96, 56, 46),
@@ -45,7 +45,7 @@ AREA_TYPES = ("sawah", "taman", "kavling", "tambang", "sawit")
 PORT_TYPES = ("pelabuhan", "kapal", "nelayan")
 # bangunan berpintu yang bisa dimasuki (ada animasi masuk & interior)
 ENTERABLE = ("rumah", "warung", "kos", "kursus", "karir", "kantorpos", "masjid", "mall", "pasar",
-             "kedai", "balai", "terminal", "stasiun", "ojol", "ronda", "bengkel", "klinik", "teman")
+             "kedai", "balai", "terminal", "stasiun", "ojol", "ronda", "bengkel", "klinik", "teman", "kantor")
 ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
     "merah": (17, 18, 19, 71, 72, 73, 98, 99, 100),
     "oranye": (125, 126, 127, 179, 180, 181, 206, 207, 208),
@@ -54,9 +54,9 @@ ROOF = {  # 9-slice atap: (TL, T, TR, L, C, R, BL, B, BR)
 }
 ROOF_OF = {"pasar": "merah", "kedai": "oranye", "rumah": "merah", "warung": "merah", "balai": "merah", "kos": "oranye", "terminal": "abu",
            "stasiun": "krem", "masjid": "krem", "ronda": "merah", "ojol": "abu", "kursus": "abu",
-           "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu", "bengkel": "abu", "teman": "oranye",
+           "karir": "abu", "kantorpos": "oranye", "mall": "krem", "gang": "abu", "bengkel": "abu", "teman": "oranye", "kantor": "abu",
            "klinik": "krem"}
-HEIGHT = {"klinik": 6, "karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
+HEIGHT = {"kantor": 6, "klinik": 6, "karir": 7, "mall": 7, "kos": 6, "stasiun": 6, "terminal": 5, "masjid": 6, "balai": 5,
           "ronda": 3, "gang": 5}
 GRASS = (0, 1, 2, 27, 28, 29, 54, 55, 56)
 
@@ -649,10 +649,19 @@ class IslandScene(citymod.StreetScene):
 
     # ---- mode HD (gambar buatan sendiri)
     def hd_cam(self):
+        """Kamera mengikuti pemain dengan sedikit jeda (halus), tidak kaku."""
         import hdworld as hw
-        cx = self.x * hw.F - hw.VW / 2
-        cy = self.y * hw.F - hw.VH / 2 - 30
-        return int(max(0, min(MW * hw.TS - hw.VW, cx))), int(max(0, min(MH * hw.TS - hw.VH, cy)))
+        tx = self.x * hw.F - hw.VW / 2
+        ty = self.y * hw.F - hw.VH / 2 - 30
+        cam = getattr(self, "_cam", None)
+        if cam is None or abs(cam[0] - tx) > 400 or abs(cam[1] - ty) > 400 or getattr(self, "_cam_t", -1) == self.t:
+            cam = [tx, ty] if cam is None or abs(cam[0] - tx) > 400 or abs(cam[1] - ty) > 400 else cam
+        else:
+            cam[0] += (tx - cam[0]) * 0.16
+            cam[1] += (ty - cam[1]) * 0.16
+        self._cam = cam
+        self._cam_t = self.t
+        return int(max(0, min(MW * hw.TS - hw.VW, round(cam[0])))), int(max(0, min(MH * hw.TS - hw.VH, round(cam[1]))))
 
     def update_entering(self):
         """Animasi masuk: jalan ke pintu, pintu terbuka & menyala, masuk, layar gelap, tampil interior."""
@@ -792,14 +801,29 @@ class IslandScene(citymod.StreetScene):
         dy = (1 if self.inp.h(DOWN) else 0) - (1 if self.inp.h(UP) else 0)
         run = self.inp.h(pygame.K_LSHIFT, pygame.K_RSHIFT)
         spd = 2.0 if run else 1.25
-        self.walking = bool(dx or dy)
+        if dx and dy:
+            spd *= 0.72
+        # percepatan & perlambatan halus (tidak langsung jalan/berhenti mendadak)
+        tvx, tvy = dx * spd, dy * spd
+        k = 0.28 if (dx or dy) else 0.35
+        self.vx = getattr(self, "vx", 0.0) + (tvx - getattr(self, "vx", 0.0)) * k
+        self.vy = getattr(self, "vy", 0.0) + (tvy - getattr(self, "vy", 0.0)) * k
+        if abs(self.vx) < 0.03:
+            self.vx = 0.0
+        if abs(self.vy) < 0.03:
+            self.vy = 0.0
+        self.walking = bool(dx or dy) or abs(self.vx) + abs(self.vy) > 0.4
         if self.walking:
-            if dx and dy:
-                spd *= 0.72
-            self.dir = "kanan" if dx > 0 else "kiri" if dx < 0 else ("bawah" if dy > 0 else "atas")
+            if dx or dy:
+                self.dir = "kanan" if dx > 0 else "kiri" if dx < 0 else ("bawah" if dy > 0 else "atas")
             self.anim += 1
-            self.try_move(dx * spd, 0)
-            self.try_move(0, dy * spd)
+            ox, oy = self.x, self.y
+            self.try_move(self.vx, 0)
+            if self.x == ox:
+                self.vx = 0.0
+            self.try_move(0, self.vy)
+            if self.y == oy:
+                self.vy = 0.0
             if run and self.anim % 7 == 0:
                 import fx
                 sx, sy = self.to_screen(self.x, self.y)

@@ -88,6 +88,15 @@ def skip_sky():
         tap(pygame.K_RETURN, 6)
 
 
+def ride():
+    """Lewati animasi perjalanan (kereta punya beberapa babak: peron, jalan, tiba)."""
+    for _ in range(8):
+        if scene() != "TransitScene":
+            return
+        frames(40)
+        tap(pygame.K_RETURN, 6)
+
+
 def confirm_result():
     skip_sky()
     if scene() == "ResultScene":
@@ -381,8 +390,7 @@ go_to("stasiun_bdg")
 settle()
 G.scene.i = G.scene.dests.index("surabaya")
 tap(pygame.K_RETURN, 10)
-frames(50)
-tap(pygame.K_RETURN, 10)
+ride()
 confirm_result()
 finish_talk()
 assert st["city"] == "surabaya", st["city"]
@@ -403,8 +411,7 @@ go_to("stasiun_sby")
 settle()
 G.scene.i = G.scene.dests.index("jakarta")
 tap(pygame.K_RETURN, 10)
-frames(50)
-tap(pygame.K_RETURN, 10)
+ride()
 confirm_result()
 finish_talk()
 assert st["city"] == "jakarta"
@@ -438,7 +445,7 @@ assert st["job"] == "bank" and st["mq"] == 9 and st["debt"] > 0, (st["job"], st[
 print("Bab 2 mulai, utang", st["debt"])
 # masuk kerja di kantor
 st.update(slot=0, energy=100, city="jakarta")
-go_to("karir_jkt")
+go_to("kantor_bank")
 pick("Masuk kerja")
 finish_talk()
 assert scene() == "TimingScene", scene()

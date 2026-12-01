@@ -192,6 +192,8 @@ class HDWorld:
             if b["type"] == "tambang":
                 out.append(((b["y"] + 3) * TS, "tambang", b, bx0, bx1))
                 continue
+            if b["type"] == "stasiun":
+                out.append(((b["y"] + b["h"]) * TS + 1, "stasiun_kereta", b, bx0, bx1))
             if b["type"] == "sawit":
                 continue
             if b["type"] in ("sawah", "taman", "pelabuhan", "kapal", "nelayan"):
@@ -256,6 +258,8 @@ class HDWorld:
             view.blit(palm_img((x + y) % 2), (x * TS + TS // 2 - 40 - cx, (y + 2) * TS - 110 - cy))
         elif kind == "tambang":
             draw_tambang(view, obj, cx, cy, t)
+        elif kind == "stasiun_kereta":
+            draw_station_train(view, obj, cx, cy, t)
         elif kind == "lamp":
             x, y = obj
             view.blit(lamp_img(), (x * TS + TS // 2 - 10 - cx, (y + 1) * TS - 86 - cy))
@@ -438,6 +442,10 @@ def draw_building(b):
     s = pygame.Surface((w + over * 2, h + top_extra + 10), pygame.SRCALPHA)
     ox, oy = over, top_extra
     wall = WALL.get(t, (230, 210, 180))
+    style = (b.get("b") or {}).get("style") if t == "kantor" else None
+    if style:
+        wall = {"kafe": (120, 84, 60), "bank": (226, 232, 240), "gudang": (176, 160, 140), "hotel": (240, 226, 200),
+                "pabrik": (170, 176, 186), "kantor": (206, 220, 236)}.get(style, wall)
     roof = ROOFC[b.get("roof") or I.ROOF_OF.get(t, "merah")]
     if t == "gang":
         pygame.draw.rect(s, (150, 112, 100), (ox, oy, 26, h), border_radius=6)
@@ -479,11 +487,12 @@ def draw_building(b):
                      border_top_left_radius=12, border_top_right_radius=12)
     pygame.draw.circle(s, (236, 206, 90), (dr.right - 7, dr.centery + 4), 2)
     # tenda/kanopi toko (bergelombang)
-    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "pasar", "kedai", "bengkel"):
-        aw = {"bengkel": ((60, 64, 76), (250, 200, 50)),"pasar": ((240, 170, 40), (255, 250, 235)), "kedai": ((236, 120, 160), (255, 240, 246)),
+    if t in ("warung", "kursus", "ojol", "kantorpos", "mall", "pasar", "kedai", "bengkel") or style == "kafe":
+        t_aw = "kafe" if style == "kafe" else t
+        aw = {"kafe": ((40, 120, 80), (250, 240, 220)),"bengkel": ((60, 64, 76), (250, 200, 50)),"pasar": ((240, 170, 40), (255, 250, 235)), "kedai": ((236, 120, 160), (255, 240, 246)),
               "warung": ((220, 60, 60), (250, 250, 246)), "ojol": ((40, 170, 90), (230, 250, 236)),
               "kursus": ((60, 120, 210), (240, 246, 255)), "kantorpos": ((240, 140, 40), (255, 240, 210)),
-              "mall": ((200, 60, 120), (255, 230, 240))}[t]
+              "mall": ((200, 60, 120), (255, 230, 240))}[t_aw]
         ay = fy - 4
         for i, x in enumerate(range(ox - 4, ox + w + 4, 20)):
             pygame.draw.rect(s, aw[i % 2], (x, ay, 20, 16))
@@ -518,6 +527,31 @@ def draw_building(b):
         pygame.draw.rect(s, OUT, (ox + 6, oy + h - 40, 34, 32), border_radius=4)
         pygame.draw.rect(s, (250, 200, 50), (ox + 8, oy + h - 38, 30, 28), border_radius=3)
         pygame.draw.circle(s, (60, 64, 76), (ox + 23, oy + h - 24), 9, 4)
+    if style:                     # papan nama perusahaan
+        import pygame.font as _pf
+        if not _pf.get_init():
+            _pf.init()
+        nm = ((b.get("b") or {}).get("name") or "")
+        short = {"kafe": "KOPI SENJA", "bank": "BANK", "hotel": "HOTEL", "gudang": "GUDANG", "pabrik": "PT",
+                 "kantor": "KANTOR"}.get(style, "")
+        sign = pygame.Rect(ox + w // 2 - 70, oy + h - FACADE.get(t, 1.8) * TS - 4, 140, 26)
+        pygame.draw.rect(s, OUT, sign.inflate(4, 4), border_radius=8)
+        pygame.draw.rect(s, {"kafe": (40, 120, 80), "bank": (30, 80, 160), "hotel": (170, 120, 40),
+                             "gudang": (200, 120, 40), "pabrik": (90, 96, 110), "kantor": (60, 110, 170)}[style], sign,
+                         border_radius=6)
+        f = _pf.Font(None, 22)
+        img = f.render(short, True, (255, 255, 255))
+        s.blit(img, img.get_rect(center=sign.center))
+        if style == "kafe":       # cangkir di papan
+            pygame.draw.rect(s, (250, 240, 220), (sign.right - 20, sign.y + 7, 10, 12), border_radius=2)
+        if style == "bank":
+            for k in range(4):
+                pygame.draw.rect(s, (236, 240, 246), (ox + 16 + k * 22, oy + h - 66, 10, 54))
+        if style in ("gudang", "pabrik"):
+            pygame.draw.rect(s, OUT, (ox + w - 70, oy + h - 54, 56, 48), border_radius=4)
+            pygame.draw.rect(s, (150, 150, 158), (ox + w - 68, oy + h - 52, 52, 44), border_radius=3)
+            for k in range(5):
+                pygame.draw.line(s, (120, 120, 128), (ox + w - 66, oy + h - 46 + k * 8), (ox + w - 18, oy + h - 46 + k * 8), 2)
     if t == "klinik":             # palang merah
         cx_ = ox + w // 2
         pygame.draw.circle(s, OUT, (cx_, oy + 18), 17)
@@ -600,3 +634,37 @@ def draw_tambang(view, b, cx, cy, t):
     for wx in (tx + 14, tx + 72):
         pygame.draw.circle(view, OUT, (wx, ty + 32), 10)
         pygame.draw.circle(view, (60, 60, 66), (wx, ty + 32), 7)
+
+
+
+def draw_station_train(view, b, cx, cy, t):
+    """Peron terbuka di sisi kiri stasiun: kereta datang, berhenti, lalu berangkat (siklus 900 frame)."""
+    x0 = b["x"] * TS - cx + 8
+    w = int(b["w"] * TS * 0.48)
+    y1 = (b["y"] + b["h"]) * TS - cy - 6
+    r = pygame.Rect(x0, y1 - 70, w, 64)
+    pygame.draw.rect(view, OUT, r.inflate(6, 6), border_radius=12)
+    pygame.draw.rect(view, (60, 64, 74), r, border_radius=10)                     # lorong peron gelap
+    pygame.draw.rect(view, (150, 140, 120), (r.x, r.bottom - 12, r.w, 12))
+    pygame.draw.line(view, (190, 190, 196), (r.x, r.bottom - 8), (r.right, r.bottom - 8), 2)
+    ph = t % 900
+    if ph < 120:
+        pos = 1 - (ph / 120)          # datang dari kanan
+        off = int((pos ** 2) * (w + 200))
+    elif ph < 420:
+        off = 0
+    elif ph < 540:
+        k = (ph - 420) / 120
+        off = -int((k ** 2) * (w + 300))
+    else:
+        return
+    clip = view.get_clip()
+    view.set_clip(r)
+    for car in range(-1, 4):
+        cxx = r.x + 10 + off + car * 92
+        pygame.draw.rect(view, OUT, (cxx - 2, r.y + 8, 92, 46), border_radius=8)
+        pygame.draw.rect(view, (238, 240, 244), (cxx, r.y + 10, 88, 42), border_radius=7)
+        pygame.draw.rect(view, (220, 60, 50), (cxx, r.y + 38, 88, 5))
+        for j in range(3):
+            pygame.draw.rect(view, (130, 180, 220), (cxx + 8 + j * 26, r.y + 16, 18, 14), border_radius=3)
+    view.set_clip(clip)

@@ -127,12 +127,30 @@ class TransitScene(Scene):
     def track(self):
         return "pulau" if getattr(self, "veh", "") == "Kapal" else "kota"
 
+    BOARD, RIDE, LAND = 330, 210, 170      # lama tiap babak animasi kereta (frame)
+
     def __init__(self, game, a, b, dur, veh):
         super().__init__(game)
         self.a, self.b, self.dur, self.veh = a, b, dur, veh
+        self.total = (self.BOARD + self.RIDE + self.LAND) if veh == "Kereta" else 170
 
     def update(self):
         super().update()
+        if self.veh == "Kereta":
+            if self.t in (60, self.BOARD + self.RIDE + 20):
+                self.sfx.play("st_kota")                   # klakson kereta
+            if self.inp.p(CONFIRM) and self.t > 30:
+                # Enter: lompat ke babak berikutnya, lalu selesai
+                if self.t < self.BOARD:
+                    self.t = self.BOARD
+                elif self.t < self.BOARD + self.RIDE:
+                    self.t = self.BOARD + self.RIDE
+                else:
+                    self.arrive()
+                    return
+            if self.t > self.total:
+                self.arrive()
+            return
         if self.t > 170 or (self.t > 40 and self.inp.p(CONFIRM)):
             self.arrive()
 
@@ -197,7 +215,13 @@ class TransitScene(Scene):
             for k in range(3):
                 pygame.draw.circle(low, (230, 230, 230), (bx + 110 + k * 6 - (self.t // 3) % 12, by - 46 - k * 5), 3 + k)
             return
-        # kereta
+        # kereta: naik di peron -> perjalanan -> turun di stasiun tujuan
+        if self.t < self.BOARD:
+            self.draw_platform(low, self.a, self.t, boarding=True)
+            return
+        if self.t >= self.BOARD + self.RIDE:
+            self.draw_platform(low, self.b, self.t - self.BOARD - self.RIDE, boarding=False)
+            return
         bl.gradient(low, (40, 60, 120), (220, 150, 120), 0, H)
         for i in range(8):
             x = (i * 60 - self.t * 3) % (W + 60) - 30
@@ -215,7 +239,87 @@ class TransitScene(Scene):
                 pygame.draw.rect(low, (150, 200, 230), (cx + 6 + j * 17, 118, 12, 10))
             pygame.draw.rect(low, (30, 30, 34), (cx, 112, 90, 34), 1)
 
+    def draw_platform(self, low, city, t, boarding):
+        """Peron stasiun: kereta datang melambat, pintu terbuka, pemain naik/turun, kereta berangkat."""
+        import sprites as sp
+        import data
+        bl.gradient(low, (150, 190, 230), (230, 236, 244), 0, 90)
+        pygame.draw.rect(low, (120, 110, 104), (0, 26, W, 6))                         # atap peron
+        for x in range(10, W, 60):
+            pygame.draw.rect(low, (90, 84, 80), (x, 32, 4, 96))
+        pygame.draw.polygon(low, (170, 60, 50), [(0, 18), (W, 18), (W, 28), (0, 28)])
+        pygame.draw.rect(low, (30, 70, 140), (W // 2 - 60, 40, 120, 16), border_radius=3)   # papan nama stasiun
+        pygame.draw.rect(low, (176, 172, 166), (0, 128, W, 14))                        # lantai peron
+        pygame.draw.rect(low, (250, 210, 60), (0, 140, W, 2))                          # garis kuning
+        pygame.draw.rect(low, (80, 72, 64), (0, 142, W, 38))
+        for x in range(0, W, 10):
+            pygame.draw.rect(low, (110, 90, 70), (x, 160, 6, 4))
+        pygame.draw.rect(low, (170, 170, 176), (0, 158, W, 2))
+        pygame.draw.rect(low, (170, 170, 176), (0, 168, W, 2))
+        # posisi kereta: datang melambat (boarding) / sudah berhenti lalu pergi
+        door_x = 150
+        if boarding:
+            if t < 110:
+                k = 1 - t / 110
+                tx = door_x + (k ** 2) * 420           # datang dari kanan, melambat
+            elif t < 230:
+                tx = door_x
+            else:
+                k = (t - 230) / 100
+                tx = door_x - (k ** 2) * 520          # berangkat ke kiri, makin cepat
+        else:
+            if t < 90:
+                k = 1 - t / 90
+                tx = door_x + (k ** 2) * 420
+            else:
+                tx = door_x
+        open_ = (110 < t < 210) if boarding else (t > 95)
+        # gerbong-gerbong
+        for car in range(-2, 3):
+            cx = int(tx + car * 96 - 44)
+            pygame.draw.rect(low, (30, 30, 34), (cx - 1, 93, 94, 50), border_radius=4)
+            pygame.draw.rect(low, (236, 238, 242), (cx, 94, 92, 48), border_radius=4)
+            pygame.draw.rect(low, (220, 60, 50), (cx, 126, 92, 5))
+            pygame.draw.rect(low, (40, 90, 170), (cx, 131, 92, 3))
+            for j in range(4):
+                if j == 2:
+                    continue
+                pygame.draw.rect(low, (130, 180, 220), (cx + 6 + j * 22, 102, 16, 14), border_radius=2)
+            dx_ = cx + 50
+            gap = 7 if (open_ and car == 0) else 0
+            pygame.draw.rect(low, (70, 76, 90) if gap else (200, 204, 212), (dx_ - gap, 100, 16 + gap * 2, 38))
+            if gap:
+                pygame.draw.rect(low, (236, 238, 242), (dx_ - gap - 2, 100, 3, 38))
+                pygame.draw.rect(low, (236, 238, 242), (dx_ + 16 + gap - 1, 100, 3, 38))
+        # pemain berjalan masuk / keluar pintu
+        door = tx - 44 + 58
+        if boarding:
+            if t < 130:
+                px, walk, show = 40, False, True
+            elif t < 190:
+                px, walk, show = 40 + (door - 40) * (t - 130) / 60, True, True
+            else:
+                px, walk, show = door, False, False
+        else:
+            if t < 110:
+                px, walk, show = door, False, False
+            else:
+                px, walk, show = door - min(1.0, (t - 110) / 50) * 70, t < 160, True
+        if show:
+            sp.draw_person(low, data.PLAYER_LOOK, int(px), 140, "walk" if walk else "idle",
+                           (t // 7) % 4 if walk else (t // 30) % 2, 1 if boarding else -1)
+        self._city_sign = world.CITIES[city]["name"]
+
     def draw_ui(self, scr):
+        if self.veh == "Kereta" and (self.t < self.BOARD or self.t >= self.BOARD + self.RIDE):
+            board = self.t < self.BOARD
+            name = getattr(self, "_city_sign", "")
+            text(scr, f"STASIUN {name.upper()}", SW // 2, 40 * S + 6, 34, WHITE, "center")
+            msg = f"Naik kereta ke {world.CITIES[self.b]['name']}..." if board else f"Tiba di {world.CITIES[self.b]['name']}!"
+            text(scr, msg, SW // 2, 330, 40, YELLOW, "center")
+            if self.t > 30:
+                text(scr, "Enter: lewati", SW // 2, SH - 50, 26, CREAM, "center")
+            return
         dots = "." * (1 + (self.t // 20) % 3)
         text(scr, f"Menuju {world.CITIES[self.b]['name']}{dots}", SW // 2, 60, 56, YELLOW, "center")
         text(scr, f"Naik {self.veh.lower()}, perjalanan {self.dur} waktu", SW // 2, 130, 32, WHITE, "center")

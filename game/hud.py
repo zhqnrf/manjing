@@ -197,7 +197,7 @@ def draw(scr, scene):
         if worked:
             status, col = "Sudah masuk kerja hari ini", (120, 220, 140)
         elif slot < 2:
-            status, col = f"Masuk kerja sekarang: Pusat Karir {world.CITIES[c['city']]['name']}", (255, 200, 80)
+            status, col = f"Masuk kerja sekarang di {c['name']}", (255, 200, 80)
         else:
             status, col = "Kantor tutup, besok pagi masuk", (190, 190, 215)
         pay = st.get("salary_day")
