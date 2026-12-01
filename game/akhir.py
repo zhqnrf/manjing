@@ -121,6 +121,144 @@ scenes.BACKGROUNDS["rs"] = bg_rs
 scenes.BACKGROUNDS["makam"] = bg_makam
 
 
+# ------------------------------------------------------------------ rumah duka (layat)
+def bg_layat(low, t):
+    """Rumah keluarga di Desa Rejoso saat berduka: bendera kuning, tenda, karangan bunga, para pelayat."""
+    import world
+    for y in range(H):
+        k = y / H
+        pygame.draw.line(low, (int(96 + 40 * k), int(84 + 30 * k), int(110 + 10 * k)), (0, y), (W, y))
+    pygame.draw.rect(low, (104, 92, 70), (0, 118, W, H - 118))                     # halaman tanah
+    # rumah
+    pygame.draw.rect(low, (196, 160, 116), (120, 58, 120, 62))
+    pygame.draw.polygon(low, (150, 60, 50), [(110, 60), (180, 26), (250, 60)])
+    pygame.draw.rect(low, (255, 214, 150), (168, 82, 24, 38))                      # pintu terbuka, terang
+    pygame.draw.rect(low, (120, 86, 56), (166, 80, 28, 3))
+    pygame.draw.rect(low, (255, 230, 170), (132, 76, 20, 16))
+    pygame.draw.rect(low, (255, 230, 170), (208, 76, 20, 16))
+    # tenda terpal
+    pygame.draw.polygon(low, (60, 110, 170), [(20, 86), (300, 86), (312, 96), (8, 96)])
+    for x in (24, 296):
+        pygame.draw.line(low, (90, 80, 70), (x, 96), (x, 140), 2)
+    # bendera kuning di ujung gang
+    pygame.draw.line(low, (170, 150, 90), (14, 70), (14, 140), 2)
+    wave = math.sin(t / 10) * 2
+    pygame.draw.polygon(low, (250, 220, 40), [(15, 72), (34, 75 + wave), (15, 82)])
+    # karangan bunga duka cita
+    pygame.draw.rect(low, (60, 40, 30), (270, 100, 2, 40))
+    pygame.draw.rect(low, (60, 40, 30), (300, 100, 2, 40))
+    pygame.draw.rect(low, (250, 250, 244), (266, 96, 40, 24))
+    for k in range(10):
+        pygame.draw.circle(low, [(240, 90, 120), (250, 250, 240), (250, 200, 80)][k % 3],
+                           (268 + (k * 4) % 38, 96 + (k % 2) * 23), 2)
+    for k in range(3):
+        pygame.draw.line(low, (40, 40, 50), (272, 102 + k * 5), (300, 102 + k * 5))
+    # tikar & kursi plastik
+    pygame.draw.rect(low, (170, 150, 90), (40, 128, 90, 14))
+    for x in range(40, 130, 6):
+        pygame.draw.line(low, (150, 130, 76), (x, 128), (x, 142))
+    for x in (214, 232, 250):
+        pygame.draw.rect(low, (60, 130, 200), (x, 128, 12, 10))
+        pygame.draw.line(low, (40, 100, 160), (x, 138), (x, 144))
+    # para pelayat (wajah sedih)
+    L = world.LOOKS
+    sad = lambda lk: (lk or {}) | {"mood": "sedih"}
+    peeps = [(L.get("Ustadz Hasan"), 56, 146, 1), (L.get("Pak Kades"), 84, 148, 1), (L.get("Bayu"), 108, 150, 1),
+             (L.get("Mbok Darmi"), 150, 128, 1), (L.get("Ibu"), 178, 124, -1), (L.get("Dinda"), 196, 126, -1),
+             (L.get("Bu Wati"), 222, 130, -1), (L.get("Pak RT") or L.get("Pak Kades"), 246, 150, -1)]
+    for lk, x, y, d in peeps:
+        if lk:
+            sp.draw_person(low, sad(lk), x, y, "idle", (t // 40) % 2, d)
+
+
+scenes.BACKGROUNDS["layat"] = bg_layat
+
+
+# ------------------------------------------------------------------ layar kenangan (ending)
+def draw_memorial(scr, scene):
+    from engine import SW, SH, WHITE, CREAM, text, wrap, rupiah, font, panel
+    import portrait
+    st = scene.st or {}
+    t = scene.t
+    name = st.get("name") or "Raka"
+    a = min(1.0, t / 60)
+    text(scr, "SELAMAT JALAN...", SW // 2, 26, 76, (222, 228, 255), "center")
+    text(scr, scene.title, SW // 2, 106, 32, (200, 200, 220), "center")
+    # bingkai foto kenangan
+    fx_, fy, fw, fh = 110, 160, 300, 360
+    glow = pygame.Surface((fw + 120, fh + 120), pygame.SRCALPHA)
+    for r in range(8, 0, -1):
+        pygame.draw.rect(glow, (255, 200, 120, 6), (60 - r * 6, 60 - r * 6, fw + r * 12, fh + r * 12), border_radius=30)
+    scr.blit(glow, (fx_ - 60, fy - 60))
+    pygame.draw.rect(scr, (40, 26, 18), (fx_ - 6, fy - 6, fw + 12, fh + 12), border_radius=10)
+    pygame.draw.rect(scr, (120, 84, 52), (fx_, fy, fw, fh), border_radius=8)
+    pygame.draw.rect(scr, (160, 116, 74), (fx_ + 6, fy + 6, fw - 12, fh - 12), 3, border_radius=6)
+    pygame.draw.rect(scr, (240, 234, 220), (fx_ + 20, fy + 20, fw - 40, fh - 90))
+    pic = portrait.get(name, "senyum", player=name)
+    pic = pygame.transform.smoothscale(pic, (fw - 52, fh - 102))
+    gray = pic.copy()
+    gray.fill((235, 225, 210), special_flags=pygame.BLEND_MULT)                  # warna foto lama, hangat
+    scr.blit(gray, (fx_ + 26, fy + 26))
+    # pita hitam di sudut
+    pygame.draw.polygon(scr, (20, 20, 24), [(fx_ + fw - 70, fy), (fx_ + fw, fy), (fx_ + fw, fy + 70)])
+    pygame.draw.polygon(scr, (20, 20, 24), [(fx_ + fw - 46, fy), (fx_ + fw - 30, fy), (fx_ + fw, fy + 30), (fx_ + fw, fy + 46)])
+    # papan nama
+    pygame.draw.rect(scr, (30, 24, 20), (fx_ + 40, fy + fh - 62, fw - 80, 44), border_radius=8)
+    text(scr, name, fx_ + fw // 2, fy + fh - 56, 32, (240, 220, 170), "center")
+    # bunga & lilin
+    for k in range(9):
+        cx = fx_ + 20 + k * 33
+        cy = fy + fh + 18 + (k % 2) * 6
+        col = [(250, 250, 244), (250, 210, 80), (240, 130, 160)][k % 3]
+        for j in range(5):
+            ang = j * 1.2566 + t / 200
+            pygame.draw.circle(scr, col, (int(cx + math.cos(ang) * 6), int(cy + math.sin(ang) * 6)), 5)
+        pygame.draw.circle(scr, (250, 200, 60), (cx, cy), 3)
+    for cx in (fx_ - 30, fx_ + fw + 30):
+        pygame.draw.rect(scr, (240, 236, 222), (cx - 8, fy + fh - 60, 16, 60), border_radius=4)
+        fl = 1 + math.sin(t / 5 + cx) * 0.15
+        g = pygame.Surface((80, 80), pygame.SRCALPHA)
+        for r in range(36, 4, -4):
+            pygame.draw.circle(g, (255, 190, 90, 10), (40, 40), int(r * fl))
+        scr.blit(g, (cx - 40, fy + fh - 110))
+        pygame.draw.ellipse(scr, (255, 214, 110), (cx - 5, fy + fh - 82, 10, int(20 * fl)))
+        pygame.draw.ellipse(scr, (255, 250, 220), (cx - 2, fy + fh - 74, 4, 10))
+    # kartu pesan
+    px, py, pw, ph = 470, 160, SW - 470 - 90, 420
+    card = pygame.Surface((pw, ph), pygame.SRCALPHA)
+    pygame.draw.rect(card, (16, 18, 34, int(215 * a)), (0, 0, pw, ph), border_radius=22)
+    pygame.draw.rect(card, (200, 206, 240, int(120 * a)), (0, 0, pw, ph), 2, border_radius=22)
+    scr.blit(card, (px, py))
+    y = py + 26
+    for line in wrap(scene.body, 28, pw - 60):
+        text(scr, line, px + 30, y, 28, (236, 236, 248))
+        y += 34
+    y += 14
+    pygame.draw.line(scr, (90, 96, 130), (px + 30, y), (px + pw - 30, y), 2)
+    y += 16
+    text(scr, "KENANGAN", px + 30, y, 22, (170, 176, 210))
+    y += 32
+    f = st.get("flags", {})
+    stats = st.get("stats", {})
+    sent = f.get("kirim_ibu", 0) * 100000 + (100000 if f.get("kirim") else 0) + (250000 if f.get("spp_lunas") else 0)
+    mem = [f"{st.get('day', 1)} hari berjuang di tanah rantau"]
+    if stats.get("kerja", 0):
+        mem.append(f"{stats.get('kerja', 0)} kali bekerja tanpa mengeluh")
+    mem.append("Selalu ingat Ibu setiap kali capek")
+    if sent:
+        mem.append(f"{rupiah(sent)} dikirim untuk Ibu & Dinda")
+    if "gelang" in st.get("galeri", []):
+        mem.append("Gelang manik dari Dinda tak pernah dilepas")
+    if f.get("bayu_met"):
+        mem.append("Janji traktir bakso ke Bayu, belum sempat ditepati")
+    for m in mem[:5]:
+        pygame.draw.circle(scr, (250, 210, 120), (px + 38, y + 12), 4)
+        text(scr, m, px + 54, y, 24, CREAM)
+        y += 32
+    if scene.t > 60 and (scene.t // 20) % 2:
+        text(scr, "Enter: kembali ke menu", SW // 2, SH - 46, 28, (200, 200, 220), "center")
+
+
 # ------------------------------------------------------------------ ending
 def tragic(scene):
     """Tubuh menyerah. Adegan rumah sakit, pemakaman, lalu layar ending."""
@@ -137,7 +275,14 @@ def tragic(scene):
         ("rs", "Ibu", "[nangis]Sssh. Ibu nggak butuh uang. Dari dulu Ibu cuma butuh kamu pulang. Sehat."),
         ("rs", "{N}", "[sedih]Gelang dari Dinda... masih aku pakai. Bilang Dinda... Kakak sudah pulang, ya."),
         ("rs", "", "Tangan {N} pelan-pelan terasa dingin di genggaman Ibu. Hujan turun di luar jendela."),
-        ("makam", "", "Desa Rejoso. Gerimis membasahi tanah merah yang masih baru."),
+        ("layat", "", "Kabar itu sampai di Desa Rejoso sore harinya. Bendera kuning dipasang di ujung gang."),
+        ("layat", "Mbok Darmi", "[nangis]Sabar, Yu... sabar. Dia anak baik. Anak paling baik se-kampung ini."),
+        ("layat", "Ibu", "[nangis]Dia bilang mau pulang, Mbok... dia janji mau pulang... (Ibu terisak di pelukan para tetangga)"),
+        ("layat", "Dinda", "[nangis]Ibu... Ibu jangan ikut pergi, ya. Dinda masih di sini... Dinda di sini, Bu..."),
+        ("layat", "Pak Kades", "[sedih]Bapak-bapak, tolong bantu gelar tikar. Malam ini kita tahlilan di rumah ini."),
+        ("layat", "Ustadz Hasan", "[sedih]Innalillahi wa inna ilaihi raji'un. Dia sudah berjuang, Bu. Sekarang biarkan dia istirahat."),
+        ("layat", "", "Rumah kecil itu penuh orang. Tak ada yang bicara keras. Hanya lantunan Yasin, dan isak Ibu yang tak kunjung reda."),
+        ("makam", "", "Esok harinya. Gerimis membasahi tanah merah yang masih baru."),
         ("makam", "Dinda", "[nangis]Kakak bohong... katanya pasti pulang. Kenapa pulangnya begini..."),
         ("makam", "Bayu", "[nangis]Baksonya belum kamu bayar... Aku tunggu, bro. Aku tunggu sampai kapan pun."),
         ("makam", "Bapak", "[nangis]Ini salah Bapak. Harusnya Bapak yang menanggung. Bukan kamu, Nak... bukan kamu."),

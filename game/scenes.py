@@ -209,7 +209,7 @@ def text_speed(game):
 
 
 class DialogScene(Scene):
-    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama"}
+    BG_TRACK = {"rumah": "drama", "desa": "desa", "pantai": "pulau", "sawah": "desa", "rs": "drama", "makam": "drama", "layat": "drama"}
 
     def track(self):
         if getattr(self, "force_track", None):
@@ -886,6 +886,10 @@ class EndingScene(Scene):
             bg_bus(low, self.t)
 
     def draw_ui(self, scr):
+        if self.eid == "pundak":
+            import akhir
+            akhir.draw_memorial(scr, self)
+            return
         st = self.st or {}
         head = "SELAMAT!" if self.good else ("SELAMAT JALAN..." if self.eid == "pundak" else "PULANG KAMPUNG...")
         text(scr, head, SW // 2, 30, 80, YELLOW if self.good else ((210, 220, 255) if self.eid == "pundak" else RED),

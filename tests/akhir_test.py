@@ -37,7 +37,7 @@ for k in range(40):
     if type(G.scene).__name__ != "DialogScene":
         break
     bg = G.scene.lines[G.scene.k][0]
-    if G.scene.k in (4, 10, 14):
+    if G.scene.k in (4, 10, 11, 15, 21):
         pygame.image.save(G.screen, os.path.join(out, f"akhir_{G.scene.k:02d}_{bg}.png")); shots += 1
     G.step(ev()); G.step(ev())
 for _ in range(90): G.step([])
