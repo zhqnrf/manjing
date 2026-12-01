@@ -25,16 +25,16 @@ def pamitan(scene, then):
     f["pamitan"] = True
     lines = [
         ("", "Pelabuhan Rejoso. Ibu dan Dinda ikut mengantar sampai ujung dermaga. Kapal feri membunyikan klakson panjang."),
-        ("Ibu", "Ini, Nak. Nasi bungkus, telur balado, sama sambal teri kesukaanmu. Buat di kapal."),
-        ("{N}", "Bu, Ibu bawa dagangan buat ke pasar aja. Aku sudah beli bekal."),
-        ("Ibu", "Bekal dari Ibu beda. Ada doanya. (tersenyum, matanya basah)"),
-        ("Dinda", "Kak! Ini... gelang dari manik-manik. Dinda bikin semalam. Biar Kakak inget pulang."),
-        ("{N}", "Kakak pasti pulang, Din. Kamu yang rajin sekolah. Jagain Ibu."),
+        ("Ibu", "[senyum][item:bekal]Ini, Nak. Nasi bungkus, telur balado, sama sambal teri kesukaanmu. Buat di kapal."),
+        ("{N}", "[senyum]Bu, Ibu bawa dagangan buat ke pasar aja. Aku sudah beli bekal."),
+        ("Ibu", "[senyum]Bekal dari Ibu beda. Ada doanya. (tersenyum, matanya basah)"),
+        ("Dinda", "[senyum][item:gelang]Kak! Ini... gelang dari manik-manik. Dinda bikin semalam. Biar Kakak inget pulang."),
+        ("{N}", "[senyum]Kakak pasti pulang, Din. Kamu yang rajin sekolah. Jagain Ibu."),
         "BAYU",
-        ("{N}", "Bapak mana, Bu?"),
-        ("Ibu", "...Bapakmu belum pulang dari semalam. Sudah, jangan dipikirkan."),
-        ("{N}", "(Bahkan di hari ini pun, Bapak tidak ada.)"),
-        ("Ibu", "Nak, di rantau jangan lupa salat. Jangan ikut-ikutan orang. Kalau capek, telepon Ibu."),
+        ("{N}", "[sedih]Bapak mana, Bu?"),
+        ("Ibu", "[sedih]...Bapakmu belum pulang dari semalam. Sudah, jangan dipikirkan."),
+        ("{N}", "[sedih](Bahkan di hari ini pun, Bapak tidak ada.)"),
+        ("Ibu", "[senyum]Nak, di rantau jangan lupa salat. Jangan ikut-ikutan orang. Kalau capek, telepon Ibu."),
         ("", "Kapal menjauh. Ibu dan Dinda melambai sampai jadi titik kecil di ujung dermaga."),
         ("", "Kamu mendapat: Gelang Manik dari Dinda."),
     ]
@@ -52,15 +52,15 @@ def pamitan(scene, then):
         ibu = near(px - 28, py)
         din = near(px - 52, py + 6)
         ex[:] = [
-            {"lk": world.LOOKS["Ibu"], "x": ibu[0] - 30, "y": ibu[1], "tx": ibu[0], "ty": ibu[1],
+            {"name": "Ibu", "mood": "sedih", "lk": world.LOOKS["Ibu"], "x": ibu[0] - 30, "y": ibu[1], "tx": ibu[0], "ty": ibu[1],
              "dir": "kanan", "face": "kanan", "wave": i_wave},
-            {"lk": world.LOOKS["Dinda"], "x": din[0] - 30, "y": din[1], "tx": din[0], "ty": din[1],
+            {"name": "Dinda", "lk": world.LOOKS["Dinda"], "x": din[0] - 30, "y": din[1], "tx": din[0], "ty": din[1],
              "dir": "kanan", "face": "kanan", "wave": i_wave},
         ]
         if ada_bayu:
             import gender
             by = near(px - 74, py - 2)
-            ex.append({"lk": world.LOOKS[gender.cast("Bayu")], "x": by[0] - 140, "y": by[1], "tx": by[0],
+            ex.append({"name": gender.cast("Bayu"), "lk": world.LOOKS[gender.cast("Bayu")], "x": by[0] - 140, "y": by[1], "tx": by[0],
                        "ty": by[1], "dir": "kanan", "face": "kanan", "at": k, "wave": i_wave})
         scene.dir = "kiri"
 

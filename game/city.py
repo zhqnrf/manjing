@@ -144,6 +144,19 @@ class StreetScene(Scene):
     def say(self, raw, then=None):
         """raw: list (pembicara, teks). Tampil di atas kota."""
         self.talk = {"lines": story.lines(self.st, raw), "i": 0, "chars": 0, "then": then}
+        self.on_talk_line()
+
+    def on_talk_line(self):
+        """Baris dialog baru tampil: munculkan kartu barang kalau ada yang diberikan."""
+        import hadiah
+        import portrait
+        tk = self.talk
+        if tk and tk["i"] < len(tk["lines"]):
+            msg = tk["lines"][tk["i"]][1]
+            if msg in portrait.ITEM_OF:
+                hadiah.show(portrait.ITEM_OF[msg])
+            else:
+                hadiah.fade()
 
     def next_slot(self, n=1):
         self.st["slot"] = min(3, self.st["slot"] + n)
@@ -299,6 +312,8 @@ class StreetScene(Scene):
                 tk["i"] += 1
                 tk["chars"] = 0
                 if tk["i"] >= len(tk["lines"]) or self.inp.p(BACK):
+                    import hadiah
+                    hadiah.fade()
                     then = tk["then"]
                     self.talk = None
                     if then:
@@ -306,6 +321,7 @@ class StreetScene(Scene):
                 else:
                     import fx
                     fx.on_line(tk["lines"][tk["i"]][1])
+                    self.on_talk_line()
 
     def update_journal(self):
         if self.inp.p(LEFT):

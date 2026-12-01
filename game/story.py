@@ -13,7 +13,12 @@ def N(st, s):
 
 
 def lines(st, raw):
-    return [(N(st, who), N(st, msg)) for who, msg in raw]
+    import portrait
+    out = []
+    for who, msg in raw:
+        w = N(st, who)
+        out.append((w, portrait.tagged(w, N(st, msg))))
+    return out
 
 
 # ------------------------------------------------------------------ pembuka

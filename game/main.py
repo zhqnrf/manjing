@@ -9,6 +9,28 @@ import pygame
 
 from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_settings, save_settings
 
+# Semua modul game dimuat SEKARANG, bukan nanti saat dibutuhkan. Versi .exe membaca kode dari file .exe-nya
+# sendiri; kalau file itu diganti (update/salin ulang) saat game masih jalan, impor yang tertunda akan gagal
+# ("Error -3 while decompressing data"). Dengan dimuat di awal, game yang sedang jalan tidak terpengaruh.
+GAME_MODULES = ("aktivitas", "buildings", "city", "data", "fight", "fx", "gamemap", "gender", "hadiah", "hdpeople",
+                "hdscene", "hdsprite", "hdworld", "ibu", "interior", "intro", "island", "kenney", "kisah", "lan",
+                "minigames", "net", "panggung", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
+                "toon", "travel", "updater", "world")
+STD_MODULES = ("json", "random", "math", "re", "array", "wave", "socket", "tempfile", "threading", "subprocess",
+               "urllib.request", "urllib.parse", "ctypes", "struct", "select", "ssl", "http.client", "email.message")
+
+
+def preload():
+    import importlib
+    for m in STD_MODULES + GAME_MODULES:
+        try:
+            importlib.import_module(m)
+        except Exception:
+            pass
+
+
+preload()
+
 
 class Game:
     def __init__(self):
@@ -74,6 +96,8 @@ class Game:
             self.next_scene = None
             import fx
             fx.clear()
+            import hadiah
+            hadiah.clear()
             self.fade = 255
         try:
             tr = self.scene.track() if self.scene is not None else None
@@ -101,6 +125,8 @@ class Game:
         self.scene.update()
         import fx
         fx.update()
+        import hadiah
+        hadiah.update()
         import sprites
         sprites.begin_frame(self.low)
         self.scene.draw(self.low)
@@ -116,6 +142,8 @@ class Game:
         sprites.flush(self.screen, SW // W, ox, oy)
         self.scene.draw_ui(self.screen)
         fx.draw(self.screen)
+        import hadiah
+        hadiah.draw(self.screen)
         from engine import draw_now_playing
         draw_now_playing(self.screen, self.sfx)
         if self.fade > 0:

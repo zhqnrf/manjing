@@ -7,11 +7,11 @@ import random
 NAMA = "Bayu"
 
 DESA = [
-    [("Bayu", "Woi, {N}! Akhirnya keluar rumah juga. Kirain kamu dipingit Ibumu."),
-     ("{N}", "Hehe. Lagi pusing, Bay. Mau merantau, tapi ongkosnya belum cukup."),
+    [("Bayu", "[ketawa]Woi, {N}! Akhirnya keluar rumah juga. Kirain kamu dipingit Ibumu."),
+     ("{N}", "[sedih]Hehe. Lagi pusing, Bay. Mau merantau, tapi ongkosnya belum cukup."),
      ("Bayu", "Merantau? Serius? Ke Jawa?"),
      ("{N}", "Serius. Utang Bapak makin banyak. Kalau aku di sini terus, nggak akan selesai."),
-     ("Bayu", "...Ya sudah. Kalau butuh apa-apa, rumahku cuma di sebelah balai. Kayak biasa.")],
+     ("Bayu", "[senyum]...Ya sudah. Kalau butuh apa-apa, rumahku cuma di sebelah balai. Kayak biasa.")],
     [("Bayu", "Masih ingat nggak, waktu kita kelas empat nyolong mangga Pak Kades?"),
      ("{N}", "Yang kamu jatuh dari pohon terus pura-pura pingsan biar nggak dimarahi?"),
      ("Bayu", "HAHAHA! Pak Kades sampai panik manggil mantri. Habis itu kita dihukum nyapu masjid seminggu."),
@@ -19,19 +19,19 @@ DESA = [
      ("Bayu", "Enak ya, dulu. Masalah paling besar cuma PR matematika.")],
     [("Bayu", "Aku sebenarnya juga pengin merantau, tahu."),
      ("{N}", "Terus kenapa nggak ikut?"),
-     ("Bayu", "Mamakku sakit gula. Kakinya sudah susah jalan. Bapakku sudah nggak ada. Siapa yang jaga?"),
+     ("Bayu", "[sedih]Mamakku sakit gula. Kakinya sudah susah jalan. Bapakku sudah nggak ada. Siapa yang jaga?"),
      ("Bayu", "Jadi aku di sini aja. Benerin perahu orang, jualan bensin eceran. Cukuplah buat makan."),
-     ("{N}", "Bay..."),
-     ("Bayu", "Nggak usah sedih gitu mukanya! Makanya kamu yang berhasil. Biar ada yang bisa kuceritain ke anak cucu.")],
-    [("Bayu", "Nih. (menyodorkan lipatan uang lecek) Tiga puluh ribu."),
-     ("{N}", "Apaan ini? Nggak, Bay. Itu buat obat Mamakmu."),
+     ("{N}", "[sedih]Bay..."),
+     ("Bayu", "[ketawa]Nggak usah sedih gitu mukanya! Makanya kamu yang berhasil. Biar ada yang bisa kuceritain ke anak cucu.")],
+    [("Bayu", "[senyum][item:uang]Nih. (menyodorkan lipatan uang lecek) Tiga puluh ribu."),
+     ("{N}", "[kaget]Apaan ini? Nggak, Bay. Itu buat obat Mamakmu."),
      ("Bayu", "Obat Mamak sudah kubeli kemarin. Ini sisa jualan bensin. Anggap patungan tiket."),
      ("Bayu", "Nanti kalau kamu sudah sukses, gantinya traktir aku bakso di kota. Yang mangkoknya gede."),
-     ("{N}", "(Tenggorokanmu tercekat.) ...Janji. Bakso paling gede se-Jawa."),
+     ("{N}", "[sedih](Tenggorokanmu tercekat.) ...Janji. Bakso paling gede se-Jawa."),
      ("", "Kamu menerima Rp 30.000 dari Bayu.")],
 ]
 RANTAU = [
-    [("Bayu", "LHO! {N}! Pulang juga kamu! Sini, sini, cerita! Kota kayak apa?"),
+    [("Bayu", "[ketawa]LHO! {N}! Pulang juga kamu! Sini, sini, cerita! Kota kayak apa?"),
      ("{N}", "Ramai, Bay. Macet. Panas. Copet di mana-mana. Tapi... seru juga."),
      ("Bayu", "Kamu kelihatan beda. Lebih... apa ya. Kayak orang kota. Sepatumu bersih."),
      ("{N}", "Sepatunya doang, Bay. Isinya masih anak Rejoso.")],
@@ -46,7 +46,7 @@ RANTAU = [
 KERJA = [
     [("Bayu", "Kerja tetap?! Di kantor?! Pakai seragam?!"),
      ("{N}", "Iya, Bay. Akhirnya."),
-     ("Bayu", "(memelukmu sampai sesak) AKU BILANG JUGA APA! Anak Rejoso bisa!"),
+     ("Bayu", "[ketawa](memelukmu sampai sesak) AKU BILANG JUGA APA! Anak Rejoso bisa!"),
      ("Bayu", "Ingat utangmu: bakso. Mangkok gede. Dua porsi."),
      ("{N}", "Tiga porsi. Plus es teh.")],
     [("Bayu", "Bengkel perahuku jadi, {N}. Kecil, cuma kandang di pinggir kali. Tapi punyaku sendiri."),
@@ -140,7 +140,7 @@ def pamitan_lines(st):
     """Bayu ikut mengantar di dermaga kalau sudah ketemu."""
     if not st["flags"].get("bayu_met"):
         return []
-    return [("Bayu", "WOI, TUNGGU! (berlari terengah-engah) Hampir telat aku, nungguin Mamak minum obat."),
-            ("Bayu", "Nih, kaos tim bola kita waktu SD. Masih muat nggak, ya? Bawa aja. Biar ingat kampung."),
-            ("{N}", "Bay... jagain Ibu sama Dinda, ya."),
-            ("Bayu", "Tanpa disuruh. Sudah, sana. Jangan nangis, malu sama kapal.")]
+    return [("Bayu", "[kaget]WOI, TUNGGU! (berlari terengah-engah) Hampir telat aku, nungguin Mamak minum obat."),
+            ("Bayu", "[senyum][item:kaos]Nih, kaos tim bola kita waktu SD. Masih muat nggak, ya? Bawa aja. Biar ingat kampung."),
+            ("{N}", "[sedih]Bay... jagain Ibu sama Dinda, ya."),
+            ("Bayu", "[ketawa]Tanpa disuruh. Sudah, sana. Jangan nangis, malu sama kapal.")]

@@ -400,11 +400,39 @@ _MOOD = [
     ("ketawa", ("hahaha", "hehehe", "wkwk", "alhamdulillah", "selamat!", "akhirnya", "wih", "!!")),
     ("marah", ("woi", "bayar", "angkat kaki", "telat?", "kudu", "rek! mlaku", "uang keamanan", "jangan pulang")),
     ("sedih", ("menangis", "tersedu", "terisak", "nangis", "ampun", "maaf", "dicopet", "gagal", "nggak kuat",
-               "belum bisa", "kesulitan", "lapar", "malu", "...")),
+               "belum bisa", "kesulitan", "lapar", "malu")),
     ("kaget", ("hei!", "lho", "copeeet", "?!", "ya ampun", "dompetku")),
     ("senyum", ("terima kasih", "makasih", "bagus", "senang", "bangga", "semangat", "tenang", "selamat datang",
                 "doakan", "boleh", "nak", "bro")),
 ]
+
+
+import re as _re
+
+_TAG = _re.compile(r"^\s*\[(\w+)(?::(\w+))?\]\s*")
+EXPR_OF = {}       # (pembicara, kalimat bersih) -> ekspresi
+ITEM_OF = {}       # kalimat bersih -> jenis barang yang diberikan
+_EXPR_NAMES = {"senyum": "senyum", "ketawa": "ketawa", "marah": "marah", "sedih": "sedih", "nangis": "sedih",
+               "kaget": "kaget", "normal": "normal", "takut": "kaget"}
+
+
+def tagged(who, msg):
+    """Buang tanda di awal kalimat ([senyum], [item:gelang], ...) dan ingat artinya. Kembalikan kalimat bersih."""
+    expr = item = None
+    while True:
+        m = _TAG.match(msg)
+        if not m:
+            break
+        if m.group(1) == "item":
+            item = m.group(2)
+        elif m.group(1) in _EXPR_NAMES:
+            expr = _EXPR_NAMES[m.group(1)]
+        msg = msg[m.end():]
+    if expr:
+        EXPR_OF[(who, msg)] = expr
+    if item:
+        ITEM_OF[msg] = item
+    return msg
 
 
 ANGRY_WORDS = ("kurang ajar", "durhaka", "diam!", "diam kamu", "jangan ngaku", "numpang", "egois", "tidak tahu diri",
@@ -413,6 +441,9 @@ ANGRY_WORDS = ("kurang ajar", "durhaka", "diam!", "diam kamu", "jangan ngaku", "
 
 
 def auto_expr(name, text):
+    got = EXPR_OF.get((name, text))
+    if got:
+        return got
     t = text.lower()
     if any(w in t for w in ANGRY_WORDS):
         return "marah"

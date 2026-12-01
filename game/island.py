@@ -684,6 +684,16 @@ class IslandScene(citymod.StreetScene):
         cx, cy = self.hd_cam()
         return (px * hw.F - cx) * 2, (py * hw.F - cy) * 2
 
+    def talk_mood(self):
+        """(pembicara, suasana wajah) dari kalimat yang sedang tampil. mood None = senyum biasa."""
+        tk = self.talk
+        if not tk or tk["i"] >= len(tk["lines"]):
+            return None, None
+        import portrait
+        who, msg = tk["lines"][tk["i"]]
+        e = portrait.auto_expr(who, msg)
+        return who, {"marah": "marah", "sedih": "sedih", "kaget": "takut"}.get(e)
+
     def update_extras(self):
         """Gerakkan tokoh adegan: muncul mulai baris ke-'at', jalan ke (tx, ty)."""
         i = self.talk["i"] if self.talk else 999
@@ -846,23 +856,32 @@ class IslandScene(citymod.StreetScene):
             if cx - 60 < wx < cx + hw.VW + 60 and cy - 20 < wy < cy + hw.VH + 120:
                 items.append((wy, 1, "person", (w["lk"], wx, wy, w["dir"], (self.t // 9) % 4, w["move"])))
         import aktivitas
+        spk, smood = self.talk_mood()
         for b in self.isl.buildings:
             who = citymod.stand_npc(st, b["b"])
             if who:
                 lk = data.fighter(who[1:])["look"] if who.startswith("@") else world.LOOKS.get(who)
                 if lk:
+                    if spk and spk == who and smood:
+                        lk = lk | {"mood": smood}
                     wx, wy, d, fr, mv, act = aktivitas.plan(b, who, self.t)
                     if cx - 80 < wx < cx + hw.VW + 80 and cy - 40 < wy < cy + hw.VH + 140:
                         items.append((wy, 1, "npc", (lk, wx, wy, d, fr, mv, act)))
+        spk, smood = self.talk_mood()
         for e in self.extras:
             if e.get("on"):
                 wx, wy = e["x"] * F, e["y"] * F
                 fr = (e.get("anim", 0) // 7) % 4 if e.get("move") else (self.t // 30) % 2
-                items.append((wy, 1, "extra", (e["lk"], wx, wy, e["dir"], fr, e.get("move", False),
+                m = smood if (spk and spk == e.get("name")) else e.get("mood")
+                lk = e["lk"] | {"mood": m} if m else e["lk"]
+                items.append((wy, 1, "extra", (lk, wx, wy, e["dir"], fr, e.get("move", False),
                                                e.get("waving", False))))
         ent = self.entering
         if not (ent and ent["t"] > 24):
-            items.append((self.y * F, 1, "person", (data.PLAYER_LOOK, self.x * F, self.y * F, self.dir,
+            plk = data.PLAYER_LOOK
+            if spk and spk == st.get("name") and smood:
+                plk = plk | {"mood": smood}
+            items.append((self.y * F, 1, "person", (plk, self.x * F, self.y * F, self.dir,
                                                     (self.anim // 7) % 4 if (self.walking or ent) else (self.t // 30) % 2,
                                                     self.walking or bool(ent))))
         items.sort(key=lambda it: (it[0], it[1]))
@@ -886,13 +905,19 @@ class IslandScene(citymod.StreetScene):
                 img = hdpeople.person_view(lk, d, fr, mv)
                 view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
-                if wav:     # tangan melambai di atas kepala
-                    hx = wx - cx + 16 + (6 if (self.t // 10) % 2 else -2)
-                    hy = wy - cy - 104
-                    pygame.draw.line(view, (30, 22, 16), (wx - cx + 12, wy - cy - 70), (hx, hy), 7)
-                    pygame.draw.line(view, lk["skin"], (wx - cx + 12, wy - cy - 70), (hx, hy), 4)
-                    pygame.draw.circle(view, (30, 22, 16), (int(hx), int(hy)), 6)
-                    pygame.draw.circle(view, lk["skin"], (int(hx), int(hy)), 4)
+                if wav:     # lambaian: lengan terangkat di samping badan
+                    side = 1 if d == "kanan" else -1
+                    sx_, sy_ = wx - cx + 10 * side, wy - cy - 64          # bahu
+                    ex_, ey_ = sx_ + 14 * side, sy_ - 14                    # siku
+                    sw_ = math.sin(self.t / 6) * 5
+                    hx_, hy_ = ex_ + (4 + sw_) * side, ey_ - 18             # telapak
+                    shirt = lk.get("shirt", (200, 200, 200))
+                    pygame.draw.line(view, (30, 22, 28), (sx_, sy_), (ex_, ey_), 10)
+                    pygame.draw.line(view, (30, 22, 28), (ex_, ey_), (hx_, hy_), 8)
+                    pygame.draw.line(view, shirt, (sx_, sy_), (ex_, ey_), 7)
+                    pygame.draw.line(view, lk["skin"], (ex_, ey_), (hx_, hy_), 5)
+                    pygame.draw.ellipse(view, (30, 22, 28), (hx_ - 6, hy_ - 9, 12, 14))
+                    pygame.draw.ellipse(view, lk["skin"], (hx_ - 4, hy_ - 7, 8, 10))
             elif kind == "npc":
                 lk, wx, wy, d, fr, mv, act = obj
                 img = hdpeople.person_view(lk, d, fr, mv)

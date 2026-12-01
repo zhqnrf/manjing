@@ -224,8 +224,11 @@ class DialogScene(Scene):
         super().__init__(game)
         name = (game.state or {}).get("name") or "Raka"
         import gender
-        self.lines = [(ln[0], gender.tx(ln[1].replace("{N}", name)), gender.tx(ln[2].replace("{N}", name)))
-                      for ln in lines]
+        import portrait
+        self.lines = []
+        for ln in lines:
+            w = gender.tx(ln[1].replace("{N}", name))
+            self.lines.append((ln[0], w, portrait.tagged(w, gender.tx(ln[2].replace("{N}", name)))))
         self.acts = [ln[3] if len(ln) > 3 else None for ln in lines]
         self.stage = None
         self.name = name
@@ -240,6 +243,12 @@ class DialogScene(Scene):
     def enter_line(self):
         """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""
         bg, who, msg = self.lines[self.k]
+        import hadiah
+        import portrait
+        if msg in portrait.ITEM_OF:
+            hadiah.show(portrait.ITEM_OF[msg])
+        else:
+            hadiah.fade()
         if bg in self.STAGES:
             if self.stage is None:
                 import panggung
