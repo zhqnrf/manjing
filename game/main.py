@@ -14,7 +14,7 @@ from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_setting
 # ("Error -3 while decompressing data"). Dengan dimuat di awal, game yang sedang jalan tidak terpengaruh.
 GAME_MODULES = ("aktivitas", "buildings", "city", "data", "fight", "fx", "gamemap", "gender", "hadiah", "hdpeople",
                 "hdscene", "hdsprite", "hdworld", "ibu", "interior", "intro", "island", "kenney", "kisah", "lan",
-                "minigames", "net", "panggung", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
+                "minigames", "net", "panggung", "phone", "hud", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
                 "toon", "travel", "updater", "world")
 STD_MODULES = ("json", "random", "math", "re", "array", "wave", "socket", "tempfile", "threading", "subprocess",
                "urllib.request", "urllib.parse", "ctypes", "struct", "select", "ssl", "http.client", "email.message")
@@ -145,7 +145,10 @@ class Game:
         import hadiah
         hadiah.draw(self.screen)
         from engine import draw_now_playing
-        draw_now_playing(self.screen, self.sfx)
+        sc = self.scene
+        if getattr(sc, "phone", None) is None and getattr(sc, "journal", None) is None \
+                and getattr(sc, "bigmap", None) is None:
+            draw_now_playing(self.screen, self.sfx)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)
             self.screen.blit(self.fade_surf, (0, 0))

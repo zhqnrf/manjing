@@ -6,7 +6,7 @@ import math
 import random
 import pygame
 
-from engine import (W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (font, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, LEFT, RIGHT, UP, DOWN, text, wrap, panel, bar, rupiah, SLOTS, save_game)
 import kenney as K
 import world
@@ -578,6 +578,7 @@ class IslandScene(citymod.StreetScene):
             st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
         st["pos"] = list(self.isl.free_near(float(st["pos"][0]), float(st["pos"][1])))
         self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
+        self.phone = None     # HP terbuka (phone.Phone)
         self.extras = []      # tokoh adegan sementara (mis. keluarga saat pamit di dermaga)
         self.entering = None
         self.inside = None
@@ -604,7 +605,7 @@ class IslandScene(citymod.StreetScene):
                     break
         if intro:
             self.toast("WASD / Panah: jalan ke segala arah.  Shift: lari.  E: masuk/ngobrol.")
-            self.toast("TAB: Buku Catatan.  P: Peta pulau.  Ikuti bintang kuning di radar!")
+            self.toast("TAB: Buku Catatan.  P: Peta pulau.  H: buka HP.  Ikuti bintang kuning di radar!")
         if arrived:
             self.arrival()
         self.check_quests()
@@ -684,6 +685,32 @@ class IslandScene(citymod.StreetScene):
         cx, cy = self.hd_cam()
         return (px * hw.F - cx) * 2, (py * hw.F - cy) * 2
 
+    def draw_job_chip(self, scr):
+        """Status pekerjaan: jabatan, kantor, dan kapan harus masuk."""
+        st = self.st
+        job = st.get("job")
+        if not job or st["flags"].get("resign"):
+            return
+        c = world.COMPANIES[job]
+        worked = st["flags"].get("work_day") == st["day"]
+        if worked:
+            status, col = "Sudah masuk kerja hari ini", (120, 220, 140)
+        elif st["slot"] < 2:
+            status, col = f"MASUK KERJA SEKARANG di Pusat Karir {world.CITIES[c['city']]['name']}", (255, 200, 80)
+        else:
+            status, col = "Kantor tutup. Besok pagi masuk kerja.", (200, 200, 220)
+        pay = st.get("salary_day")
+        label = f"{c['pos']} - {c['name']}   |   {status}" + (f"   |   Gajian hari ke-{pay}" if pay else "")
+        w = font(24).size(label)[0] + 64
+        chip = pygame.Surface((w, 34), pygame.SRCALPHA)
+        pygame.draw.rect(chip, (10, 10, 30, 200), (0, 0, w, 34), border_radius=17)
+        pygame.draw.rect(chip, (*col, 170), (0, 0, w, 34), 2, border_radius=17)
+        scr.blit(chip, (16, 124))
+        # ikon tas kerja
+        pygame.draw.rect(scr, col, (32, 136, 22, 16), border_radius=3)
+        pygame.draw.rect(scr, col, (38, 131, 10, 6), 2, border_radius=2)
+        text(scr, label, 64, 130, 24, col)
+
     def talk_mood(self):
         """(pembicara, suasana wajah) dari kalimat yang sedang tampil. mood None = senyum biasa."""
         tk = self.talk
@@ -716,6 +743,11 @@ class IslandScene(citymod.StreetScene):
 
     def update(self):
         st = self.st
+        if self.phone is not None:
+            self.t += 1
+            if self.phone.update(self.inp, self.sfx):
+                self.phone = None
+            return
         if self.extras:
             self.update_extras()
         if self.talk or self.journal is not None or self.menu or self.bigmap is not None:
@@ -751,10 +783,9 @@ class IslandScene(citymod.StreetScene):
             self.bigmap = BigIslandMap(self)
             self.sfx.play("select")
             return
-        if self.inp.p(pygame.K_h) and st.get("job"):
-            import saga
-            self.menu = saga.hp_menu(self)
-            self.sfx.play("select")
+        if self.inp.p(pygame.K_h):
+            import phone
+            self.phone = phone.Phone(self)
             return
         dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
         dy = (1 if self.inp.h(DOWN) else 0) - (1 if self.inp.h(UP) else 0)
@@ -1021,28 +1052,10 @@ class IslandScene(citymod.StreetScene):
             sx, sy = self.to_screen((b["x"] + b["w"] / 2) * T, b["y"] * T)
             if -200 < sx < SW + 200 and -40 < sy < SH:
                 text(scr, b["b"]["name"], sx, max(4, sy - 8), 26, YELLOW, "center")
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, f"Hari {st['day']}" + ("" if st.get("job") else f"/{story.LAST_DAY}"), 28, 30, 34, YELLOW)
-        if st.get("debt", 0) > 0:
-            text(scr, f"Utang pinjol {rupiah(st['debt'])}", SW - 30, 120, 26, RED, "right")
-        text(scr, SLOTS[st["slot"]], 200, 30, 34, ORANGE if st["slot"] < 3 else BLUE)
-        text(scr, rupiah(st["money"]), 320, 30, 34, GREEN)
-        text(scr, "Energi", 540, 32, 28, WHITE)
-        bar(scr, 625, 32, 140, 22, st["energy"] / 100,
-            GREEN if st["energy"] > 40 else (ORANGE if st["energy"] > 20 else RED))
-        text(scr, f"Skill {st['skill']}", 790, 30, 32, CREAM)
-        text(scr, f"Rep {st['rep']}", 905, 30, 32, CREAM)
-        text(scr, self.city["name"], SW - 30, 30, 32, YELLOW, "right")
-        if self.settings.get("hints", True):
-            goal = "Tujuan: " + story.objective(st)
-            gw = text(scr, goal, 30, 88, 28, YELLOW, shadow=False).w
-            strip = pygame.Surface((gw + 28, 36), pygame.SRCALPHA)
-            pygame.draw.rect(strip, (10, 10, 30, 200), (0, 0, gw + 28, 36), border_radius=18)
-            pygame.draw.rect(strip, (255, 206, 90, 150), (0, 0, gw + 28, 36), 2, border_radius=18)
-            scr.blit(strip, (16, 81))
-            text(scr, goal, 30, 88, 28, YELLOW)
+        import hud
+        hud.draw(scr, self)
         quiet = (self.talk or self.menu or self.journal is not None or self.bigmap is not None
-                 or self.inside is not None or self.entering)
+                 or self.inside is not None or self.entering or self.phone is not None)
         if not quiet:
             draw_gps(scr, self)
             draw_radar(scr, self)
@@ -1067,6 +1080,8 @@ class IslandScene(citymod.StreetScene):
             self.menu.draw(scr)
         if self.bigmap is not None:
             self.bigmap.draw(scr)
+        if self.phone is not None:
+            self.phone.draw(scr)
 
 
 # ====================================================================== peta & radar
@@ -1173,7 +1188,7 @@ def draw_gps(scr, scene):
     a = math.atan2(py - scene.y, px - scene.x)
     ex = SW / 2 + math.cos(a) * (SW / 2 - 50)
     ey = SH / 2 + math.sin(a) * (SH / 2 - 60)
-    ey = max(130, min(SH - 60, ey))
+    ey = max(200, min(SH - 60, ey))       # di bawah deretan chip HUD
     gm.arrow(scr, ex, ey, a, 26 + (scene.t // 15) % 2 * 3, (255, 220, 60))
     tl = gm.font(26).render(f"{label}  {dist} m", True, YELLOW)
     r = tl.get_rect(center=(ex - math.cos(a) * 120, ey - math.sin(a) * 40))

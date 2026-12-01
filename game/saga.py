@@ -83,10 +83,7 @@ def objective(st):
     f = st["flags"]
     mq = st.get("mq", 0)
     debt = st.get("debt", 0)
-    work = ""
-    if st.get("job") and not f.get("resign") and st["slot"] < 2 and f.get("work_day") != st["day"]:
-        city, bid = job_building(st)
-        work = f" Jangan lupa masuk kerja di Pusat Karir {world.CITIES[city]['name']}."
+    work = ""                         # pengingat kerja ada di chip status kerja (bawah strip Tujuan)
     if mq == 9:
         return f"Lunasi utang Bapak {rupiah(debt)} (bunga 1%/hari) lewat HP (H).{work}"
     if mq == 10:
@@ -115,15 +112,28 @@ def target(st):
     mq = st.get("mq", 0)
     if f.get("cincin_janji") and not f.get("cincin_tebus") and st["money"] >= CINCIN and mq >= 10:
         return ("desa", "pasar", "Tebus cincin Ibu")
-    if st.get("job") and not f.get("resign") and st["slot"] < 2 and f.get("work_day") != st["day"] and mq in (9, 12, 13, 14):
+    working = st.get("job") and not f.get("resign")
+    if working and st["slot"] < 2 and f.get("work_day") != st["day"]:
         city, bid = job_building(st)
-        return (city, bid, "Masuk kerja")
+        pos = world.COMPANIES[st["job"]]["pos"]
+        if city != st["city"]:
+            stn = next((b["id"] for b in world.CITIES[st["city"]]["buildings"]
+                        if b["type"] in ("stasiun", "terminal", "kapal")), None)
+            if stn:
+                return (st["city"], stn, f"Ke {world.CITIES[city]['name']}: kerja jadi {pos}")
+        return (city, bid, f"Masuk kerja ({pos})")
     if mq == 10:
         return ("bandung", "alun", "Temui Rani")
     if mq in (11, 12, 13):
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14:
         return ("desa", "kavling", "Tanah Kavling")
+    if working:                       # sore/malam: istirahat supaya besok bisa masuk kerja
+        city = st["city"]
+        bid = next((b["id"] for t in ("rumah", "kos", "masjid") for b in world.CITIES[city]["buildings"]
+                    if b["type"] == t), None)
+        if bid:
+            return (city, bid, "Istirahat, besok kerja")
     return None
 
 

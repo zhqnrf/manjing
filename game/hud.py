@@ -1,0 +1,202 @@
+"""HUD dunia terbuka: deretan 'chip' membulat berikon (hari, waktu, uang, energi, skill, reputasi, kota),
+strip Tujuan, chip status kerja, dan chip utang."""
+import math
+
+import pygame
+
+from engine import SW, SH, WHITE, YELLOW, GREEN, ORANGE, RED, CREAM, SLOTS, text, font, rupiah
+
+BG = (14, 16, 30, 215)
+OUT = (8, 8, 14)
+
+
+def chip(scr, x, y, w, h, border, fill=BG):
+    s = pygame.Surface((w, h), pygame.SRCALPHA)
+    pygame.draw.rect(s, (0, 0, 0, 70), (0, 3, w, h - 2), border_radius=h // 2)
+    pygame.draw.rect(s, fill, (0, 0, w, h - 3), border_radius=h // 2)
+    pygame.draw.rect(s, (*border, 200), (0, 0, w, h - 3), 2, border_radius=h // 2)
+    pygame.draw.line(s, (255, 255, 255, 30), (h // 2, 4), (w - h // 2, 4), 2)
+    scr.blit(s, (x, y))
+
+
+# ------------------------------------------------------------------ ikon kecil (pusat cx, cy, jari-jari ~11)
+def ic_calendar(s, cx, cy, col):
+    pygame.draw.rect(s, WHITE, (cx - 11, cy - 9, 22, 20), border_radius=4)
+    pygame.draw.rect(s, col, (cx - 11, cy - 9, 22, 7), border_top_left_radius=4, border_top_right_radius=4)
+    for k in (-5, 5):
+        pygame.draw.line(s, OUT, (cx + k, cy - 12), (cx + k, cy - 7), 3)
+    for i in range(3):
+        for j in range(2):
+            pygame.draw.rect(s, (120, 120, 140), (cx - 7 + i * 5, cy + j * 5, 3, 3))
+
+
+def ic_time(s, cx, cy, slot, t):
+    if slot == 3:
+        pygame.draw.circle(s, (250, 240, 200), (cx, cy), 10)
+        pygame.draw.circle(s, (24, 26, 46), (cx + 5, cy - 4), 9)
+        return
+    col = {0: (255, 200, 80), 1: (255, 230, 90), 2: (255, 140, 60)}[slot]
+    for k in range(8):
+        a = k * math.pi / 4 + t / 60
+        pygame.draw.line(s, col, (cx + math.cos(a) * 9, cy + math.sin(a) * 9),
+                         (cx + math.cos(a) * 13, cy + math.sin(a) * 13), 2)
+    pygame.draw.circle(s, col, (cx, cy), 7)
+    if slot == 2:                                      # senja: separuh di bawah cakrawala
+        pygame.draw.rect(s, (14, 16, 30), (cx - 14, cy + 3, 28, 12))
+        pygame.draw.line(s, (255, 170, 90), (cx - 13, cy + 3), (cx + 13, cy + 3), 2)
+
+
+def ic_coin(s, cx, cy):
+    pygame.draw.circle(s, (170, 120, 30), (cx, cy + 1), 11)
+    pygame.draw.circle(s, (250, 200, 60), (cx, cy), 10)
+    pygame.draw.circle(s, (255, 230, 120), (cx, cy), 7, 2)
+    t = font(16).render("Rp", True, (150, 100, 20))
+    s.blit(t, t.get_rect(center=(cx, cy + 1)))
+
+
+def ic_bolt(s, cx, cy, col):
+    pygame.draw.polygon(s, col, [(cx + 3, cy - 12), (cx - 7, cy + 2), (cx, cy + 2), (cx - 3, cy + 12),
+                                 (cx + 8, cy - 3), (cx + 1, cy - 3)])
+
+
+def ic_star(s, cx, cy, col):
+    pts = []
+    for k in range(10):
+        r = 11 if k % 2 == 0 else 5
+        a = -math.pi / 2 + k * math.pi / 5
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    pygame.draw.polygon(s, col, pts)
+
+
+def ic_heart(s, cx, cy, col):
+    pygame.draw.circle(s, col, (cx - 5, cy - 3), 6)
+    pygame.draw.circle(s, col, (cx + 5, cy - 3), 6)
+    pygame.draw.polygon(s, col, [(cx - 11, cy - 1), (cx + 11, cy - 1), (cx, cy + 11)])
+
+
+def ic_pin(s, cx, cy, col):
+    pygame.draw.circle(s, col, (cx, cy - 3), 8)
+    pygame.draw.polygon(s, col, [(cx - 7, cy + 1), (cx + 7, cy + 1), (cx, cy + 12)])
+    pygame.draw.circle(s, WHITE, (cx, cy - 3), 3)
+
+
+def ic_flag(s, cx, cy, col):
+    pygame.draw.line(s, WHITE, (cx - 7, cy - 11), (cx - 7, cy + 12), 3)
+    pygame.draw.polygon(s, col, [(cx - 6, cy - 11), (cx + 10, cy - 6), (cx - 6, cy)])
+
+
+def ic_warn(s, cx, cy):
+    pygame.draw.polygon(s, (250, 90, 80), [(cx, cy - 11), (cx + 12, cy + 10), (cx - 12, cy + 10)])
+    pygame.draw.line(s, WHITE, (cx, cy - 4), (cx, cy + 3), 3)
+    pygame.draw.circle(s, WHITE, (cx, cy + 7), 2)
+
+
+def ic_bag(s, cx, cy, col):
+    pygame.draw.rect(s, col, (cx - 11, cy - 5, 22, 16), border_radius=3)
+    pygame.draw.rect(s, col, (cx - 5, cy - 10, 10, 7), 2, border_radius=2)
+    pygame.draw.line(s, (14, 16, 30), (cx - 11, cy + 1), (cx + 11, cy + 1), 2)
+
+
+def fit(msg, size, maxw):
+    f = font(size)
+    if f.size(msg)[0] <= maxw:
+        return msg
+    while msg and f.size(msg + "...")[0] > maxw:
+        msg = msg[:-1]
+    return msg.rstrip() + "..."
+
+
+# ------------------------------------------------------------------ HUD
+def draw(scr, scene):
+    st = scene.st
+    t = scene.t
+    y, h = 12, 46
+    x = 14
+    gap = 10
+
+    def item(w, border, draw_icon, label, col, sub=None):
+        nonlocal x
+        chip(scr, x, y, w, h, border)
+        draw_icon(x + 26, y + 21)
+        text(scr, label, x + 46, y + 9, 28, col)
+        if sub:
+            lw = font(28).size(label)[0]
+            text(scr, sub, x + 50 + lw, y + 14, 20, (170, 170, 190), shadow=False)
+        x += w + gap
+
+    day_sub = None if st.get("job") else f"/{_last_day()}"
+    lab = f"Hari {st['day']}"
+    item(font(28).size(lab)[0] + (88 if day_sub else 62), (255, 206, 90),
+         lambda cx, cy: ic_calendar(scr, cx, cy, (230, 80, 80)), lab, YELLOW, day_sub)
+    slot = st["slot"]
+    item(font(28).size(SLOTS[slot])[0] + 62, (255, 170, 80) if slot < 3 else (130, 140, 240),
+         lambda cx, cy: ic_time(scr, cx, cy, slot, t), SLOTS[slot], ORANGE if slot < 3 else (160, 170, 255))
+    money = rupiah(st["money"])
+    item(font(28).size(money)[0] + 62, (90, 210, 120), lambda cx, cy: ic_coin(scr, cx, cy), money, GREEN)
+    # energi: ikon + bar
+    e = st["energy"]
+    ecol = GREEN if e > 40 else (ORANGE if e > 20 else RED)
+    w = 196
+    chip(scr, x, y, w, h, ecol)
+    ic_bolt(scr, x + 24, y + 21, ecol)
+    pygame.draw.rect(scr, (40, 42, 60), (x + 44, y + 14, 104, 16), border_radius=8)
+    pygame.draw.rect(scr, ecol, (x + 44, y + 14, max(8, int(104 * e / 100)), 16), border_radius=8)
+    pygame.draw.line(scr, (255, 255, 255), (x + 50, y + 17), (x + 40 + max(8, int(104 * e / 100)) - 4, y + 17), 1)
+    text(scr, str(e), x + 156, y + 11, 24, WHITE)
+    x += w + gap
+    item(font(28).size(f"{st['skill']}")[0] + 62, (130, 180, 255),
+         lambda cx, cy: ic_star(scr, cx, cy, (130, 180, 255)), f"{st['skill']}", (190, 215, 255), None)
+    item(font(28).size(f"{st['rep']}")[0] + 62, (250, 130, 190),
+         lambda cx, cy: ic_heart(scr, cx, cy, (250, 120, 170)), f"{st['rep']}", (255, 190, 220), None)
+    # kota di kanan
+    city = scene.city["name"]
+    cw = font(28).size(city)[0] + 62
+    cxr = SW - 14 - cw
+    chip(scr, cxr, y, cw, h, (255, 206, 90))
+    ic_pin(scr, cxr + 26, y + 21, (240, 80, 90))
+    text(scr, city, cxr + 46, y + 9, 28, YELLOW)
+    # utang pinjol (merah) di bawah kota
+    yy = y + h + 8
+    debt = st.get("debt", 0)
+    if debt > 0:
+        lab = f"Utang {rupiah(debt)}"
+        dw = font(24).size(lab)[0] + 58
+        chip(scr, SW - 14 - dw, yy, dw, 38, (250, 90, 80), fill=(50, 14, 20, 220))
+        ic_warn(scr, SW - 14 - dw + 24, yy + 17)
+        text(scr, lab, SW - 14 - dw + 44, yy + 7, 24, (255, 150, 140))
+        right_limit = SW - 14 - dw - 12
+    else:
+        right_limit = SW - 14
+    # tujuan
+    if scene.settings.get("hints", True):
+        import story
+        goal = fit(story.objective(st), 24, right_limit - 14 - 90)
+        gw = font(24).size(goal)[0] + 60
+        chip(scr, 14, yy, gw, 38, (255, 206, 90))
+        ic_flag(scr, 14 + 24, yy + 17, (255, 206, 90))
+        text(scr, goal, 14 + 44, yy + 7, 24, YELLOW)
+        yy += 46
+    # status kerja
+    job = st.get("job")
+    if job and not st["flags"].get("resign"):
+        import world
+        c = world.COMPANIES[job]
+        worked = st["flags"].get("work_day") == st["day"]
+        if worked:
+            status, col = "Sudah masuk kerja hari ini", (120, 220, 140)
+        elif slot < 2:
+            status, col = f"Masuk kerja sekarang: Pusat Karir {world.CITIES[c['city']]['name']}", (255, 200, 80)
+        else:
+            status, col = "Kantor tutup, besok pagi masuk", (190, 190, 215)
+        pay = st.get("salary_day")
+        lab = f"{c['pos']}, {c['name']}  |  {status}" + (f"  |  Gajian hari ke-{pay}" if pay else "")
+        lab = fit(lab, 22, right_limit - 14 - 80)
+        jw = font(22).size(lab)[0] + 58
+        chip(scr, 14, yy, jw, 36, col)
+        ic_bag(scr, 14 + 24, yy + 16, col)
+        text(scr, lab, 14 + 44, yy + 7, 22, col)
+
+
+def _last_day():
+    import story
+    return story.LAST_DAY

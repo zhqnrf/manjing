@@ -153,8 +153,8 @@ def draw_now_playing(scr, sfx):
     b[1] -= 1
     k = min(1.0, b[1] / 30, (200 - b[1]) / 15)
     w = 70 + len(b[0]) * 15
-    x = SW - w - 24 + int((1 - k) * 60)
-    y = 88
+    x = 20 - int((1 - k) * 60)
+    y = SH - 70
     s = pygame.Surface((w, 46), pygame.SRCALPHA)
     pygame.draw.rect(s, (14, 18, 34, int(220 * k)), (0, 0, w, 46), border_radius=23)
     pygame.draw.rect(s, (255, 214, 110, int(255 * k)), (0, 0, w, 46), 2, border_radius=23)

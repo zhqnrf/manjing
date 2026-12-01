@@ -247,6 +247,10 @@ class DialogScene(Scene):
         import portrait
         if msg in portrait.ITEM_OF:
             hadiah.show(portrait.ITEM_OF[msg])
+            if self.game.state is not None:
+                gal = self.game.state.setdefault("galeri", [])
+                if portrait.ITEM_OF[msg] not in gal:
+                    gal.append(portrait.ITEM_OF[msg])
         else:
             hadiah.fade()
         if bg in self.STAGES:

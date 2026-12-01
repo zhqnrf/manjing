@@ -461,10 +461,17 @@ print("hari", st["day"], "uang", st["money"], "utang", st["debt"])
 # HP: lunasi utang
 st["money"] += 6000000
 settle()
-tap(pygame.K_h, 6)
-assert G.scene.menu and G.scene.menu.title == "HP", G.scene.menu
+tap(pygame.K_h, 20)                          # HP sungguhan: buka aplikasi Dompet
+assert G.scene.phone is not None
+tap(pygame.K_RIGHT, 2)
+tap(pygame.K_RIGHT, 2)
+tap(pygame.K_RETURN, 6)
+assert G.scene.phone.app == "dompet", G.scene.phone.app
 shot("19_hp")
-pick("Lunasi semua")
+rows = G.scene.phone.items()
+G.scene.phone.i = next(i for i, r in enumerate(rows) if "Lunasi semua" in r[0])
+tap(pygame.K_RETURN, 20)
+assert G.scene.phone is None
 finish_talk()
 assert st["debt"] == 0 and st["mq"] == 10, (st["debt"], st["mq"])
 print("utang lunas -> Bab 3")

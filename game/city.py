@@ -2,7 +2,7 @@
 import random
 import pygame
 
-from engine import (diff_of, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
+from engine import (pill, font, diff_of, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
                     BLUE, CONFIRM, BACK, LEFT, RIGHT, UP, DOWN, text, wrap, panel, bar, rupiah,
                     save_game, SLOTS)
 from scenes import Scene, Menu, ResultScene, EndingScene, TitleScene, DialogScene
@@ -155,6 +155,9 @@ class StreetScene(Scene):
             msg = tk["lines"][tk["i"]][1]
             if msg in portrait.ITEM_OF:
                 hadiah.show(portrait.ITEM_OF[msg])
+                gal = self.st.setdefault("galeri", [])
+                if portrait.ITEM_OF[msg] not in gal:
+                    gal.append(portrait.ITEM_OF[msg])
             else:
                 hadiah.fade()
 
@@ -418,17 +421,13 @@ class StreetScene(Scene):
             elif v == "menu":
                 save_game(self.st)
                 self.game.change(TitleScene(self.game))
-        if self.st.get("job"):
-            import saga
-            hp = ("HP: transfer & chat (H)", "hp")
-        else:
-            hp = None
+        hp = ("Buka HP (H)", "hp")
         base_opts = [("Lanjut main", "back"), ("Buku Catatan (TAB)", "journal")] + ([hp] if hp else [])
         self.menu = Menu("JEDA", base_opts + [
                                   ("Simpan game", "save"), ("Tata cara main", "help"),
                                   ("Pengaturan", "settings"), ("Simpan & ke menu utama", "menu")],
                          lambda v: (setattr(self, "journal", 0) if v == "journal" else
-                                    (setattr(self, "menu", __import__("saga").hp_menu(self)) if v == "hp" else pick(v))),
+                                    (setattr(self, "phone", __import__("phone").Phone(self)) if v == "hp" else pick(v))),
                          lambda: None, [f"Profil: {self.st.get('name')}   Hari {self.st['day']}/{story.LAST_DAY}"])
 
     # ------------------------------------------------------------ tidur
@@ -1283,75 +1282,162 @@ class StreetScene(Scene):
             text(scr, "Enter >", r[0] + r[2] - 30, r[1] + r[3] - 38, 26, CREAM, "right")
 
     def draw_journal(self, scr):
+        """Buku Catatan: Misi, Pesan, Status. Gaya kartu-kartu membulat."""
         st = self.st
         page = self.journal
-        r = (90, 60, SW - 180, SH - 120)
-        panel(scr, r, color=(40, 32, 24), border=(230, 210, 160), alpha=245)
-        tabs = ["MISI", "PESAN HP", "STATUS & PETA"]
-        for i, tname in enumerate(tabs):
-            x = r[0] + 30 + i * 260
-            col = YELLOW if i == page else GREY
+        r = pygame.Rect(70, 46, SW - 140, SH - 92)
+        panel(scr, r, color=(34, 30, 44), border=(236, 214, 160), alpha=248)
+        text(scr, "BUKU CATATAN", r.x + 28, r.y + 18, 34, YELLOW)
+        tabs = [("MISI", (150, 100, 230)), ("PESAN", (40, 170, 100)), ("STATUS", (60, 140, 230))]
+        tx = r.x + 300
+        for i, (tname, col) in enumerate(tabs):
+            w_ = 170
+            rr = pygame.Rect(tx + i * (w_ + 12), r.y + 16, w_, 40)
             if i == page:
-                pygame.draw.rect(scr, (90, 72, 50), (x - 14, r[1] + 14, 240, 40), border_radius=20)
-            text(scr, tname, x, r[1] + 20, 32, col)
-        text(scr, "< > ganti halaman   TAB/Esc tutup", r[0] + r[2] - 24, r[1] + 24, 24, GREY, "right")
-        y = r[1] + 76
-        x = r[0] + 30
-        width = r[2] - 60
+                pill(scr, rr, col, glow=False)
+                text(scr, tname, rr.centerx, rr.y + 7, 28, WHITE, "center", shadow=False)
+            else:
+                pygame.draw.rect(scr, (56, 52, 70), rr, border_radius=20)
+                text(scr, tname, rr.centerx, rr.y + 7, 28, (170, 166, 190), "center", shadow=False)
+        text(scr, "Kiri/Kanan: halaman   TAB/Esc: tutup", r.right - 26, r.y + 26, 22, (160, 156, 180), "right")
+        pygame.draw.line(scr, (80, 74, 100), (r.x + 24, r.y + 70), (r.right - 24, r.y + 70), 2)
+        body = pygame.Rect(r.x + 24, r.y + 84, r.w - 48, r.h - 104)
+
+        def card(rect, col=(48, 44, 62), border=None):
+            pygame.draw.rect(scr, col, rect, border_radius=16)
+            if border:
+                pygame.draw.rect(scr, border, rect, 2, border_radius=16)
+
         if page == 0:
-            mq = st.get("mq", 0)
-            text(scr, "CERITA UTAMA", x, y, 30, ORANGE)
-            y += 36
             import saga
+            mq = st.get("mq", 0)
+            left = pygame.Rect(body.x, body.y, body.w * 55 // 100, body.h)
+            right = pygame.Rect(left.right + 18, body.y, body.right - left.right - 18, body.h)
+            # kartu tujuan sekarang
+            cur = pygame.Rect(left.x, left.y, left.w, 120)
+            card(cur, (70, 58, 34), (255, 206, 90))
+            text(scr, "SEKARANG", cur.x + 18, cur.y + 12, 22, (255, 206, 90), shadow=False)
+            for k, line in enumerate(wrap(story.objective(st), 26, cur.w - 36)[:3]):
+                text(scr, line, cur.x + 18, cur.y + 40 + k * 26, 26, WHITE)
+            # garis waktu cerita utama
+            y = cur.bottom + 20
+            text(scr, "CERITA UTAMA", left.x, y, 24, (190, 160, 250))
+            y += 34
             steps = saga.all_main(st)
-            first = max(0, mq - 7)
-            for i, (title, desc) in enumerate(steps):
-                if i < first:
-                    continue
-                if i > mq:
-                    break
+            first = max(0, mq - 6)
+            shown = [(i, s) for i, s in enumerate(steps) if first <= i <= mq]
+            for n, (i, (title, desc)) in enumerate(shown):
                 done = i < mq
-                col = GREY if done else WHITE
-                text(scr, ("[v] " if done else "[ ] ") + title + ("" if done else ": " + desc), x, y, 26, col)
-                y += 30
-            y += 10
-            text(scr, "MISI SAMPINGAN", x, y, 30, ORANGE)
-            y += 36
+                cx, cy = left.x + 16, y + 12
+                if n < len(shown) - 1:
+                    pygame.draw.line(scr, (90, 84, 110), (cx, cy + 12), (cx, cy + 34), 3)
+                if done:
+                    pygame.draw.circle(scr, (70, 190, 110), (cx, cy), 11)
+                    pygame.draw.lines(scr, WHITE, False, [(cx - 5, cy), (cx - 1, cy + 4), (cx + 6, cy - 4)], 3)
+                    text(scr, title, cx + 22, y, 24, (160, 156, 176))
+                else:
+                    pulse = 2 + (self.t // 8) % 3
+                    pygame.draw.circle(scr, (255, 206, 90), (cx, cy), 11 + pulse, 2)
+                    pygame.draw.circle(scr, (255, 206, 90), (cx, cy), 7)
+                    text(scr, title, cx + 22, y, 26, WHITE)
+                y += 36
+            # misi sampingan
+            text(scr, "MISI SAMPINGAN", right.x, right.y, 24, (190, 160, 250))
+            y = right.y + 34
             for title, desc, done in story.side_quests(st):
-                for k, line in enumerate(wrap(("[v] " if done else "[ ] ") + title + ": " + desc, 26, width)):
-                    text(scr, line, x + (0 if k == 0 else 40), y, 26, GREY if done else CREAM)
-                    y += 28
+                lines = wrap(desc, 20, right.w - 40)[:3]
+                h_ = 40 + len(lines) * 22
+                if y + h_ > right.bottom:
+                    break
+                rc = pygame.Rect(right.x, y, right.w, h_)
+                card(rc, (42, 52, 46) if done else (48, 44, 62))
+                chip = "SELESAI" if done else "BERJALAN"
+                ccol = (70, 190, 110) if done else (240, 160, 60)
+                cw = font(18).size(chip)[0] + 18
+                pygame.draw.rect(scr, ccol, (rc.right - cw - 12, rc.y + 10, cw, 24), border_radius=12)
+                text(scr, chip, rc.right - cw // 2 - 12, rc.y + 12, 18, WHITE, "center", shadow=False)
+                text(scr, title, rc.x + 14, rc.y + 10, 24, (170, 170, 180) if done else WHITE)
+                for k, line in enumerate(lines):
+                    text(scr, line, rc.x + 14, rc.y + 38 + k * 22, 20, (150, 150, 160) if done else CREAM)
+                y += h_ + 10
         elif page == 1:
             msgs = st.get("phone", [])
+            text(scr, "Pesan masuk terbaru. Buka HP (tombol H) untuk membalas lewat aplikasi Chat.",
+                 body.x, body.y, 22, (170, 166, 190))
+            y = body.y + 36
             if not msgs:
-                text(scr, "Belum ada pesan.", x, y, 28, GREY)
+                text(scr, "Belum ada pesan.", body.centerx, y + 60, 28, GREY, "center")
+            import phone as ph
+            col_w = (body.w - 20) // 2
+            n = 0
             for day, who, msg in reversed(msgs[-8:]):
-                text(scr, f"Hari {day} - {who}", x, y, 28, YELLOW)
-                y += 30
-                for line in wrap(msg, 26, width):
-                    text(scr, line, x + 20, y, 26, WHITE)
-                    y += 28
-                y += 8
+                cx = body.x + (n % 2) * (col_w + 20)
+                cy = y + (n // 2) * 118
+                if cy + 108 > body.bottom:
+                    break
+                rc = pygame.Rect(cx, cy, col_w, 108)
+                card(rc)
+                try:
+                    scr.blit(ph.avatar(who, 44), (rc.x + 14, rc.y + 12))
+                except Exception:
+                    pass
+                text(scr, who, rc.x + 70, rc.y + 12, 24, YELLOW)
+                chip = f"Hari {day}"
+                cw = font(18).size(chip)[0] + 18
+                pygame.draw.rect(scr, (70, 66, 90), (rc.right - cw - 12, rc.y + 12, cw, 24), border_radius=12)
+                text(scr, chip, rc.right - cw // 2 - 12, rc.y + 14, 18, WHITE, "center", shadow=False)
+                for k, line in enumerate(wrap(msg, 20, col_w - 90)[:2]):
+                    text(scr, line, rc.x + 70, rc.y + 44 + k * 24, 20, WHITE)
+                n += 1
         else:
             stt = st["stats"]
-            rows = [f"Nama: {st.get('name')}    Kota: {self.city['name']}",
-                    f"Uang {rupiah(st['money'])}   Energi {st['energy']}   Skill {st['skill']}/10   Reputasi {st['rep']}",
-                    f"CV: {'ada' if st['cv'] else 'belum'}    Sisa waktu: {story.LAST_DAY - st['day']} hari",
-                    f"Ojol {stt.get('ojol', 0)}x   Warung {stt.get('warung', 0)}x   Kerja total {stt.get('kerja', 0)}x   "
-                    f"Gelut menang {stt.get('menang', 0)}x   Melamar {stt.get('lamar', 0)}x"]
-            for row in rows:
-                text(scr, row, x, y, 27, WHITE)
-                y += 32
-            y += 6
-            text(scr, "LOWONGAN", x, y, 28, ORANGE)
+            # kartu angka
+            stats = [("UANG", rupiah(st["money"]), GREEN, None), ("ENERGI", f"{st['energy']}", ORANGE, st["energy"] / 100),
+                     ("SKILL", f"{st['skill']}/10", (120, 180, 250), st["skill"] / 10),
+                     ("REPUTASI", f"{st['rep']}", (240, 140, 200), min(1.0, st["rep"] / 10))]
+            cw_ = (body.w - 3 * 16) // 4
+            for i, (lab, val, col, frac) in enumerate(stats):
+                rc = pygame.Rect(body.x + i * (cw_ + 16), body.y, cw_, 96)
+                card(rc)
+                text(scr, lab, rc.x + 16, rc.y + 10, 20, (170, 166, 190), shadow=False)
+                text(scr, val, rc.x + 16, rc.y + 34, 34, col)
+                if frac is not None:
+                    pygame.draw.rect(scr, (30, 28, 40), (rc.x + 16, rc.y + 76, rc.w - 32, 8), border_radius=4)
+                    pygame.draw.rect(scr, col, (rc.x + 16, rc.y + 76, int((rc.w - 32) * frac), 8), border_radius=4)
+            y = body.y + 112
+            job = st.get("job")
+            info = pygame.Rect(body.x, y, body.w, 70)
+            card(info)
+            if job:
+                c = world.COMPANIES[job]
+                text(scr, f"PEKERJAAN: {c['pos']} di {c['name']} ({world.CITIES[c['city']]['name']})",
+                     info.x + 16, info.y + 10, 24, YELLOW)
+            else:
+                text(scr, f"Belum kerja tetap. Sisa waktu {max(0, story.LAST_DAY - st['day'])} hari.", info.x + 16,
+                     info.y + 10, 24, YELLOW)
+            text(scr, f"CV: {'ada' if st['cv'] else 'belum'}   |   Kerja {stt.get('kerja', 0)}x   Ojol {stt.get('ojol', 0)}x   "
+                      f"Warung {stt.get('warung', 0)}x   Gelut menang {stt.get('menang', 0)}x   Melamar {stt.get('lamar', 0)}x",
+                 info.x + 16, info.y + 40, 20, CREAM)
+            y = info.bottom + 16
+            text(scr, "LOWONGAN", body.x, y, 24, (120, 180, 250))
             y += 32
-            for c in world.COMPANIES.values():
+            col_w = (body.w - 20) // 2
+            for n, c in enumerate(world.COMPANIES.values()):
                 sk, rp = story.req(st, c)
                 ok = st["skill"] >= sk and st["rep"] >= rp
-                text(scr, f"{world.CITIES[c['city']]['name']:9}  {c['pos']} - {c['name']}  (Skill {sk}, Rep {rp})",
-                     x, y, 24, GREEN if ok else GREY)
-                y += 26
-
+                cx = body.x + (n % 2) * (col_w + 20)
+                cy = y + (n // 2) * 50
+                if cy + 44 > body.bottom:
+                    break
+                rc = pygame.Rect(cx, cy, col_w, 44)
+                card(rc, (40, 56, 46) if ok else (48, 44, 62))
+                text(scr, f"{c['pos']}", rc.x + 14, rc.y + 4, 22, WHITE if ok else (180, 176, 196))
+                text(scr, f"{c['name']}, {world.CITIES[c['city']]['name']}", rc.x + 14, rc.y + 24, 16, (160, 156, 176))
+                chip = f"Skill {sk}  Rep {rp}"
+                cw = font(18).size(chip)[0] + 18
+                pygame.draw.rect(scr, (70, 190, 110) if ok else (90, 84, 110), (rc.right - cw - 10, rc.y + 10, cw, 24),
+                                 border_radius=12)
+                text(scr, chip, rc.right - cw // 2 - 10, rc.y + 12, 18, WHITE, "center", shadow=False)
 
 # Dunia terbuka (Pulau Manjing) menggantikan kota samping. Semua pemanggil CityScene memakai pulau.
 def CityScene(*args, **kwargs):
