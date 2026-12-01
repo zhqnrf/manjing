@@ -236,12 +236,17 @@ class WarungScene(Scene):
     def track(self):
         return "kerja"
 
-    def __init__(self, game, done, pay=1.0, mode="warung"):
+    def __init__(self, game, done, pay=1.0, mode="warung", menu=None):
         super().__init__(game)
         self.done = done
         self.pay = pay
         self.mode = mode
         self.items = ITEMS_SAYUR if mode == "sayur" else ITEMS
+        import menu_warung
+        self.menu = menu_warung.menu_for(menu) if mode == "warung" else None
+        self.menu_key = menu
+        if self.menu:
+            self.items = [it[0] for it in self.menu[2]]
         self.fly = []            # barang yang melayang ke pembeli
         self.press = [0, 0, 0, 0]
         self.scale_t = 0         # jarum timbangan bergoyang
@@ -400,12 +405,15 @@ class WarungScene(Scene):
     _icons = {}
 
     def icon_img(self, k, size):
-        key = (self.mode, k, size)
+        key = (self.mode, self.menu_key, k, size)
         img = WarungScene._icons.get(key)
         if img is None:
             base = pygame.Surface((14, 14), pygame.SRCALPHA)
             if self.mode == "sayur":
                 icon_sayur(base, k, 7, 7)
+            elif self.menu:
+                import menu_warung
+                menu_warung.draw_item(base, self.menu[2][k], 7, 7)
             else:
                 sp.icon(base, k, 7, 7)
             out = pygame.Surface((14, 14), pygame.SRCALPHA)
@@ -423,7 +431,7 @@ class WarungScene(Scene):
             pygame.draw.rect(scr, (124, 82, 50), (x + 4, 0, 26, SH), border_radius=8)
             pygame.draw.rect(scr, (150, 104, 66), (x + 8, 0, 6, SH), border_radius=3)
         pygame.draw.rect(scr, (30, 16, 20), (0, 0, SW, 70))
-        tent = (60, 150, 80) if self.mode == "sayur" else (214, 52, 60)
+        tent = (60, 150, 80) if self.mode == "sayur" else (self.menu[1] if self.menu else (214, 52, 60))
         for k, x in enumerate(range(-20, SW + 80, 80)):
             col = tent if k % 2 == 0 else (250, 240, 226)
             pygame.draw.rect(scr, col, (x, 0, 80, 64))
@@ -483,7 +491,8 @@ class WarungScene(Scene):
             img = self.icon_img(k, 70)
             scr.blit(img, img.get_rect(center=(cx, r.y + 56)))
             text(scr, self.items[k], cx, r.y + 100, 28, (70, 40, 30), "center", shadow=False)
-            if self.mode == "warung" and k in (0, 2):
+            hot = (self.menu[2][k][1] in ("cangkir", "mangkok")) if self.menu else k in (0, 2)
+            if self.mode == "warung" and hot:
                 for j in range(3):
                     ph = (self.t + j * 14) % 42
                     sx2 = cx - 12 + j * 12 + math.sin((self.t + j * 20) / 8) * 4
@@ -546,7 +555,8 @@ class WarungScene(Scene):
         if self.count > 0:
             panel(scr, (SW // 2 - 380, SH // 2 - 140, 760, 170))
             text(scr, ("Tekan 1-4 sesuai pesanan!" if self.count > 60 else
-                       ("LAPAK IBU BUKA!" if self.mode == "sayur" else "BUKA!")),
+                       ("LAPAK IBU BUKA!" if self.mode == "sayur" else
+                        ((self.menu[0].upper() + " BUKA!") if self.menu else "BUKA!"))),
                  SW // 2, SH // 2 - 116, 52, YELLOW, "center")
             text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 46,
                  30, WHITE, "center")

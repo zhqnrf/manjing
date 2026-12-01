@@ -720,7 +720,8 @@ def at_kedai(scene, b):
                 lambda: check_progress(scene))
         elif v == "bantu":
             from minigames import WarungScene
-            scene.game.change(WarungScene(scene.game, lambda r: kedai_done(scene, r), 1.6 if f.get("resign") else 1.0))
+            scene.game.change(WarungScene(scene.game, lambda r: kedai_done(scene, r), 1.6 if f.get("resign") else 1.0,
+                                          menu="kedai"))
         elif v == "kencan":
             f["laras_date_" + day] = True
             st["money"] -= 75000

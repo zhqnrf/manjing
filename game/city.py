@@ -520,6 +520,29 @@ class StreetScene(Scene):
         else:
             start()
 
+    def start_mini(self, kind, b):
+        """Minigame tambahan (minigames2): sortir paket / tukang parkir."""
+        import minigames2 as m2
+        g = self.game
+        energy = {"sortir": 20, "parkir": 15}[kind]
+        if not self.can_work(energy):
+            return
+        title = {"sortir": "SORTIR PAKET SELESAI", "parkir": "SHIFT PARKIR SELESAI"}[kind]
+
+        def done(r):
+            st = self.st
+            st["money"] += r["money"]
+            st["energy"] = max(0, st["energy"] - energy)
+            st["stats"]["kerja"] = st["stats"].get("kerja", 0) + 1
+            self.next_slot()
+            lines = [f"Upah: {rupiah(r['money'])}"]
+            if r["perfect"] >= (14 if kind == "sortir" else 4):
+                st["rep"] += 1
+                lines.append("Kerjamu rapi sekali! Reputasi +1")
+            self.result(title, lines)
+        cls = m2.SortirScene if kind == "sortir" else m2.ParkirScene
+        g.change(cls(g, done, self.pay(b)))
+
     def timing_done(self, kind):
         def done(r):
             st = self.st
@@ -563,7 +586,7 @@ class StreetScene(Scene):
         owner = b.get("owner", "Pemilik")
 
         def start():
-            g.change(WarungScene(g, lambda r: self.warung_done(r, b), self.pay(b)))
+            g.change(WarungScene(g, lambda r: self.warung_done(r, b), self.pay(b), menu=b["id"]))
         key = "met_" + b["id"]
         if owner == "Mbak Ayu" and st["flags"].get(key):
             import kisah
@@ -674,21 +697,24 @@ class StreetScene(Scene):
         import kisah
         if kisah.at_kantorpos(self, b):
             return
-        if f.get("ibu_minta") and not f.get("kirim"):
+        if True:
             def pick(v):
-                if v == "send":
+                if v == "sortir":
+                    self.start_mini("sortir", b)
+                elif v == "send":
                     st["money"] -= 100000
                     f["kirim"] = True
                     st["rep"] += 1
                     self.sfx.play("coin")
                     self.say([("Petugas", "Wesel ke Desa Rejoso sudah dikirim. Sampai besok pagi."),
                               ("Ibu", "(Pesan HP) Uangnya sudah sampai, Nak. Terima kasih! (Reputasi +1)")])
-            self.menu = Menu("KANTOR POS", [("Kirim Rp 100.000 ke Ibu", "send", st["money"] >= 100000),
-                                            ("Batal", "no")], pick, lambda: None,
-                             ["Kirim uang ke kampung lewat wesel pos."])
-        else:
-            self.say([("Petugas", "Selamat datang di Kantor Pos. Mau kirim surat lamaran? Sekarang kebanyakan "
-                                  "lewat email, Mas.")])
+            opts = [("Kerja sortir paket (-20 energi)", "sortir", st["slot"] < 3 and st["energy"] >= 20)]
+            if f.get("ibu_minta") and not f.get("kirim"):
+                opts.append(("Kirim Rp 100.000 ke Ibu", "send", st["money"] >= 100000))
+            opts.append(("Batal", "no"))
+            self.menu = Menu("KANTOR POS", opts, pick, lambda: None,
+                             ["Gudang paket lagi kebanjiran kiriman. Dibayar per paket yang benar.",
+                              "Kirim uang ke kampung lewat wesel pos."])
 
     def at_karir(self, b):
         st = self.st
@@ -985,6 +1011,18 @@ class StreetScene(Scene):
             return
         if st["slot"] >= 3:
             self.toast("Mal sudah tutup.")
+            return
+        if f.get("sari_ask") and not (f.get("sari_done") and not f.get("sari_thanks")):
+            def pick(v):
+                if v == "parkir":
+                    self.start_mini("parkir", b)
+                elif v == "sari":
+                    self.say([("Sari", random.choice(["Job Fair di sini tiap hari ke-10 sampai 12, Mas.",
+                                                      "Mau sekalian pulsanya? Eh, kebiasaan kasir, hehe.",
+                                                      "Hati-hati di Gang Senen kalau malam."]))])
+            self.menu = Menu(b["name"].upper(), [("Jadi tukang parkir (-15 energi)", "parkir", st["energy"] >= 15),
+                                                 ("Ngobrol dengan Sari", "sari"), ("Batal", "no")], pick,
+                             lambda: None, ["Parkiran mal lagi ramai. Tukang parkirnya cuti, dibayar per mobil."])
             return
         if not f.get("sari_ask"):
             f["sari_ask"] = True
