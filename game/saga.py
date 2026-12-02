@@ -121,6 +121,8 @@ def objective(st):
     if mq == 9:
         return f"Lunasi utang Bapak {rupiah(debt)} (bunga 0,5%/hari) lewat HP (H).{work}"
     if mq == 10:
+        if f.get("rani_met_10"):
+            return "Rani minta waktu berpikir. Tunggu kabarnya besok pagi (tidur dulu)." + work
         return "Rani mengajak ketemu di Alun-Alun Bandung." + work
     if mq == 11:
         return "Hatimu hancur. Jalan-jalan ke Kedai Kue Laras di Bandung."
@@ -156,7 +158,7 @@ def target(st):
             if stn:
                 return (st["city"], stn, f"Ke {world.CITIES[city]['name']}: kerja jadi {pos}")
         return (city, bid, f"Masuk kerja ({pos})")
-    if mq == 10:
+    if mq == 10 and not f.get("rani_met_10"):
         return ("bandung", "alun", "Temui Rani")
     if mq in (11, 12, 13):
         return ("bandung", "kedai", "Kedai Kue Laras")
@@ -935,10 +937,24 @@ def at_kedai(scene, b):
     f = st["flags"]
     mq = st.get("mq", 0)
     r_ = rel(st)
+    if f.get("laras_met") and mq == 11:
+        # sudah kenal Laras sebelum putus: kunjungan setelah patah hati tetap memajukan cerita
+        st["mq"] = 12
+        scene.say([("Laras", "[kaget]Eh, kamu. ...Matamu merah. Ada apa?"),
+                   ("{N}", "Rani... kami udah selesai. Hari ini... berat."),
+                   ("Laras", "Duduk dulu. Kopinya aku traktir. Kadang yang kita butuhin bukan nasihat, cuma didengerin."),
+                   ("", "Kamu bercerita. Tentang utang Bapak, cincin Ibu, Dinda, Rani. Laras mendengarkan tanpa menyela."),
+                   ("Laras", "[senyum]Kamu bukan orang gagal. Kamu orang yang lagi menanggung terlalu banyak sendirian."),
+                   ("", "Misi baru: Dekat dengan Laras.")])
+        return
     if not f.get("laras_met"):
         f["laras_met"] = True
-        if mq == 11:
-            st["mq"] = 12
+        if mq != 11:                       # kenalan biasa (belum patah hati)
+            scene.say([("Laras", "[senyum]Selamat datang di Kedai Kue Laras! Mau kopi atau kue?"),
+                       ("{N}", "Kopi hitam satu, sama kue lumpurnya."),
+                       ("Laras", "[senyum]Resep nenekku, lho. Kalau enak, mampir lagi, ya.")])
+            return
+        st["mq"] = 12
         scene.say([("Laras", "Selamat datang! Mau kopi atau kue? ...Mas, maaf, matanya merah. Habis nangis?"),
                    ("{N}", "Kopi hitam satu aja. Hari ini... berat."),
                    ("Laras", "Kopinya aku traktir. Kadang yang kita butuhin bukan nasihat, cuma didengerin."),
@@ -1100,9 +1116,13 @@ def at_taman_rani(scene):
         if v == "turuti":
             ending(scene, "rani")
         else:
+            f["rani_jujur"] = True
+            f["rani_deadline"] = min(f.get("rani_deadline", 999), st["day"] + 1)    # jawaban Rani datang besok pagi
             scene.say([("{N}", "Ran, aku nggak bisa. Utang bapakku baru lunas. Aku nggak mau mulai rumah tangga dengan utang baru."),
                        ("Rani", "(diam lama) ...Kasih aku waktu mikir."),
-                       ("", "Rani pergi tanpa menoleh. Kamu merasa sesuatu akan berakhir.")])
+                       ("", "Rani pergi tanpa menoleh. Kamu merasa sesuatu akan berakhir."),
+                       ("", "Tujuan baru: tunggu kabar dari Rani. Jawabannya datang besok pagi.")],
+                      lambda: scene.toast("Rani minta waktu berpikir. Kabarnya datang besok."))
     scene.say([("Rani", "[normal]Makasih udah datang. Aku mau ngomong jujur."),
                ("Rani", "Mama nangis tiap malam. Sepupuku nikah di hotel, Mama ditanya terus kapan giliranku."),
                ("Rani", "Aku juga capek ditekan. Aku bukan matre. Aku cuma... takut hidup susah kayak keluargamu."),
