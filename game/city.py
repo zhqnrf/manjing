@@ -728,13 +728,70 @@ class StreetScene(Scene):
 
     def at_ojol(self, b):
         st = self.st
+        own = world.KENDARAAN.get(st.get("kendaraan") or "")
+
+        def pick(v):
+            if v == "narik":
+                self.narik_ojol(b)
+            elif v == "dealer":
+                self.dealer()
+        info = ["Bang Jali juga jual-beli motor & mobil bekas."]
+        if own:
+            info.append(f"Kendaraanmu: {own['name']}. Narik pakai motor sendiri: tanpa setoran, bayaran +25%.")
+        self.menu = Menu(b["name"].upper(), [("Narik ojol (-25 energi)", "narik"), ("Dealer motor & mobil", "dealer"),
+                                             ("Batal", "no")], pick, lambda: None, info)
+
+    def dealer(self):
+        """Beli/jual kendaraan pribadi (Bang Jali)."""
+        st = self.st
+        cur = st.get("kendaraan")
+        opts = []
+        for kid, k in world.KENDARAAN.items():
+            if kid == cur:
+                continue
+            tukar = world.KENDARAAN[cur]["price"] // 2 if cur else 0
+            harga = k["price"] - tukar
+            label = f"Beli {k['name']} ({rupiah(k['price'])}" + (f", tukar tambah {rupiah(harga)})" if tukar else ")")
+            opts.append((label, "beli_" + kid, st["money"] >= harga))
+        if cur:
+            opts.append((f"Jual {world.KENDARAAN[cur]['name']} ({rupiah(world.KENDARAAN[cur]['price'] // 2)})", "jual"))
+        opts.append(("Batal", "no"))
+
+        def pick(v):
+            if v.startswith("beli_"):
+                kid = v[5:]
+                k = world.KENDARAAN[kid]
+                tukar = world.KENDARAAN[cur]["price"] // 2 if cur else 0
+                st["money"] -= k["price"] - tukar
+                st["kendaraan"] = kid
+                st["naik"] = True
+                self.sfx.play("coin")
+                save_game(st)
+                self.say([("Bang Jali", f"[ketawa]Mantap! {k['name']} jadi milikmu. Surat-suratnya lengkap, Bang Jali jamin."),
+                          ("Bang Jali", "Tekan V buat naik atau turun. Bensin sehari sekitar " + rupiah(k["bensin"]) + " kalau dipakai."),
+                          ("{N}", "[senyum](Kendaraan sendiri. Ibu pasti nggak percaya.)")])
+            elif v == "jual":
+                k = world.KENDARAAN[cur]
+                st["money"] += k["price"] // 2
+                st["kendaraan"] = None
+                st["naik"] = False
+                self.sfx.play("coin")
+                save_game(st)
+                self.say([("Bang Jali", f"Oke, {k['name'].lower()} Bang Jali beli {rupiah(k['price'] // 2)}. Semoga rezekimu lancar.")])
+        self.menu = Menu("DEALER BANG JALI", opts, pick, lambda: None,
+                         [f"Uangmu {rupiah(st['money'])}. Motor: cepat & irit. Mobil: paling cepat, bensin lebih mahal.",
+                          "Kendaraan ikut dikirim lewat kereta barang kalau kamu pindah kota."], width=1000)
+
+    def narik_ojol(self, b):
+        st = self.st
         if not self.can_work(25):
             return
         from minigames import OjolScene
         g = self.game
+        bonus = 1.25 if st.get("kendaraan") == "motor" else 1.0
 
         def start():
-            g.change(OjolScene(g, self.ojol_done, self.pay(b)))
+            g.change(OjolScene(g, self.ojol_done, self.pay(b) * bonus))
         if not st["flags"].get("jali"):
             st["flags"]["jali"] = True
             self.say([("Bang Jali", "Mau narik? Pakai motor pangkalan aja dulu."),
@@ -961,6 +1018,21 @@ class StreetScene(Scene):
         bonus = 1 if (st["flags"].get("sari_done") and c["city"] == "jakarta") else 0
         if not passed and score + bonus >= c["need"]:
             passed = True
+        if passed and st["flags"].get("bab2"):
+            import saga
+            old = st.get("job")
+            st["job"] = c["id"]
+            st["work_days"] = 0
+            st["salary_day"] = st["day"] + 7
+            st["zero_weeks"] = 0
+            st["flags"].pop("kantor_1", None)
+            st["flags"].pop("naik_jabatan", None)
+            st["flags"].pop("nganggur", None)
+            self.result("DITERIMA KERJA LAGI!", [f"Kamu diterima jadi {c['pos']} di {c['name']}.",
+                                                 f"Gaji {rupiah(saga.GAJI[c['tier']])} per minggu, mulai dihitung dari besok.",
+                                                 "Pekerjaan lama ditinggalkan baik-baik." if old else
+                                                 "Akhirnya kerja lagi. Kamu menelepon Ibu, suaranya lega."])
+            return
         if passed:
             import saga
             st["job"] = c["id"]

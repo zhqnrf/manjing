@@ -351,6 +351,7 @@ play_typing()
 confirm_result()
 assert st["mq"] == 6, st["mq"]
 go_to("ojol_bdg")
+pick("Narik ojol")
 finish_talk()
 play_ojol()
 confirm_result()

@@ -216,9 +216,16 @@ MAP_POS = {"jakarta": (78, 72), "bandung": (104, 98), "desa": (178, 104), "surab
 
 # (biaya, lama dalam waktu [pagi/siang/sore/malam], kendaraan)
 ROUTES = {
-    # Bandung - Jakarta bertetangga di peta: jalan kaki saja lewat jalan raya (tidak ada kereta)
+    # kota-kota di Jawa dipisah hutan & pegunungan: pindah kota wajib naik kereta
+    frozenset(("jakarta", "bandung")): (4000, 2, "Kereta"),
     frozenset(("bandung", "surabaya")): (4000, 3, "Kereta"),
-    frozenset(("jakarta", "surabaya")): (4000, 3, "Kereta"),
+    frozenset(("jakarta", "surabaya")): (4000, 4, "Kereta"),
+}
+
+# kendaraan pribadi: harga, kecepatan di peta (jalan kaki 1.25, lari 2.0), bensin per hari dipakai
+KENDARAAN = {
+    "motor": {"name": "Motor Bebek Bekas", "price": 2500000, "speed": 2.9, "bensin": 10000},
+    "mobil": {"name": "Mobil Bekas", "price": 15000000, "speed": 3.6, "bensin": 35000},
 }
 
 

@@ -118,6 +118,8 @@ def objective(st):
     mq = st.get("mq", 0)
     debt = st.get("debt", 0)
     work = ""                         # pengingat kerja ada di chip status kerja (bawah strip Tujuan)
+    if f.get("bab2") and not st.get("job") and not f.get("resign"):
+        work = " Kamu menganggur: lamar kerja baru di Pusat Karir."
     if mq == 9:
         return f"Lunasi utang Bapak {rupiah(debt)} (bunga 0,5%/hari) lewat HP (H).{work}"
     if mq == 10:
@@ -221,6 +223,7 @@ def at_kantor(scene, b):
              st["slot"] < 2 and st["energy"] >= 35 and not done_today)]
     if st.get("mq") == 14 and f.get("married") and st.get("kedai_help", 0) >= 6 and not f.get("rumah_ibu"):
         opts.append(("Resign & kelola kedai bersama Laras", "resign"))
+    opts.append(("Resign dari pekerjaan ini", "keluar"))
     opts.append(("Batal", "no"))
     info = [f"Minggu ini masuk {st.get('work_days', 0)}/5 hari. Total {st.get('work_total', 0)} hari kerja.",
             f"Gaji pokok {rupiah(base_salary(st))}/minggu." + ("  (Sudah naik jabatan!)" if f.get('naik_jabatan') else
@@ -251,6 +254,26 @@ def at_kantor(scene, b):
                           lambda: scene.game.change(job_scene(scene, st["job"], lambda r: work_done(scene, r))))
                 return
             scene.game.change(job_scene(scene, st["job"], lambda r: work_done(scene, r)))
+        elif v == "keluar":
+            c = world.COMPANIES[st["job"]]
+
+            def yakin(w):
+                if w != "ya":
+                    return
+                gaji = int(base_salary(st) * min(st.get("work_days", 0), 5) / 5)
+                st["money"] += gaji
+                st["job"] = None
+                st["work_days"] = 0
+                f["nganggur"] = st["day"]
+                save_game(st)
+                scene.say([("HRD", "Baik, surat pengunduran dirimu kami terima. Terima kasih atas kerjanya selama ini."),
+                           ("HRD", f"Sisa gaji minggu ini {rupiah(gaji)} sudah kami transfer."),
+                           ("{N}", "(Sekarang aku harus cari kerja baru. Utang dan kebutuhan rumah tetap jalan.)"),
+                           ("", "Kamu menganggur. Lamar kerja baru di Pusat Karir (Pagi/Siang).")])
+            scene.menu = Menu("YAKIN RESIGN?", [("Ya, resign dari " + c["name"], "ya"), ("Tidak jadi", "tidak")],
+                              yakin, lambda: None,
+                              ["Gaji berhenti. Sisa gaji minggu ini dibayar. Cari kerja baru di Pusat Karir.",
+                               "Bunga utang & kebutuhan keluarga tetap berjalan."])
         elif v == "resign":
             f["resign"] = True
             scene.say([("HRD", "Sayang sekali. Tapi saya doakan usahamu sukses."),
@@ -307,7 +330,7 @@ def new_day(st):
             ev.append("end_pinjol")
     if st["day"] >= st.get("salary_day", 9999):
         st["salary_day"] = st["day"] + 7
-        if not f.get("resign"):
+        if not f.get("resign") and st.get("job"):
             wd = st.get("work_days", 0)
             pay = int(base_salary(st) * min(wd, 5) / 5) + max(0, wd - 5) * base_salary(st) // 10
             st["money"] += pay
@@ -454,10 +477,8 @@ def hp_menu(scene):
             k = f.get("laras_chat_n", 0)
             f["laras_chat_n"] = k + 1
             r_["laras"] = min(100, r_.get("laras", 0) + 6)
-            msg = LARAS_CHAT[k] if k < len(LARAS_CHAT) else random.choice([
-                "Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
-                "Aku baca pesanmu sambil senyum-senyum sendiri, lho.",
-                "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berjuang."])
+            import phone
+            msg = LARAS_CHAT[k] if k < len(LARAS_CHAT) else random.choice(phone.LARAS_RANDOM)
             scene.say([("Laras", msg), ("", "Hati Laras +6.")], lambda: check_progress(scene))
     return Menu("HP", opts, pick, lambda: None, info, width=1000)
 

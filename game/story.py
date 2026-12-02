@@ -197,6 +197,12 @@ MORNING = [
 def new_day(st):
     """Dipanggil saat hari berganti. Mengembalikan daftar kalimat untuk ditampilkan."""
     out = []
+    import world
+    kd = world.KENDARAAN.get(st.get("kendaraan") or "")
+    if kd and st["flags"].pop("naik_hari", False):                 # bensin hari kemarin
+        bayar = min(st["money"], kd["bensin"])
+        st["money"] -= bayar
+        out.append(f"Isi bensin {kd['name'].lower()}: {rupiah(bayar)}.")
     st["day"] += 1
     st["slot"] = 0
     msg, eff = random.choice(MORNING)
@@ -221,7 +227,7 @@ def new_day(st):
     if st.get("mq") == 7 and st["day"] > 12:
         st["mq"] = 8
         out.append("Job Fair sudah lewat. Tidak apa-apa, lowongan biasa masih buka!")
-    if st.get("job"):
+    if st.get("job") or st["flags"].get("bab2"):
         import saga
         out += saga.new_day(st)
     else:
@@ -260,8 +266,8 @@ def _first(city, types):
     return None
 
 
-# kota yang bersebelahan di satu pulau (cukup jalan kaki lewat jalan raya)
-NEAR = {frozenset(("jakarta", "bandung")), frozenset(("balikpapan", "samarinda"))}
+# kota yang bersebelahan di satu pulau (cukup jalan kaki lewat jalan raya). Kota di Jawa wajib kereta.
+NEAR = {frozenset(("balikpapan", "samarinda"))}
 
 
 def far_station(here, there):

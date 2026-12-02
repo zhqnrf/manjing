@@ -987,7 +987,8 @@ HELP_PAGES = [
     ]),
     ("PETA & JALAN", (90, 170, 250), [
         "Ada 4 pulau: Rejoso, Jawa (Jakarta, Bandung, Surabaya), Nusa Indah, dan Kalimantan.",
-        "Jakarta-Bandung cukup jalan kaki. Kota yang jauh naik kereta (Rp 4.000) atau bus.",
+        "Jakarta, Bandung, Surabaya dipisah hutan & gunung: pindah kota naik kereta dari stasiun.",
+        "Punya uang? Beli motor/mobil di Pangkalan Ojol. Tekan V untuk naik/turun, jauh lebih cepat.",
         "Pindah pulau naik kapal dari pelabuhan.",
         "P membuka peta besar dan bisa pasang tanda GPS. Radar di kanan bawah menunjukkan tujuan.",
         "E atau Enter untuk masuk bangunan dan mengobrol.",

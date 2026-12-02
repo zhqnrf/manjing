@@ -9,10 +9,11 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.21.1"
+APP_VERSION = "3.22.0"
 REPO = "zhqnrf/manjing"
 ASSET = "Manjing.exe"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -86,9 +87,46 @@ class Updater:
             return os.path.dirname(os.path.abspath(sys.executable))
         return tempfile.gettempdir()
 
+    @staticmethod
+    def _cache_dir():
+        base = os.environ.get("LOCALAPPDATA") or tempfile.gettempdir()
+        d = os.path.join(base, "Manjing", "update")
+        os.makedirs(d, exist_ok=True)
+        return d
+
+    def _cleanup(self):
+        """Hapus sisa file update lama (bisa tertinggal & terkunci dari percobaan sebelumnya)."""
+        me = os.path.abspath(sys.executable).lower()
+        for d in {self._target_dir(), self._cache_dir()}:
+            try:
+                names = os.listdir(d)
+            except OSError:
+                continue
+            for n in names:
+                p = os.path.join(d, n)
+                if n.lower().startswith("manjing.update") and n.lower().endswith(".exe") and p.lower() != me:
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        pass
+
+    def _open_target(self):
+        """Buka file tujuan unduhan: folder game dulu; kalau tidak boleh ditulis, pakai folder data pengguna."""
+        name = f"Manjing.update-{os.getpid()}-{int(time.time())}.exe"
+        last = None
+        for d in (self._target_dir(), self._cache_dir()):
+            path = os.path.join(d, name)
+            try:
+                return path, open(path, "wb")
+            except OSError as e:
+                last = e
+        raise last
+
     def _download(self):
         try:
-            path = os.path.join(self._target_dir(), "Manjing.update.exe")
+            self._cleanup()
+            path, f = self._open_target()
+            f.close()
             req = urllib.request.Request(self.url, headers={"User-Agent": UA["User-Agent"]})
             with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
                 final = urlparse(r.geturl()).hostname
@@ -128,9 +166,15 @@ class Updater:
             f'move /Y "{self.new_path}" "{exe}" >nul 2>&1\r\n'
             "if not errorlevel 1 goto ok\r\n"
             "set /a n+=1\r\n"
-            "if %n% geq 30 goto ok\r\n"
+            "if %n% geq 30 goto gagal\r\n"
             "timeout /t 1 /nobreak >nul\r\n"
             "goto mv\r\n"
+            ":gagal\r\n"
+            f'copy /Y "{self.new_path}" "{exe}" >nul 2>&1\r\n'
+            "if not errorlevel 1 goto ok\r\n"
+            f'start "" "{self.new_path}"\r\n'          # folder game terkunci: tetap jalankan versi baru
+            'del "%~f0"\r\n'
+            "exit /b\r\n"
             ":ok\r\n"
             f'start "" "{exe}"\r\n'
             'del "%~f0"\r\n'
@@ -155,6 +199,9 @@ class Updater:
             return "Belum ada rilis di GitHub."
         if "timed out" in s or "getaddrinfo" in s or "urlopen error" in s:
             return "Tidak bisa terhubung ke internet."
+        if "Errno 13" in s or "Permission denied" in s:
+            return ("Folder game tidak boleh ditulis. Tutup game lain/antivirus yang mengunci file, "
+                    "atau pindahkan folder game ke Documents.")
         return s[:120]
 
 

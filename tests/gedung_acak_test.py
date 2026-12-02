@@ -50,7 +50,9 @@ for cid, c in world.CITIES.items():
                 st.update(city=cid, slot=slot, mq=mq, day=rng.choice([3, 11, 20]), money=rng.choice([0, 150000, 5000000, 40000000]),
                           gender=rng.choice(["l", "p"]), cv=mq >= 5, skill=rng.choice([0, 3, 8]), rep=rng.choice([0, 5, 15]))
                 if mq >= 9:
-                    st.update(job=rng.choice(list(world.COMPANIES)), debt=rng.choice([0, 500000]), b2=st["day"] - 3)
+                    st.update(job=rng.choice(list(world.COMPANIES) + [None]), debt=rng.choice([0, 500000]), b2=st["day"] - 3,
+                              kendaraan=rng.choice([None, "motor", "mobil"]))
+                    st["flags"]["bab2"] = True
                     saga.rel(st)
                     st["flags"]["laras_met"] = mq >= 12
                 G.change(city.CityScene(G))

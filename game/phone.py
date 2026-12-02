@@ -77,6 +77,138 @@ RANI_LINES = ["Aku lihat cincin di mal, 8 juta. Kode keras, ya.",
               "Kamu tuh baik. Tapi baik aja nggak cukup buat nikah, Sayang.",
               "Aku juga capek, tahu. Tiap hari Mama bandingin aku sama sepupuku yang udah nikah."]
 
+# ------------------------------------------------------------------ topik tambahan (bergiliran tiap hari)
+CHAT["Ibu"] += [
+    ("Ibu lagi apa?", ["Lagi metik cabai di belakang rumah. Pedes-pedes, kayak omongan tetangga, hehe.",
+                       "Baru pulang dari pasar. Sayur laku semua, alhamdulillah.",
+                       "Lagi nyetrika seragam Dinda. Kerahnya udah tipis, Nak.",
+                       "Nonton sinetron. Ibu nggak ngerti ceritanya, tapi pemerannya ganteng.",
+                       "Lagi nunggu azan magrib sambil ngupas bawang."]),
+    ("Ibu sehat?", ["Sehat, Nak. Cuma lutut kadang ngilu kalau hujan.",
+                    "Alhamdulillah. Tensi Ibu kemarin normal, kata bidan.",
+                    "Sehat. Kamu yang jaga kesehatan, jangan begadang.",
+                    "Badan Ibu sehat. Hati Ibu yang kangen.",
+                    "Sehat. Tadi pagi Ibu senam bareng ibu-ibu PKK, lho!"]),
+    ("Aku capek, Bu.", ["Istirahat dulu, Nak. Capek itu tanda kamu sudah berusaha.",
+                        "Tidur yang cukup. Besok pasti ada jalan.",
+                        "Ibu juga dulu capek. Tapi lihat, kamu tumbuh jadi orang hebat.",
+                        "Wudu, salat, terus tidur. Insyaallah ringan.",
+                        "Kalau capek pulang aja sebentar. Ibu masakin yang hangat-hangat."]),
+    ("Bapak gimana, Bu?", ["Masih begitu-begitu, Nak. Doakan saja.",
+                           "Bapakmu tadi nanya kabarmu. Gengsi aja nggak mau chat sendiri.",
+                           "Bapakmu benerin genteng bocor. Tumben rajin.",
+                           "Sudahlah, jangan dipikir. Fokus sama kerjaanmu.",
+                           "Bapak lagi di pos ronda. Semoga cuma ngopi, ya."]),
+    ("Hari ini aku dapat uang.", ["Alhamdulillah! Sisihkan sedikit buat tabungan, ya.",
+                                  "Jangan lupa sedekah, Nak. Rezeki itu titipan.",
+                                  "Ibu bangga. Tapi jangan lupa makan yang bener.",
+                                  "Disimpan baik-baik. Hidup di kota mahal.",
+                                  "Wah, rezeki anak soleh. Ibu ikut senang."]),
+    ("Resep sambal teri dong, Bu.", ["Teri digoreng garing dulu. Cabai, bawang, tomat diulek kasar. Jangan dihaluskan banget.",
+                                     "Kuncinya terasi bakar sama gula merah sedikit. Rahasia Ibu, jangan bilang-bilang.",
+                                     "Masak pakai cinta. Kalau kamu yang masak, pakai sabar.",
+                                     "Ibu kirim aja deh lewat paket. Masakanmu pasti gosong."]),
+]
+CHAT["Dinda"] += [
+    ("Din, lagi apa?", ["Ngerjain PR matematika. Logaritma itu siapa sih yang nemuin?!",
+                        "Bantu Ibu bungkusin cabai. Tangan Dinda panas, Kak!",
+                        "Latihan pidato buat lomba. Kakak doain Dinda menang ya!",
+                        "Rebahan. Eh, maksudnya belajar sambil rebahan.",
+                        "Nonton video masak. Dinda mau jadi chef, apa guru ya?"]),
+    ("Udah makan, Din?", ["Udah, Kak! Ibu masak sayur asem.", "Belum, nunggu Ibu pulang dari pasar.",
+                          "Udah dong. Tempe tiga potong. Rekor!", "Udah, tapi masih lapar. Masa pertumbuhan, Kak."]),
+    ("Cita-citamu apa, Din?", ["Guru! Biar bisa ngajarin anak-anak kampung kayak Kakak dulu ngajarin Dinda.",
+                               "Dokter. Biar Ibu nggak usah antre lama di puskesmas.",
+                               "Pokoknya yang bisa bikin Ibu bangga. Kayak Kakak.",
+                               "Pengen kuliah di kota kayak Kakak merantau. Tapi jangan bilang Ibu dulu, ya."]),
+    ("Ada yang nakal di sekolah?", ["Ada, Kak. Tapi Dinda cuekin. Kata Kakak, nggak usah dibalas.",
+                                    "Nggak ada. Dinda kan ketua kelas sekarang, hehe.",
+                                    "Ada yang ngejek sandal Dinda. Biarin, yang penting nilai Dinda bagus.",
+                                    "Kalau ada, Dinda laporin ke Kakak. Kakak kan jago gelut sekarang."]),
+    ("Kakak bangga sama kamu.", ["Ih Kakak, Dinda jadi malu. Tapi makasih ya. Dinda juga bangga sama Kakak!",
+                                 "Dinda simpen chat ini. Buat dibaca kalau lagi sedih.",
+                                 "Hehe. Dinda janji nggak bikin Kakak kecewa.",
+                                 "Kakak juga keren! Nanti Dinda ceritain ke temen-temen."]),
+    ("Ibu lagi apa, Din?", ["Ibu tidur, Kak. Capek abis jualan dari subuh.",
+                            "Lagi ngobrol sama Bu RT di teras. Ngomongin harga cabai naik.",
+                            "Ibu lagi lihatin foto Kakak, terus pura-pura ngucek mata.",
+                            "Masak buat besok. Katanya mau bikin kue buat arisan."]),
+]
+CHAT["Bayu"] += [
+    ("Kampung rame nggak?", ["Rame! Ada dangdutan di balai desa. Pak Kades nyanyi, suaranya fals.",
+                             "Sepi. Anak muda pada merantau kayak kamu.",
+                             "Lagi musim layangan. Langit penuh warna, keren banget.",
+                             "Ada kambing Pak Darmo lepas, sekampung ngejar. Kocak."]),
+    ("Gimana kerjaanmu, Bay?", ["Lumayan, bro. Nelayan itu capek tapi tenang.",
+                                "Bantu Pak Darmo di sawah. Panen kali ini bagus.",
+                                "Lagi belajar bengkel. Tanganku hitam semua, tapi seru.",
+                                "Masih nyari, bro. Kalau di kota ada info, kabarin ya."]),
+    ("Inget waktu kita kecil?", ["Inget lah! Kamu nyemplung ke kali gara-gara rebutan layangan.",
+                                 "Yang kita dikejar angsa Mbok Darmi? Sampai sekarang aku trauma.",
+                                 "Nyolong mangga Pak Haji terus ketahuan. Dihukum nyapu masjid seminggu.",
+                                 "Main bola pakai sandal jepit sebagai gawang. Masa paling bahagia."]),
+    ("Udah punya pacar, Bay?", ["Belum. Cewek kampung pada nunggu cowok kota. Kayak kamu, hahaha.",
+                                "Ada yang aku taksir. Anaknya Bu Lurah. Doain ya, bro.",
+                                "Pacarku perahu. Setia, nggak minta skincare.",
+                                "Jangan tanya itu. Sakit, bro."]),
+    ("Doain aku sukses, Bay.", ["Pasti, bro. Kamu harapan kampung ini.",
+                                "Sukses itu pasti. Tinggal sabar sama jangan sombong.",
+                                "Doain. Tapi ingat bakso, ya. Itu syarat.",
+                                "Kamu udah sukses di mataku, bro. Berani merantau aja udah hebat."]),
+]
+CHAT["Dimas"] += [
+    ("Mas, tips hemat di kota?", ["Masak sendiri. Beli rice cooker kecil, nasi sekali masak buat dua hari.",
+                                  "Tidur di masjid kalau terpaksa, tapi jaga sopan. Mandinya juga bisa di sana.",
+                                  "Jangan sering jajan kopi kekinian. Mahalnya kayak cicilan motor.",
+                                  "Jalan kaki atau naik kereta. Ojek online boros kalau tiap hari."]),
+    ("Mas, gelut itu perlu nggak?", ["Perlu buat jaga diri, bro. Tapi jangan cari ribut.",
+                                     "Latihan sama aku di Alun-Alun. Tangkis dulu, baru balas.",
+                                     "Preman Gang Senggol itu cuma berani malam. Hindari kalau bisa.",
+                                     "Reputasi naik kalau menang. Tapi badan juga yang remuk, hehe."]),
+    ("Mas, kerja enak di mana?", ["Bank gajinya mantap, tapi syaratnya tinggi.",
+                                  "Barista enak, bisa belajar ngobrol sama orang.",
+                                  "Gudang capek tapi syaratnya ringan. Cocok buat awal.",
+                                  "Kalimantan gajinya gede, bro. Tambang sama sawit. Tapi jauh dari keluarga."]),
+    ("Mas, beli motor worth it?", ["Worth it, bro. Hemat waktu, narik ojol juga lebih untung.",
+                                   "Kalau tabungan cukup, ambil. Tapi jangan nyicil di pinjol!",
+                                   "Motor bekas Bang Jali bagus-bagus, aku jamin.",
+                                   "Mobil keren, tapi bensinnya bikin nangis."]),
+    ("Mas, kangen kampung nggak?", ["Kangen, bro. Tiap Lebaran aku yang paling semangat mudik.",
+                                    "Kangen sambal Ibuku. Di kota nggak ada yang nyamain.",
+                                    "Kangen. Tapi aku janji pulang bawa sukses, bukan bawa utang.",
+                                    "Kadang. Terus aku telepon Ibu, abis itu semangat lagi."]),
+]
+GENERIC += [
+    ("Lagi di mana?", ["Di rumah aja. Kamu?", "Lagi di jalan, nanti aku kabarin.", "Di warung, ngopi bentar."]),
+    ("Udah makan?", ["Udah dong. Kamu jangan lupa makan.", "Belum nih, bentar lagi.", "Lagi makan, hehe."]),
+    ("Semangat ya!", ["Kamu juga semangat!", "Makasih, butuh banget kalimat itu hari ini.", "Siap! Semangat bareng!"]),
+]
+RANI_LINES += ["Temenku dilamar pakai mobil hias. Kamu kapan, Sayang?",
+               "Aku pengen liburan ke Bali. Kamu yang bayarin, ya?",
+               "Mama nanya lagi soal mahar. Aku bingung jawabnya.",
+               "Kamu kok jarang telepon? Sibuk banget sama keluargamu, ya.",
+               "Aku sayang kamu. Tapi aku juga butuh kepastian.",
+               "Story-ku sepi. Temen-temen pada posting sama pacarnya. Kita kapan?"]
+LARAS_RANDOM = ["Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
+                "Aku baca pesanmu sambil senyum-senyum sendiri, lho.",
+                "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berjuang.",
+                "Aku coba resep bolu pandan baru. Kamu harus jadi pencicip pertama!",
+                "Tadi ada anak kecil beli kue pakai uang receh. Aku kasih bonus satu.",
+                "Jangan lupa makan siang. Kerja boleh capek, tapi jangan sakit.",
+                "Hujan di sini. Enaknya ngeteh sambil denger kamu cerita.",
+                "Ibuku nanya, 'Yang sering ke kedai itu siapa?' Aku jawab apa, ya? Hehe.",
+                "Aku bangga sama kamu. Nggak semua orang kuat nanggung kayak kamu.",
+                "Kedai tutup lebih awal. Mau jalan sore?"]
+DAILY_TOPICS = 4                     # banyak topik yang tampil per hari (bergiliran)
+
+
+def topics(who, day, pool):
+    """Pilih beberapa topik per hari secara bergiliran supaya obrolan tidak monoton."""
+    if len(pool) <= DAILY_TOPICS:
+        return [a for a, _ in pool]
+    rng = random.Random(f"{who}-{day}")
+    return [a for a, _ in rng.sample(pool, DAILY_TOPICS)]
+
 
 BASE_REL = {"ibu": 70, "dinda": 65, "bayu": 55, "dimas": 35}
 
@@ -437,14 +569,14 @@ class Phone:
         who = self.who
         day = str(st["day"])
         if who in STORY_CHAT:
-            return [STORY_CHAT[who]] + [a for a, _ in CHAT.get(who, GENERIC)]
+            return [STORY_CHAT[who]] + topics(who, day, CHAT.get(who, GENERIC))
         if who in CHAT:
-            return [a for a, _ in CHAT[who]]
+            return topics(who, day, CHAT[who])
         if who == "Rani" and st.get("mq", 0) in (9, 10) and not f.get("chat_rani_" + day):
-            return ["Lagi apa, Sayang?", "Aku kangen kamu."] + [a for a, _ in GENERIC]
+            return ["Lagi apa, Sayang?", "Aku kangen kamu."] + topics(who, day, GENERIC)[:2]
         if who == "Laras" and st.get("mq", 0) >= 12 and not f.get("chat_laras_" + day):
-            return ["Kedai ramai hari ini?", "Semangat ya, Laras."] + [a for a, _ in GENERIC]
-        return [a for a, _ in GENERIC]          # siapa pun bisa diajak ngobrol duluan
+            return ["Kedai ramai hari ini?", "Semangat ya, Laras."] + topics(who, day, GENERIC)[:2]
+        return topics(who, day, GENERIC)          # siapa pun bisa diajak ngobrol duluan
 
     def send(self, msg):
         st = self.st
@@ -481,10 +613,7 @@ class Phone:
             f["laras_chat_n"] = k + 1
             r_ = saga.rel(st)
             r_["laras"] = min(100, r_.get("laras", 0) + 6)
-            reply = saga.LARAS_CHAT[k] if k < len(saga.LARAS_CHAT) else random.choice([
-                "Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
-                "Aku baca pesanmu sambil senyum-senyum sendiri, lho.",
-                "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berjuang."])
+            reply = saga.LARAS_CHAT[k] if k < len(saga.LARAS_CHAT) else random.choice(LARAS_RANDOM)
             self.toast = ["Hati Laras +6", 120]
             sc = self.scene
             self.after = lambda: saga.check_progress(sc)

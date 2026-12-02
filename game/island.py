@@ -40,7 +40,9 @@ DISTRICTS = {
     "samarinda": (322, 34, 50, 40),
     "balikpapan": (296, 96, 56, 46),
 }
-LINKS = [("jakarta", "bandung"), ("bandung", "surabaya"), ("samarinda", "balikpapan")]
+LINKS = [("samarinda", "balikpapan")]
+# hutan & pegunungan lebat di antara kota-kota Jawa: tidak bisa dilewati, wajib naik kereta
+BARRIERS = [("jakarta", "bandung"), ("bandung", "surabaya")]
 AREA_TYPES = ("sawah", "taman", "kavling", "tambang", "sawit")
 PORT_TYPES = ("pelabuhan", "kapal", "nelayan")
 # bangunan berpintu yang bisa dimasuki (ada animasi masuk & interior)
@@ -92,6 +94,7 @@ class Island:
         for cid, rect in DISTRICTS.items():
             self.layout_district(cid, rect, rng)
         self.connect()
+        self.barriers()
         for y in range(MH):
             for x in range(MW):
                 if self.g[y][x] == WATER:
@@ -275,6 +278,21 @@ class Island:
             hroad(ha[1], mid, ha[2])
             vroad(mid, ha[2], hb[2])
             hroad(mid, hb[0], hb[2])
+
+    def barriers(self):
+        """Pita hutan lebat di sela kota-kota Jawa (seluruh lebar pulau)."""
+        self.wild = set()
+        for a, b in BARRIERS:
+            ax, ay, aw, ah = DISTRICTS[a]
+            bx = DISTRICTS[b][0]
+            for x in range(ax + aw, bx):
+                for y in range(MH):
+                    if self.g[y][x] != WATER and not self.in_district(x, y, margin=0):
+                        self.g[y][x] = LAND
+                        self.block[y][x] = True
+                        self.wild.add((x, y))
+                        if (x + y) % 2 == 0:
+                            self.deco.append(("tree", x, y))
 
     def trees(self, rng):
         for _ in range(520):
@@ -797,10 +815,17 @@ class IslandScene(citymod.StreetScene):
             import phone
             self.phone = phone.Phone(self)
             return
+        if self.inp.p(pygame.K_v):
+            self.toggle_ride()
         dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
         dy = (1 if self.inp.h(DOWN) else 0) - (1 if self.inp.h(UP) else 0)
         run = self.inp.h(pygame.K_LSHIFT, pygame.K_RSHIFT)
         spd = 2.0 if run else 1.25
+        kd = world.KENDARAAN.get(st.get("kendaraan") or "") if st.get("naik") else None
+        if kd:
+            spd = kd["speed"] + (0.5 if run else 0)
+            if dx or dy:
+                st["flags"]["naik_hari"] = True
         if dx and dy:
             spd *= 0.72
         # percepatan & perlambatan halus (tidak langsung jalan/berhenti mendadak)
@@ -836,6 +861,7 @@ class IslandScene(citymod.StreetScene):
                 self.sfx.play("select")
                 ib = self.isl.building_by_id(b["id"])
                 if ib is not None and b["type"] in ENTERABLE:
+                    st["naik"] = False                        # parkir kendaraan sebelum masuk
                     self.entering = {"b": ib, "wb": b, "t": 0}
                     self.walking = False
                 else:
@@ -848,6 +874,18 @@ class IslandScene(citymod.StreetScene):
             if self.isl.solid_px(nx + ox, ny + oy):
                 return
         self.x, self.y = nx, ny
+
+    def toggle_ride(self):
+        """V: naik/turun motor atau mobil milik sendiri."""
+        st = self.st
+        kd = world.KENDARAAN.get(st.get("kendaraan") or "")
+        if not kd:
+            self.toast("Belum punya kendaraan. Beli motor/mobil di Pangkalan Ojol.")
+            self.sfx.play("bad")
+            return
+        st["naik"] = not st.get("naik")
+        self.toast(("Naik " if st["naik"] else "Turun dari ") + kd["name"].lower() + ".")
+        self.sfx.play("select")
 
     def update_district(self):
         st = self.st
@@ -954,11 +992,25 @@ class IslandScene(citymod.StreetScene):
             if kind == "person":
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
+                ride = st.get("kendaraan") if st.get("naik") else None
+                fy = wy                                       # titik kaki asli (untuk kendaraan)
+                if ride:
+                    import hdworld as hwk
+                    side = d in ("kiri", "kanan")
+                    if side or ride == "mobil":
+                        hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)
+                    if ride == "mobil":
+                        continue                              # pemain di dalam mobil
+                    img = hdpeople.person_view(lk, d, 0, False)
+                    wy -= 10                                  # duduk di jok motor
                 bau = aktivitas.level_bau(st)
                 if bau:                                       # badan bau: baju lusuh bernoda
                     img = aktivitas.baju_lusuh(img, lk, bau)
-                view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
+                if not ride:
+                    view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
+                if ride == "motor" and d not in ("kiri", "kanan"):
+                    hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)   # motor di depan kaki (tampak depan/belakang)
                 if bau:                                       # ...dan lalat + uap bau
                     aktivitas.draw_bau(view, wx - cx, wy - cy - 100, self.t, bau)
             elif kind == "extra":
