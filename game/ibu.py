@@ -174,7 +174,7 @@ def talk(st):
             tid, conv = random.choice(topics)
         lines = list(conv)
     else:
-        if mq >= 3:
+        if mq >= 4:                       # obrolan rantau menyebut Dimas: setelah bertemu Dimas
             pool, key = IBU_RANTAU, "ibu_r"
         else:
             pool, key = IBU_DESA, "ibu_d"

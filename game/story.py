@@ -182,21 +182,60 @@ PHONE = {
                "(Misi baru: Kiriman untuk Adik)"),
     8: ("Dimas", "Bro! Jangan lupa Job Fair di Mal Plaza Jakarta hari 10-12. Syarat lowongan Jakarta "
                  "jadi lebih ringan kalau datang!"),
-    13: ("Ibu", "Alhamdulillah, bapakmu sudah bisa jalan ke sawah lagi. Semangat, Nak!"),
+    13: ("Ibu", "Alhamdulillah, sawah Pak Darmo panen bagus. Ibu dapat bagian buat dijual. Semangat, Nak!"),
     17: ("Pak Kades", "{N}, gimana kabarmu di rantau? Warga desa nunggu kabar baik."),
     19: ("Ibu", "Dua hari lagi, Nak. Apa pun hasilnya, Ibu bangga sama kamu."),
 }
 
 MORNING = [
-    ("Pagi yang cerah. Semangat cari kerja!", {}),
-    ("Tetangga kamar ngajak ngopi pagi. Energi +10.", {"energy": 10}),
     ("Hujan deras semalam, tidur nggak nyenyak. Energi -15.", {"energy": -15}),
     ("Nemu uang di saku celana lama. Uang +Rp 10.000.", {"money": 10000}),
     ("HP jatuh, layarnya retak. Servis Rp 15.000.", {"money": -15000}),
     ("Nonton video tutorial Excel sampai subuh. Skill +1, Energi -10.", {"skill": 1, "energy": -10}),
-    ("Info lowongan dari grup WA alumni. Reputasi +1.", {"rep": 1}),
     ("Pagi yang biasa saja. Tukang bubur lewat sambil memukul mangkok.", {}),
 ]
+MORNING_CARI = [                         # belum punya kerja tetap
+    ("Pagi yang cerah. Semangat cari kerja!", {}),
+    ("Info lowongan dari grup WA alumni. Reputasi +1.", {"rep": 1}),
+]
+MORNING_KERJA = [                        # sudah kerja tetap
+    ("Pagi yang cerah. Semangat kerja hari ini!", {}),
+    ("Rekan kerja kirim meme lucu di grup kantor. Energi +5.", {"energy": 5}),
+    ("Atasan kirim pesan: 'Kerja bagus minggu ini.' Reputasi +1.", {"rep": 1}),
+]
+MORNING_RANTAU = [                       # tinggal di kota
+    ("Tetangga kamar ngajak ngopi pagi. Energi +10.", {"energy": 10}),
+    ("Suara klakson dan azan subuh bersahutan. Kota sudah bangun duluan.", {}),
+]
+MORNING_DESA = [                         # di Desa Rejoso
+    ("Ibu bikinin teh hangat sebelum berangkat ke pasar. Energi +10.", {"energy": 10}),
+    ("Ayam jago tetangga berkokok tepat di jendela. Bangun lebih pagi.", {}),
+]
+
+
+def morning_pool(st):
+    pool = list(MORNING)
+    if st.get("job"):
+        pool += MORNING_KERJA
+    else:
+        pool += MORNING_CARI
+    pool += MORNING_DESA if st.get("city") == "desa" else MORNING_RANTAU
+    return pool
+
+
+def phone_ok(st, day):
+    """Pesan HP terjadwal hanya kalau masih masuk akal dengan keadaan cerita."""
+    mq = st.get("mq", 0)
+    rantau = st.get("city") != "desa" or mq >= 3
+    if day == 3:
+        return rantau
+    if day == 8:
+        return 3 <= mq <= 7
+    if day == 17:
+        return rantau and not st.get("job")
+    if day == 19:
+        return not st.get("job") and not st["flags"].get("bab2")
+    return True
 
 
 def new_day(st):
@@ -210,25 +249,20 @@ def new_day(st):
         out.append(f"Isi bensin {kd['name'].lower()}: {rupiah(bayar)}.")
     st["day"] += 1
     st["slot"] = 0
-    msg, eff = random.choice(MORNING)
+    msg, eff = random.choice(morning_pool(st))
     st["money"] = max(0, st["money"] + eff.get("money", 0))
     st["energy"] = max(0, min(100, st["energy"] + eff.get("energy", 0)))
     st["skill"] = min(10, st["skill"] + eff.get("skill", 0))
     st["rep"] += eff.get("rep", 0)
     out.append(msg)
     ph = PHONE.get(st["day"])
-    if ph:
+    if ph and phone_ok(st, st["day"]):
         who, text = ph
         if st["day"] == 6:
             st["flags"]["ibu_minta"] = True
-        if st["day"] == 8 and st.get("mq", 0) > 7:
-            ph = None
-        if ph:
-            text = N(st, text)
-            out.append(f"Pesan HP dari {who}: \"{text}\"")
-            st.setdefault("phone", []).append([st["day"], who, text])
-    if st.get("job"):
-        ph = None
+        text = N(st, text)
+        out.append(f"Pesan HP dari {who}: \"{text}\"")
+        st.setdefault("phone", []).append([st["day"], who, text])
     if st.get("mq") == 7 and st["day"] > 12:
         st["mq"] = 8
         out.append("Job Fair sudah lewat. Tidak apa-apa, lowongan biasa masih buka!")

@@ -393,7 +393,7 @@ def new_day(st):
                 break
     if st.get("debt", 0) >= DC_BATAS and f.get("dc_day") != st["day"]:
         ev.append("dc")
-    if mq in (9, 10) and random.random() < 0.45:
+    if mq in (9, 10) and not f.get("rani_jujur") and random.random() < 0.45:
         r_["rani"] = max(0, r_.get("rani", 45) - 3)
         out.append(random.choice([
             "Rani: \"Temen-temenku udah pada nikah. Aku capek ditanya kapan.\"",
@@ -403,12 +403,19 @@ def new_day(st):
     if mq == 10 and st["day"] >= f.get("rani_deadline", 999) and not f.get("rani_putus"):
         ev.append("rani_putus")
     if mq >= 12 and random.random() < 0.35:
-        out.append(random.choice([
-            "Laras: \"Pagi! Hari ini bikin kue lumpur pandan. Mampir ya kalau sempat.\"",
-            "Laras: \"Jangan lupa makan siang. Kerja boleh capek, tapi jangan sakit.\"",
-            "Dinda: \"Kak, Dinda masuk 3 besar di kelas! Makasih ya udah bayarin SPP.\"",
-            "Ibu: \"Nak, tadi dagangan Ibu laris. Ibu sisihkan sedikit buat kamu nikah nanti, hehe.\"",
-        ]))
+        pilih = ["Dinda: \"Kak, Dinda masuk 3 besar di kelas! Makasih ya udah semangatin Dinda.\""]
+        if f.get("married"):
+            pilih += ["Laras: \"Sayang, bekal makan siangmu ketinggalan di meja. Aku antar, ya.\"",
+                      "Ibu: \"Nak, salam buat Laras. Bilang Ibu kangen masakannya.\"",
+                      "Laras: \"Kedai ramai hari ini! Nanti malam kita hitung tabungan rumah bareng, ya.\""]
+        else:
+            pilih += ["Laras: \"Pagi! Hari ini bikin kue lumpur pandan. Mampir ya kalau sempat.\"",
+                      "Ibu: \"Nak, tadi dagangan Ibu laris. Ibu sisihkan sedikit buat kamu nikah nanti, hehe.\""]
+        if st.get("job"):
+            pilih.append("Laras: \"Jangan lupa makan siang. Kerja boleh capek, tapi jangan sakit.\"")
+        else:
+            pilih.append("Laras: \"Nggak apa-apa lagi cari kerja. Kamu pasti dapat yang lebih baik.\"")
+        out.append(random.choice(pilih))
     return out
 
 

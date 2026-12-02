@@ -202,8 +202,30 @@ LARAS_RANDOM = ["Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
 DAILY_TOPICS = 4                     # banyak topik yang tampil per hari (bergiliran)
 
 
-def topics(who, day, pool):
+# topik yang hanya masuk akal saat merantau (jauh dari rumah)
+RANTAU_ONLY = {"Kangen masakan Ibu.", "Mau oleh-oleh apa?", "Jagain Ibu, ya.", "Ibu lagi apa, Din?", "Ibu lagi apa?",
+               "Kangen kampung.", "Kampung rame nggak?", "Mas, kangen kampung nggak?"}
+BAPAK_PERGI = ["Bapakmu masih di rumah Pakde, Nak. Ibu belum mau jemput. Biar dia mikir dulu.",
+               "Kata Pakde, Bapakmu sekarang ikut kerja bangunan. Semoga beneran.",
+               "Ibu nggak tahu, Nak. Sudah lama Bapak nggak pulang."]
+BAPAK_BERUBAH = ["Bapakmu sekarang rajin, Nak. Subuh sudah berangkat kerja bangunan sama Pakde.",
+                 "Tadi Bapak bawain Ibu martabak. Pakai uang gajinya sendiri, katanya. Ibu sampai nangis.",
+                 "Bapak sudah nggak pegang HP judi itu lagi. Alhamdulillah, Nak."]
+
+
+def bapak_reply(st):
+    f = st["flags"]
+    if f.get("bapak_berubah"):
+        return random.choice(BAPAK_BERUBAH)
+    if f.get("bapak_pergi"):
+        return random.choice(BAPAK_PERGI)
+    return None
+
+
+def topics(who, day, pool, st=None):
     """Pilih beberapa topik per hari secara bergiliran supaya obrolan tidak monoton."""
+    if st is not None and st.get("city") == "desa":
+        pool = [t for t in pool if t[0] not in RANTAU_ONLY] or pool
     if len(pool) <= DAILY_TOPICS:
         return [a for a, _ in pool]
     rng = random.Random(f"{who}-{day}")
@@ -569,9 +591,9 @@ class Phone:
         who = self.who
         day = str(st["day"])
         if who in STORY_CHAT:
-            return [STORY_CHAT[who]] + topics(who, day, CHAT.get(who, GENERIC))
+            return [STORY_CHAT[who]] + topics(who, day, CHAT.get(who, GENERIC), st)
         if who in CHAT:
-            return topics(who, day, CHAT[who])
+            return topics(who, day, CHAT[who], st)
         if who == "Rani" and st.get("mq", 0) in (9, 10) and not f.get("chat_rani_" + day):
             return ["Lagi apa, Sayang?", "Aku kangen kamu."] + topics(who, day, GENERIC)[:2]
         if who == "Laras" and st.get("mq", 0) >= 12 and not f.get("chat_laras_" + day):
@@ -595,6 +617,8 @@ class Phone:
         elif who in CHAT:
             pool = dict(CHAT[who])[msg]
             reply = random.choice(pool)
+            if msg == "Bapak gimana, Bu?":
+                reply = bapak_reply(st) or reply
             bump(st, who.lower(), 3, "chat")
             if who in ("Ibu", "Dinda") and f.get("chat_energi") != day:
                 f["chat_energi"] = day

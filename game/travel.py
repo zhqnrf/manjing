@@ -77,12 +77,19 @@ class TravelScene(Scene):
             low.fill((70, 130, 190), (x, y, 4, 1))
         import island
         isl = island.get_island()
-        low.blit(pygame.transform.scale(isl.mini, (240, 160)), (40, 10))
-        here = world.MAP_POS[self.here]
+        mx, my, mw, mh = self.map_rect()
+        pygame.draw.rect(low, (20, 50, 90), (mx - 2, my - 2, mw + 4, mh + 4), border_radius=3)
+        low.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
+        pos = self.map_pos()
+        here = pos[self.here]
+        for cid, (x, y) in pos.items():
+            col = (90, 200, 255) if cid == self.here else (240, 240, 240)
+            pygame.draw.circle(low, (30, 30, 40), (x, y), 4)
+            pygame.draw.circle(low, col, (x, y), 3)
         if not self.dests:
             return
         dest = self.dests[self.i]
-        to = world.MAP_POS[dest]
+        to = pos[dest]
         # garis rute (putus-putus bergerak)
         dist = math.dist(here, to)
         n = int(dist // 4)
@@ -92,24 +99,49 @@ class TravelScene(Scene):
                 x = here[0] + (to[0] - here[0]) * a
                 y = here[1] + (to[1] - here[1]) * a - math.sin(a * math.pi) * 10
                 low.fill((255, 230, 90), (int(x), int(y), 2, 2))
-        for cid, (x, y) in world.MAP_POS.items():
-            col = (90, 200, 255) if cid == self.here else ((255, 220, 80) if cid == dest else (240, 240, 240))
-            pygame.draw.circle(low, (30, 30, 40), (x, y), 5)
-            pygame.draw.circle(low, col, (x, y), 4)
+        pygame.draw.circle(low, (30, 30, 40), to, 5)
+        pygame.draw.circle(low, (255, 220, 80), to, 4)
         bob = int(math.sin(self.t / 8) * 2)
         pygame.draw.polygon(low, (230, 60, 60), [(to[0], to[1] - 6 + bob), (to[0] - 4, to[1] - 13 + bob),
                                                  (to[0] + 4, to[1] - 13 + bob)])
 
+    ROWS = 3                         # baris tujuan yang terlihat sekaligus (bisa digulir)
+
+    def map_rect(self):
+        """Peta pulau utuh di atas panel daftar (koordinat layar rendah)."""
+        import island
+        top, bottom = 22, (SH - 228) // S
+        mh = bottom - top
+        mw = int(mh * island.MW / island.MH)
+        return (W - mw) // 2, top, mw, mh
+
+    def map_pos(self):
+        import island
+        mx, my, mw, mh = self.map_rect()
+        out = {}
+        for cid, (x0, y0, w, h) in island.DISTRICTS.items():
+            out[cid] = (int(mx + (x0 + w / 2) * mw / island.MW), int(my + (y0 + h / 2) * mh / island.MH))
+        return out
+
     def draw_ui(self, scr):
         text(scr, "PELABUHAN - KAPAL ANTAR PULAU" if self.ferry else "TERMINAL BUS & STASIUN KERETA",
              SW // 2, 16, 44, YELLOW, "center")
-        for cid, (x, y) in world.MAP_POS.items():
-            text(scr, world.CITIES[cid]["name"], x * S, y * S + 24, 26, WHITE, "center")
+        show = {self.here} | set(self.dests)
+        for cid, (x, y) in self.map_pos().items():
+            if cid in show:
+                text(scr, world.CITIES[cid]["name"], x * S, y * S + 14, 24, WHITE, "center")
         panel(scr, (40, SH - 220, SW - 80, 200))
         text(scr, f"Kamu di: {world.CITIES[self.here]['name']}", 70, SH - 204, 30, BLUE)
         text(scr, f"Uang: {rupiah(self.st['money'])}", SW - 70, SH - 204, 30, GREEN, "right")
         y = SH - 164
+        top = max(0, min(self.i - 1, len(self.dests) - self.ROWS))
+        if top > 0:
+            pygame.draw.polygon(scr, YELLOW, [(SW - 70, SH - 158), (SW - 80, SH - 146), (SW - 60, SH - 146)])
+        if top + self.ROWS < len(self.dests):
+            pygame.draw.polygon(scr, YELLOW, [(SW - 70, SH - 66), (SW - 80, SH - 78), (SW - 60, SH - 78)])
         for k, cid in enumerate(self.dests):
+            if not top <= k < top + self.ROWS:
+                continue
             cost, dur, veh = self.info(cid)
             sel = k == self.i
             if sel:
@@ -119,7 +151,8 @@ class TravelScene(Scene):
                      f"lama {dur} waktu")
             text(scr, label, 76, y, 30, (YELLOW if sel else WHITE) if ok else GREY)
             y += 38
-        foot = self.msg or "Atas/Bawah pilih kota   Enter berangkat   Esc batal   (1 hari = 4 waktu)"
+        foot = self.msg or (f"Atas/Bawah pilih kota ({self.i + 1}/{len(self.dests)})   Enter berangkat   "
+                            "Esc batal   (1 hari = 4 waktu)")
         text(scr, foot, SW // 2, SH - 44, 24, RED if self.msg else GREY, "center")
 
 
