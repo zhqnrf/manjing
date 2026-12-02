@@ -583,7 +583,7 @@ print("TAMAT: Rumah Impian")
 tap(pygame.K_RETURN, 12)
 assert scene() == "ProfileScene"
 labels = [o[0] for o in G.scene.menu.options]
-assert "TAMAT" in labels[0], labels
+assert "TAMAT" in G.scene.menu.badges.get(0, ("",))[0], (labels, G.scene.menu.badges)
 tap(pygame.K_RETURN, 6)                      # profil 1 -> submenu
 pick("Hapus")
 pick("Ya")

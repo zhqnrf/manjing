@@ -465,39 +465,88 @@ def bucin(scene):
 
 
 # ------------------------------------------------------------------ latar Pos Ronda malam (ending Darah)
-def _ronda_base(low, t, shake=0):
+def _ronda_base(low, t, shake=0, lamp_on=True):
     import random as _r
     ox = _r.randint(-shake, shake) if shake else 0
+    oy = _r.randint(-shake, shake) if shake else 0
+    # langit malam bergradasi + bintang + bulan
     for y in range(H):
         k = y / H
-        pygame.draw.line(low, (int(10 + 16 * k), int(12 + 18 * k), int(30 + 26 * k)), (0, y), (W, y))
-    for i in range(30):                                              # bintang
-        x, y = (i * 53) % W, (i * 29) % 70
-        if (t // 20 + i) % 5:
-            low.set_at((x, y), (200, 200, 220))
-    pygame.draw.rect(low, (36, 40, 36), (0, 128, W, H - 128))       # tanah
-    pygame.draw.rect(low, (52, 48, 44), (0, 126, W, 4))
-    # gardu ronda kayu
-    gx = 70 + ox
-    pygame.draw.polygon(low, (70, 44, 34), [(gx - 16, 60), (gx + 70, 40), (gx + 156, 60)])     # atap
-    pygame.draw.rect(low, (54, 36, 28), (gx - 6, 60, 152, 6))
-    for x in (gx, gx + 134):
-        pygame.draw.rect(low, (80, 56, 40), (x, 66, 6, 66))
-    pygame.draw.rect(low, (96, 70, 48), (gx - 6, 112, 152, 8))                                 # lantai panggung
-    pygame.draw.rect(low, (70, 50, 36), (gx - 6, 120, 152, 4))
-    pygame.draw.rect(low, (120, 84, 52), (gx + 14, 70, 8, 26))                                 # kentongan
-    pygame.draw.circle(low, (30, 20, 16), (gx + 18, 80), 2)
-    # lampu bohlam redup berayun
-    lx = gx + 70 + int(math.sin(t / 40) * 3)
-    pygame.draw.line(low, (40, 40, 40), (gx + 70, 60), (lx, 74))
-    glow = pygame.Surface((90, 90), pygame.SRCALPHA)
-    for r in range(44, 6, -6):
-        pygame.draw.circle(glow, (255, 210, 120, 12), (45, 45), r)
-    low.blit(glow, (lx - 45, 74 - 45))
-    pygame.draw.circle(low, (255, 230, 160), (lx, 76), 3)
-    # bungkus rokok & gelas kopi di lantai gardu
-    for k in range(3):
-        pygame.draw.rect(low, (200, 40, 40) if k % 2 else (230, 230, 230), (gx + 100 + k * 8, 108, 6, 4))
+        pygame.draw.line(low, (int(8 + 22 * k), int(10 + 22 * k), int(30 + 30 * k)), (0, y), (W, y))
+    for i in range(40):
+        x, y = (i * 61 + 7) % W, (i * 23) % 64
+        if (t // 25 + i) % 6:
+            low.set_at((x, y), (190, 196, 220) if i % 3 else (120, 126, 160))
+    mg = pygame.Surface((60, 60), pygame.SRCALPHA)
+    for r in range(28, 8, -4):
+        pygame.draw.circle(mg, (240, 236, 200, 10), (30, 30), r)
+    low.blit(mg, (250, 4))
+    pygame.draw.circle(low, (240, 236, 210), (280, 34), 9)
+    pygame.draw.circle(low, (210, 206, 180), (283, 31), 3)
+    # siluet rumah warga + jendela menyala + pohon kelapa
+    for hx, hw_, hh in ((-10, 50, 22), (200, 46, 20), (250, 60, 26)):
+        pygame.draw.rect(low, (20, 22, 34), (hx, 104 - hh, hw_, hh))
+        pygame.draw.polygon(low, (20, 22, 34), [(hx - 4, 104 - hh), (hx + hw_ // 2, 104 - hh - 12), (hx + hw_ + 4, 104 - hh)])
+        pygame.draw.rect(low, (230, 180, 90), (hx + 10, 104 - hh + 6, 6, 5))
+    for tx in (36, 232):
+        pygame.draw.line(low, (16, 18, 26), (tx, 104), (tx + 4, 62), 2)
+        for a in range(6):
+            ang = math.radians(200 + a * 28)
+            pygame.draw.line(low, (16, 18, 26), (tx + 4, 62), (tx + 4 + math.cos(ang) * 14, 62 + math.sin(ang) * 6 + 4), 2)
+    # tanah: jalan tanah + rumput
+    pygame.draw.rect(low, (40, 44, 34), (0, 104, W, H - 104))
+    pygame.draw.polygon(low, (58, 52, 42), [(0, 150), (W, 140), (W, 164), (0, 172)])
+    for i in range(30):
+        x, y = (i * 47) % W, 108 + (i * 19) % 30
+        pygame.draw.line(low, (60, 74, 46), (x, y), (x - 1, y - 3))
+        pygame.draw.line(low, (60, 74, 46), (x + 2, y), (x + 3, y - 3))
+    # gardu ronda (bambu & kayu)
+    gx = 66 + ox
+    gy = oy
+    roof = [(gx - 18, 64 + gy), (gx + 74, 42 + gy), (gx + 166, 64 + gy)]
+    pygame.draw.polygon(low, (24, 16, 14), [(p[0], p[1] + 2) for p in roof])
+    pygame.draw.polygon(low, (110, 54, 40), roof)
+    for k in range(1, 6):                                                    # garis genteng
+        yy = 44 + k * 4 + gy
+        pygame.draw.line(low, (90, 42, 32), (gx - 14 + k * 2, yy + 16 - k * 2), (gx + 162 - k * 2, yy + 16 - k * 2))
+    pygame.draw.line(low, (70, 30, 24), (gx - 18, 64 + gy), (gx + 166, 64 + gy), 2)
+    for px_ in (gx - 6, gx + 148):                                           # tiang bambu beruas
+        pygame.draw.rect(low, (150, 130, 70), (px_, 64 + gy, 6, 62))
+        for yy in range(70, 124, 12):
+            pygame.draw.line(low, (110, 96, 50), (px_, yy + gy), (px_ + 5, yy + gy))
+    pygame.draw.rect(low, (120, 86, 52), (gx - 10, 112 + gy, 170, 7))        # lantai panggung
+    for x in range(gx - 10, gx + 160, 10):
+        pygame.draw.line(low, (94, 66, 40), (x, 112 + gy), (x, 118 + gy))
+    pygame.draw.rect(low, (80, 56, 36), (gx - 10, 119 + gy, 170, 3))
+    for px_ in (gx, gx + 70, gx + 140):                                      # kaki panggung
+        pygame.draw.rect(low, (70, 50, 32), (px_, 122 + gy, 4, 10))
+    # kentongan bertali & kalender
+    pygame.draw.line(low, (60, 50, 40), (gx + 18, 64 + gy), (gx + 18, 70 + gy))
+    pygame.draw.rect(low, (24, 16, 12), (gx + 13, 69 + gy, 10, 28))
+    pygame.draw.rect(low, (150, 104, 60), (gx + 14, 70 + gy, 8, 26))
+    pygame.draw.rect(low, (40, 24, 16), (gx + 16, 78 + gy, 4, 8))
+    pygame.draw.rect(low, (230, 226, 214), (gx + 128, 74 + gy, 12, 14))
+    pygame.draw.rect(low, (200, 50, 50), (gx + 128, 74 + gy, 12, 3))
+    # lincak + gelas kopi + asbak + bungkus rokok
+    pygame.draw.rect(low, (130, 96, 58), (gx + 92, 104 + gy, 40, 4))
+    for px_ in (gx + 94, gx + 128):
+        pygame.draw.rect(low, (100, 74, 44), (px_, 108 + gy, 3, 6))
+    pygame.draw.rect(low, (210, 220, 230), (gx + 100, 99 + gy, 5, 5))
+    pygame.draw.rect(low, (90, 60, 40), (gx + 101, 101 + gy, 3, 3))
+    pygame.draw.ellipse(low, (150, 150, 160), (gx + 110, 101 + gy, 8, 3))
+    pygame.draw.rect(low, (200, 50, 50), (gx + 120, 100 + gy, 6, 4))
+    # bohlam berayun & kerucut cahaya
+    sw = math.sin(t / 45) * 4
+    bx, by = gx + 74 + sw, 74 + gy
+    pygame.draw.line(low, (40, 36, 30), (gx + 74, 60 + gy), (bx, by))
+    if lamp_on:
+        cone = pygame.Surface((W, H), pygame.SRCALPHA)
+        pygame.draw.polygon(cone, (255, 214, 140, 34), [(bx, by), (bx - 70, 150), (bx + 70, 150)])
+        pygame.draw.polygon(cone, (255, 214, 140, 24), [(bx, by), (bx - 44, 150), (bx + 44, 150)])
+        low.blit(cone, (0, 0))
+        pygame.draw.circle(low, (255, 236, 180), (int(bx), by + 2), 3)
+    else:
+        pygame.draw.circle(low, (120, 110, 90), (int(bx), by + 2), 3)
     return ox
 
 
@@ -515,40 +564,70 @@ def bg_ronda(low, t):
     import world
     ox = _ronda_base(low, t)
     bapak = world.LOOKS["Bapak"] | {"mood": "marah"}
-    sp.draw_person(low, bapak, 150 + ox, 124, "idle", (t // 30) % 2, 1)
-    _phone_glow(low, 160 + ox, 98)
-    for k in range(3):                                               # asap rokok
-        ph = (t + k * 25) % 75
-        pygame.draw.circle(low, (150, 150, 160), (int(142 + ox + math.sin(ph / 9) * 3), 92 - ph // 2), 2 + ph // 30)
+    sp.draw_person(low, bapak, 150 + ox, 132, "idle", (t // 30) % 2, 1)
+    _phone_glow(low, 160 + ox, 106)
+    for k in range(4):                                               # asap rokok
+        ph = (t + k * 20) % 80
+        c = 150 - ph
+        pygame.draw.circle(low, (c, c, c + 10), (int(144 + ox + math.sin(ph / 9) * 3), 100 - ph // 2), 1 + ph // 30)
     sp.draw_person(low, data.PLAYER_LOOK | {"mood": "marah"}, 214, 150, "idle", (t // 30) % 2, -1)
 
 
 def bg_ronda_ribut(low, t):
-    """Amarah meledak: layar bergetar, keduanya saling dorong, kilatan putih."""
+    """Amarah meledak: dorong-dorongan, garis gerak komik, bintang benturan, kilat merah."""
     import data
     import world
     ox = _ronda_base(low, t, shake=3)
+    ph = (t // 9) % 2
+    cx, cy = 184, 118
+    sl = pygame.Surface((W, H), pygame.SRCALPHA)                     # garis gerak memancar
+    for k in range(18):
+        a = k * math.pi / 9 + t / 30
+        r1, r2 = 30, 120
+        pygame.draw.line(sl, (255, 255, 255, 50), (cx + math.cos(a) * r1, cy + math.sin(a) * r1 * 0.6),
+                         (cx + math.cos(a) * r2, cy + math.sin(a) * r2 * 0.6), 2)
+    low.blit(sl, (0, 0))
     bapak = world.LOOKS["Bapak"] | {"mood": "marah"}
-    push = (t // 8) % 2
-    sp.draw_person(low, bapak, 168 + ox + (4 if push else 0), 140, "block" if push else "hurt", 0, 1)
-    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "marah"}, 196 + ox - (4 if push else 0), 142, "block" if not push else "punch", 0, -1)
-    if (t // 6) % 5 == 0:
+    sp.draw_person(low, bapak, 166 + ox + (6 if ph else 0), 148, "punch" if ph else "hurt", 0, 1)
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "marah"}, 204 + ox + (6 if ph else 0), 150, "hurt" if ph else "punch", 0, -1)
+    star = [(cx + math.cos(i * math.pi / 5) * (12 if i % 2 == 0 else 5), 96 + math.sin(i * math.pi / 5) * (12 if i % 2 == 0 else 5))
+            for i in range(10)]
+    pygame.draw.polygon(low, (255, 230, 120), star)
+    pygame.draw.polygon(low, (240, 120, 60), star, 1)
+    if (t // 7) % 4 == 0:
         fl = pygame.Surface((W, H), pygame.SRCALPHA)
-        fl.fill((255, 255, 255, 70))
+        fl.fill((200, 30, 30, 60))
         low.blit(fl, (0, 0))
 
 
 def bg_ronda_sunyi(low, t):
-    """Sunyi: Bapak tergeletak tak bergerak, HP-nya masih menyala; kamu terpaku."""
+    """Sunyi: siluet Bapak tergeletak, sandal & peci terlepas, HP masih menyala; kamu terpaku."""
     import data
-    import world
     _ronda_base(low, t)
     dim = pygame.Surface((W, H), pygame.SRCALPHA)
-    dim.fill((0, 0, 20, 70))
+    dim.fill((0, 0, 24, 110))
     low.blit(dim, (0, 0))
-    sp.draw_person(low, world.LOOKS["Bapak"], 150, 150, "ko", 0, 1)
-    _phone_glow(low, 128, 150)
-    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "takut"}, 214, 150, "idle", 0, -1)
+    # siluet tergeletak (tanpa wajah/detail)
+    sil = (18, 18, 26)
+    sh = pygame.Surface((W, H), pygame.SRCALPHA)                     # bayangan di tanah
+    pygame.draw.ellipse(sh, (0, 0, 0, 90), (104, 118, 80, 9))
+    low.blit(sh, (0, 0))
+    pygame.draw.ellipse(low, sil, (120, 113, 44, 9))                 # badan
+    pygame.draw.circle(low, sil, (116, 117), 5)                      # kepala
+    pygame.draw.line(low, sil, (162, 117), (178, 121), 3)            # kaki
+    pygame.draw.line(low, sil, (164, 115), (180, 117), 3)
+    pygame.draw.line(low, sil, (130, 118), (140, 123), 2)            # tangan terkulai
+    pygame.draw.line(low, (70, 70, 92), (121, 113), (162, 113))      # tepi diterpa cahaya lampu
+    # sandal & peci terlepas, HP masih menyala di tanah
+    pygame.draw.ellipse(low, (90, 70, 50), (186, 121, 7, 3))
+    pygame.draw.ellipse(low, (90, 70, 50), (196, 124, 7, 3))
+    pygame.draw.ellipse(low, (24, 24, 30), (100, 119, 10, 5))
+    pygame.draw.rect(low, (20, 20, 26), (145, 122, 7, 3))
+    pygame.draw.rect(low, (120, 200, 255), (146, 122, 5, 2))
+    g = pygame.Surface((20, 10), pygame.SRCALPHA)
+    pygame.draw.ellipse(g, (120, 200, 255, 50), (0, 0, 20, 10))
+    low.blit(g, (139, 118))
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "takut"}, 230, 152, "idle", 0, -1)
 
 
 scenes.BACKGROUNDS["ronda"] = bg_ronda

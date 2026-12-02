@@ -240,9 +240,5 @@ class SplashScene(Scene):
             pygame.draw.rect(logo, (240, 60, 80), (can.x + 2, can.y + 10, 12, 10))
             pygame.draw.rect(logo, (40, 40, 50), (can.x + 4, can.y - 6, 8, 6))
         scr.blit(pygame.transform.scale(logo, (SW, SH)), (0, 0))
-        if all(r >= 1 for r in rv):
-            k = min(1.0, (self.t - self.START - self.PER * len(NAME)) / 40)
-            c = tuple(int(v * k) for v in CREAM)
-            text(scr, "Cerita perantau mencari kerja di Pulau Jawa", SW // 2, SH - 150, 36, c, "center")
         if self.t > 30:
             text(scr, "tekan tombol apa saja", SW // 2, SH - 40, 24, GREY, "center")

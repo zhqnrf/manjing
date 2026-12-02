@@ -3,7 +3,7 @@ import math
 import random
 import pygame
 
-from engine import (hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (font, hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, UP, DOWN, LEFT, RIGHT, text, wrap, panel, rupiah, bar,
                     load_game, save_game, delete_save, new_state, list_profiles, DIFFS, PROFILES,
                     save_settings, wipe_all, DEFAULT_SETTINGS)
@@ -109,6 +109,15 @@ class Menu:
                 ay = yy + 14
                 pygame.draw.polygon(scr, col, [(x + 32, ay - 7), (x + 44, ay), (x + 32, ay + 7)])
             text(scr, label, x + 58, yy, 32, col, shadow=not sel)
+            badge = getattr(self, "badges", {}).get(k)
+            if badge:
+                bt, bc = badge
+                bw = font(20).size(bt)[0] + 26
+                bx = x + self.width - 34 - bw
+                pygame.draw.rect(scr, (12, 10, 20), (bx - 2, yy - 1, bw + 4, 32), border_radius=16)
+                pygame.draw.rect(scr, bc, (bx, yy + 1, bw, 28), border_radius=14)
+                pygame.draw.rect(scr, tuple(min(255, v + 60) for v in bc), (bx + 10, yy + 4, bw - 20, 4), border_radius=2)
+                text(scr, bt, bx + bw // 2, yy + 6, 20, WHITE, "center", shadow=False)
             yy += 40
 
 
@@ -468,7 +477,6 @@ class TitleScene(Scene):
         intro.draw_logo(self._logo, intro.LW // 2, intro.LH // 2, self.t)
         lw, lh = int(SW * 0.7), int(SH * 0.7)
         scr.blit(pygame.transform.scale(self._logo, (lw, lh)), ((SW - lw) // 2, 92 - lh // 2))
-        text(scr, "Cerita perantau mencari kerja di Pulau Jawa", SW // 2, 172, 30, CREAM, "center")
         self.menu.draw(scr)
         text(scr, "F11 layar penuh  |  M musik", SW // 2, SH - 40, 26, GREY, "center")
         from updater import UPDATER, APP_VERSION
@@ -534,11 +542,21 @@ def profile_label(n, st):
         return f"Profil {n}: (kosong) - buat baru"
     import world
     city = world.CITIES.get(st.get("city"), {}).get("name", "?")
-    if st.get("done"):
-        return f"Profil {n}: {st.get('name')} - TAMAT (Rumah Impian)"
-    if st.get("failed"):
-        return f"Profil {n}: {st.get('name')} - pulang kampung (mulai ulang)"
+    if st.get("done") or st.get("failed"):
+        return f"Profil {n}: {st.get('name')}"
     return f"Profil {n}: {st.get('name')} - Hari {st['day']}, {city}, {rupiah(st['money'])}"
+
+
+def ending_badge(st):
+    """(teks, warna) badge TAMAT untuk profil yang sudah selesai, atau None."""
+    if not st or not (st.get("done") or st.get("failed")):
+        return None
+    e = st.get("ending") or {}
+    title = e.get("title") or ("Rumah Impian" if st.get("done") else "Pulang Kampung")
+    eid = e.get("eid")
+    col = (60, 170, 100) if (e.get("good") or st.get("done")) else (
+        (120, 90, 200) if eid in ("pundak", "darah") else (200, 70, 70))
+    return f"TAMAT: {title}", col
 
 
 class ProfileScene(Scene):
@@ -552,6 +570,7 @@ class ProfileScene(Scene):
         opts.append(("Kembali", None))
         self.menu = Menu("PILIH PROFIL", opts, self.pick, lambda: self.game.change(TitleScene(self.game)),
                          ["Setiap profil punya nama dan save sendiri."], width=980)
+        self.menu.badges = {k: ending_badge(st) for k, (n, st) in enumerate(self.profiles.items()) if ending_badge(st)}
 
     def pick(self, n):
         g = self.game
@@ -563,11 +582,22 @@ class ProfileScene(Scene):
             g.change(GenderScene(g, n))
             return
         opts = []
-        if not st.get("done") and not st.get("failed"):
+        tamat = st.get("done") or st.get("failed")
+        if not tamat:
             opts.append(("Lanjutkan", "load"))
+        else:
+            opts.append(("Lihat ending (cerita sudah tamat)", "view"))
         opts += [("Mulai ulang dari awal (reset)", "reset"), ("Hapus profil", "delete"), ("Batal", "no")]
 
         def sub(v):
+            if v == "view":
+                e = st.get("ending") or {}
+                g.state = st
+                g.change(EndingScene(g, bool(e.get("good") or st.get("done")),
+                                     e.get("title") or ("Rumah Impian" if st.get("done") else "Pulang Kampung"),
+                                     e.get("body") or "Cerita profil ini sudah tamat. Mulai ulang untuk mencoba jalan lain.",
+                                     e.get("eid"), view=True))
+                return
             if v == "load":
                 from city import CityScene
                 import senja
@@ -578,8 +608,8 @@ class ProfileScene(Scene):
                              lambda: start_new(g, n, st.get("name", "Raka"), st.get("gender", "l")))
             elif v == "delete":
                 self.confirm(f"Hapus profil {st.get('name')} selamanya?", lambda: (delete_save(n), self.make()))
-        self.menu = Menu(f"PROFIL {n}: {st.get('name')}", opts, sub, lambda: None, [profile_label(n, st)],
-                         width=900)
+        self.menu = Menu(f"PROFIL {n}: {st.get('name')}", opts, sub, lambda: None,
+                         [ending_badge(st)[0] if ending_badge(st) else profile_label(n, st)], width=900)
 
     def confirm(self, question, yes):
         self.menu = Menu("YAKIN?", [("Tidak", "no"), ("Ya", "yes")],
@@ -831,49 +861,53 @@ class SettingsScene(Scene):
 
 # ------------------------------------------------------------------ tata cara main
 HELP_PAGES = [
-    ("TUJUAN PERMAINAN", [
-        "Kamu adalah perantau dari Desa Rejoso yang mencari kerja tetap.",
-        "Batas waktu: 21 hari. Dapat kerja = tamat dengan ending sesuai posisi yang didapat.",
-        "Ada 7 lowongan di 3 kota. Teller Bank Nusa Makmur di Jakarta = ending terbaik.",
-        "Misi sampingan (kirim uang ke Ibu, kalahkan 3 preman, dll) menambah bintang ending.",
-        "Bingung mau ngapain? Lihat tulisan 'Tujuan' kuning di atas layar, atau tekan TAB.",
+    ("TUJUAN", (255, 200, 80), [
+        "Kamu perantau dari Desa Rejoso. Panen gagal, dan Bapak terlilit utang judi online.",
+        "Bab 1: kumpulkan ongkos Rp 200.000, naik kapal, lalu dapat kerja tetap sebelum hari ke-21.",
+        "Bab 2-5: lunasi utang Bapak, hadapi Rani, dekati Laras, menikah, lalu bangun rumah.",
+        "Ada 12 ending. Lihat Galeri Ending di menu utama untuk yang sudah terbuka.",
+        "Bingung? Ikuti strip 'Tujuan' kuning di atas layar dan panah GPS.",
     ]),
-    ("WAKTU, ENERGI & UANG", [
-        "Sehari ada 4 waktu: Pagi, Siang, Sore, Malam. Kerja, kursus & wawancara makan 1 waktu.",
-        "Setiap kerja butuh energi. Energi pulih dengan tidur, istirahat di masjid, atau duduk di taman.",
-        "Tidur di kos bayar per malam + makan Rp 15.000. Di rumah sendiri & rumah Paman gratis.",
-        "Bokek? Tidur di serambi masjid (malam) gratis, tapi energi cuma 60.",
-        "Malam hari kebanyakan tempat tutup, tapi preman muncul di gang.",
+    ("WAKTU & BADAN", (110, 200, 140), [
+        "Sehari ada 4 waktu: Pagi, Siang, Sore, Malam. Kerja dan kursus memakan waktu.",
+        "Energi pulih dengan tidur, kopi, klinik/rumah sakit, atau istirahat di masjid.",
+        "Jangan memaksakan diri: sering tidur dengan energi habis menumpuk kelelahan.",
+        "Mandi tiap hari di kos, rumah, atau masjid. Badan bau = Reputasi turun di kantor.",
+        "Kos bayar per malam. Rumah sendiri, rumah Paman, dan serambi masjid gratis.",
     ]),
-    ("KOTA & PERJALANAN", [
-        "Satu pulau besar (Pulau Manjing) dengan 4 daerah: Desa Rejoso, Bandung, Jakarta, Surabaya.",
-        "Jalan kaki ke mana saja lewat jalan raya, atau naik bus/kereta di Terminal/Stasiun. Pindah pulau harus naik kapal dari Pelabuhan.",
-        "Perjalanan butuh ongkos dan waktu. Lewat tengah malam = sampai besok pagi.",
-        "Bayaran kerja beda tiap kota: Jakarta paling besar, desa paling kecil.",
-        "Peta mini di bawah layar menunjukkan posisimu (titik biru) dan bangunan (kotak kuning).",
+    ("PETA & JALAN", (90, 170, 250), [
+        "Ada 4 pulau: Rejoso, Jawa (Jakarta, Bandung, Surabaya), Nusa Indah, dan Kalimantan.",
+        "Jakarta-Bandung cukup jalan kaki. Kota yang jauh naik kereta (Rp 4.000) atau bus.",
+        "Pindah pulau naik kapal dari pelabuhan.",
+        "P membuka peta besar dan bisa pasang tanda GPS. Radar di kanan bawah menunjukkan tujuan.",
+        "E atau Enter untuk masuk bangunan dan mengobrol.",
     ]),
-    ("KERJA & MELAMAR", [
-        "Warung: tekan 1-4 sesuai pesanan. Ojol: W/S pindah jalur, ambil paket, hindari lubang.",
-        "Sawah & Pelabuhan: tekan SPASI saat penanda di zona hijau.",
-        "Skill naik lewat kursus (Fotokopi Berkah, BLK Jakarta +2, Kursus Cak Har).",
-        "Reputasi naik kalau kerja bagus, menang gelut, dan menyelesaikan misi.",
-        "Melamar butuh CV. Pusat Karir buka Pagi & Siang. Wawancara: pilih jawaban yang jujur & sopan.",
+    ("KERJA", (240, 150, 60), [
+        "Banyak kerja sampingan: warung, ojol, sawah, pelabuhan, tambang, sawit, bengkel, parkir, dll.",
+        "Cetak CV dan ikut kursus (ada ujian ngetik) untuk menaikkan Skill.",
+        "Pusat Karir buka Pagi & Siang. Setelah diterima, kerja di gedung perusahaanmu sendiri.",
+        "Barista meracik kopi: tahan 1-5 sampai garis resep, lalu Enter untuk menyajikan.",
+        "Gajian tiap 7 hari. Setelah 12 hari kerja, kamu naik jabatan.",
     ]),
-    ("GELUT", [
-        "Kontrol: A/D gerak, W lompat, S tangkis, F pukul, G tendang, H jurus (bisa juga Panah + J/K/L).",
-
+    ("HP & HUBUNGAN", (236, 90, 140), [
+        "Tekan H atau klik ikon HP di pojok kiri bawah.",
+        "Chat siapa saja, telepon, bayar utang & SPP di Dompet, lihat Misi, Galeri, dan Musik.",
+        "Aplikasi Hubungan: meter hati calon pasangan dan keakraban keluarga & sahabat.",
+        "Hati calon pasangan penuh = siap dilamar.",
+        "Rani suka berulah. Berani bilang 'tidak' juga bagian dari cerita.",
+    ]),
+    ("GELUT", (230, 80, 80), [
+        "A/D gerak, W lompat, S tangkis, F pukul, G tendang, H jurus.",
         "Serangan yang kena bisa disambung: pukul, pukul, tendang = COMBO.",
         "Bar 'Semangat' penuh = Jurus Kepepet (serangan dash kuat).",
-        "Gelut terjadi di cerita: copet, preman di gang malam hari, dan debt collector.",
+        "Gelut muncul di cerita: copet, preman gang malam hari, dan debt collector.",
     ]),
-    ("TOMBOL & AKUN", [
-        "Di pulau: WASD/Panah jalan 8 arah, tahan Shift lari, E/Enter masuk & ngobrol, TAB Buku Catatan, P Peta, Esc jeda.",
-        "Radar bundar (kanan bawah) & bintang kuning menunjukkan tujuan misi. Di Peta (P) bisa pasang tanda GPS.",
-        "Buku Catatan: daftar misi, pesan HP, status, dan semua lowongan beserta syaratnya.",
-        "Profil: 3 slot save. Bisa lanjut, reset dari awal, atau hapus lewat menu Main Cerita.",
-        "Game tersimpan otomatis saat tidur, pindah kota, dan menyelesaikan kerja.",
-        "F11 layar penuh, M musik on/off. Pengaturan: volume, kecepatan teks, getar layar, dll.",
-        "Grafis pulau & orang: Kenney (www.kenney.nl), lisensi CC0. Terima kasih, Kenney!",
+    ("TOMBOL", (160, 150, 230), [
+        "WASD/Panah jalan, Shift lari, E/Enter interaksi, TAB Buku Catatan, P Peta, H HP, Esc jeda.",
+        "3 profil save. Game tersimpan otomatis saat tidur, pindah kota, dan selesai kerja.",
+        "F11 atau Alt+Enter layar penuh, M musik. Pengaturan: volume, lagu latar, kecepatan teks.",
+        "Ada versi baru? Popup update muncul di menu utama.",
+        "Sebagian grafis: Kenney (kenney.nl), lisensi CC0. Terima kasih, Kenney!",
     ]),
 ]
 
@@ -883,50 +917,99 @@ class HelpScene(Scene):
         super().__init__(game)
         self.back = back or (lambda: game.change(TitleScene(game)))
         self.page = 0
+        self.anim = 0
 
     def update(self):
         super().update()
-        if self.inp.p(LEFT):
-            self.page = (self.page - 1) % len(HELP_PAGES)
+        self.anim = max(0, self.anim - 1)
+        n = len(HELP_PAGES)
+        if self.inp.p(LEFT) or self.inp.p(UP):
+            self.page = (self.page - 1) % n
+            self.anim = 10
             self.sfx.play("page")
-        elif self.inp.p(RIGHT) or self.inp.p(CONFIRM):
-            if self.inp.p(CONFIRM) and self.page == len(HELP_PAGES) - 1:
+        elif self.inp.p(RIGHT) or self.inp.p(DOWN) or self.inp.p(CONFIRM):
+            if self.inp.p(CONFIRM) and self.page == n - 1:
+                self.sfx.play("back")
                 self.back()
                 return
-            self.page = (self.page + 1) % len(HELP_PAGES)
+            self.page = (self.page + 1) % n
+            self.anim = 10
             self.sfx.play("page")
         elif self.inp.p(BACK):
             self.sfx.play("back")
             self.back()
 
     def draw(self, low):
-        low.fill((25, 30, 50))
+        bg_sky(low, (26, 22, 56), (70, 44, 80))
+        skyline(low, self.t * 0.1, (50, 36, 70), 5, 150, 30, 90)
+        pygame.draw.rect(low, (30, 24, 40), (0, 150, W, 30))
         for i in range(5):
             sp.draw_person(low, sp.random_look(random.Random(i + self.page * 7)), 40 + i * 60, 172,
                            "walk", (self.t // 8 + i) % 4, 1)
 
     def draw_ui(self, scr):
-        head, lines = HELP_PAGES[self.page]
-        text(scr, "TATA CARA MAIN", SW // 2, 24, 48, CREAM, "center")
-        text(scr, head, SW // 2, 86, 56, YELLOW, "center")
-        y = 170
-        for s in lines:
-            for k, line in enumerate(wrap(s, 32, SW - 220)):
-                text(scr, ("- " if k == 0 else "  ") + line, 110, y, 32, WHITE)
-                y += 36
-            y += 10
-        text(scr, f"Halaman {self.page + 1}/{len(HELP_PAGES)}    Kiri/Kanan ganti halaman    Esc kembali",
-             SW // 2, SH - 40, 26, GREY, "center")
+        head, col, lines = HELP_PAGES[self.page]
+        text(scr, "TATA CARA MAIN", SW // 2, 18, 44, CREAM, "center")
+        # daftar halaman (kiri)
+        lx, ly = 60, 92
+        panel(scr, (lx, ly, 250, 452), color=(22, 24, 44), alpha=235)
+        for i, (h, c, _) in enumerate(HELP_PAGES):
+            r = pygame.Rect(lx + 12, ly + 14 + i * 61, 226, 50)
+            if i == self.page:
+                pill(scr, r, c, glow=False)
+                text(scr, h, r.x + 46, r.y + 13, 26, (20, 20, 30), shadow=False)
+                pygame.draw.circle(scr, (20, 20, 30), (r.x + 24, r.centery), 12)
+                text(scr, str(i + 1), r.x + 24, r.centery - 8, 22, c, "center", shadow=False)
+            else:
+                pygame.draw.circle(scr, c, (r.x + 24, r.centery), 12, 2)
+                text(scr, str(i + 1), r.x + 24, r.centery - 8, 22, c, "center", shadow=False)
+                text(scr, h, r.x + 46, r.y + 13, 26, (190, 190, 210), shadow=False)
+        # kartu isi (kanan)
+        cx, cy, cw, ch = 330, 92, SW - 390, 452
+        slide = self.anim * 3
+        panel(scr, (cx + slide, cy, cw, ch), color=(22, 24, 44), alpha=240)
+        pygame.draw.circle(scr, col, (cx + slide + 46, cy + 46), 24)
+        pygame.draw.circle(scr, (255, 255, 255), (cx + slide + 46, cy + 46), 24, 2)
+        text(scr, str(self.page + 1), cx + slide + 46, cy + 35, 30, (20, 20, 30), "center", shadow=False)
+        text(scr, head, cx + slide + 86, cy + 26, 40, col)
+        pygame.draw.line(scr, (70, 74, 100), (cx + slide + 26, cy + 86), (cx + slide + cw - 26, cy + 86), 2)
+        y = cy + 104
+        for k, s in enumerate(lines):
+            wl = wrap(s, 26, cw - 110)
+            rh = 20 + len(wl) * 28
+            r = pygame.Rect(cx + slide + 22, y, cw - 44, rh)
+            pygame.draw.rect(scr, (34, 38, 64), r, border_radius=14)
+            pygame.draw.rect(scr, col, (r.x, r.y + 8, 5, rh - 16), border_radius=3)
+            for j, ln in enumerate(wl):
+                text(scr, ln, r.x + 22, r.y + 10 + j * 28, 26, (236, 236, 246), shadow=False)
+            y += rh + 10
+        # titik halaman & petunjuk (di atas pita gelap supaya tidak tertimpa orang yang lewat)
+        n = len(HELP_PAGES)
+        band = pygame.Surface((SW, 74), pygame.SRCALPHA)
+        band.fill((14, 12, 26, 200))
+        scr.blit(band, (0, SH - 122))
+        for i in range(n):
+            x = SW // 2 - (n - 1) * 14 + i * 28
+            pygame.draw.circle(scr, HELP_PAGES[i][1] if i == self.page else (90, 90, 110), (x, SH - 104), 7 if i == self.page else 5)
+        text(scr, f"Halaman {self.page + 1}/{n}   |   Panah: ganti halaman   |   Esc: kembali", SW // 2, SH - 80, 24,
+             (200, 200, 220), "center")
 
 
 # ------------------------------------------------------------------ ending
 class EndingScene(Scene):
-    def __init__(self, game, good, title, body, eid=None):
+    def __init__(self, game, good, title, body, eid=None, view=False):
         super().__init__(game)
         self.good = good
         self.title = title
         self.body = body
         self.eid = eid
+        self.view = view
+        if view:                                   # hanya melihat ending profil yang sudah tamat
+            self.sfx.play("st_drama" if not good else "win")
+            return
+        st0 = game.state or {}
+        if st0.get("profile"):
+            st0["ending"] = {"eid": eid, "title": title, "body": body, "good": bool(good)}
         if eid:
             got = game.settings.setdefault("endings", [])
             if eid not in got:
@@ -946,7 +1029,7 @@ class EndingScene(Scene):
     def update(self):
         super().update()
         if self.t > 60 and self.inp.p(CONFIRM):
-            self.game.change(TitleScene(self.game))
+            self.game.change(ProfileScene(self.game) if getattr(self, "view", False) else TitleScene(self.game))
 
     def track(self):
         return "drama" if self.eid in ("pundak", "darah") else "judul"
