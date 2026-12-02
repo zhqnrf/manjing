@@ -292,57 +292,8 @@ class Stage:
 
     # ------------------------------------------------------------ gambar
     def draw(self, low, t):
-        night = True
-        # dinding gedek
-        low.fill((186, 152, 108), (0, 0, W, 122))
-        for x in range(0, W, 6):
-            pygame.draw.line(low, (172, 138, 96), (x, 0), (x, 122))
-        for y in range(4, 96, 8):
-            pygame.draw.line(low, (198, 166, 120), (0, y), (W, y))
-        pygame.draw.rect(low, (128, 90, 60), (0, 96, W, 26))
-        pygame.draw.rect(low, (104, 72, 48), (0, 96, W, 3))
-        # lantai papan
-        pygame.draw.rect(low, (138, 96, 64), (0, 122, W, H - 122))
-        for y in range(126, H, 9):
-            pygame.draw.line(low, (118, 80, 52), (0, y), (W, y))
-        for k, y in enumerate(range(122, H, 9)):
-            for x in range((k * 23) % 60, W, 60):
-                pygame.draw.line(low, (118, 80, 52), (x, y), (x, y + 9))
-        # jendela malam
-        pygame.draw.rect(low, (92, 62, 40), (48, 34, 46, 40), border_radius=3)
-        pygame.draw.rect(low, (26, 34, 70) if night else (150, 200, 240), (52, 38, 38, 32))
-        pygame.draw.circle(low, (240, 236, 200), (80, 47), 5)
-        pygame.draw.circle(low, (26, 34, 70), (82, 45), 4)
-        for sx, sy in ((58, 44), (66, 60), (74, 41), (86, 64)):
-            low.set_at((sx, sy), (230, 230, 250))
-        pygame.draw.line(low, (92, 62, 40), (71, 38), (71, 70), 2)
-        pygame.draw.line(low, (92, 62, 40), (52, 54), (90, 54), 2)
-        # foto keluarga & kalender
-        pygame.draw.rect(low, (80, 54, 36), (120, 40, 24, 18))
-        pygame.draw.rect(low, (220, 210, 186), (122, 42, 20, 14))
-        for k, c in enumerate(((140, 90, 70), (90, 110, 160), (200, 150, 110), (120, 160, 110))):
-            pygame.draw.circle(low, c, (125 + k * 5, 50), 2)
-        pygame.draw.rect(low, (240, 236, 226), (206, 42, 18, 22))
-        pygame.draw.rect(low, (200, 60, 60), (206, 42, 18, 5))
-        # pintu kamar bertirai (kiri)
-        pygame.draw.rect(low, (60, 40, 30), (6, 52, 30, 70))
-        for k in range(5):
-            x = 7 + k * 6
-            wave = int(math.sin(t / 20 + k) * 1)
-            pygame.draw.rect(low, (170, 60, 70) if k % 2 else (190, 80, 90), (x + wave, 52, 6, 66))
-        # pintu depan (kanan)
-        pygame.draw.rect(low, (70, 46, 30), (270, 50, 36, 72))
-        if self.door > 0.05:
-            pygame.draw.rect(low, (14, 18, 36), (272, 52, 32, 70))
-            for sx, sy in ((280, 60), (296, 70), (288, 84)):
-                low.set_at((sx, sy), (220, 220, 250))
-            leaf = max(4, int(32 * (1 - self.door)))
-            pygame.draw.rect(low, (132, 88, 52), (272, 52, leaf, 70))
-        else:
-            pygame.draw.rect(low, (132, 88, 52), (272, 52, 32, 70))
-            pygame.draw.rect(low, (112, 74, 44), (276, 58, 24, 26), 1)
-            pygame.draw.rect(low, (112, 74, 44), (276, 90, 24, 26), 1)
-            pygame.draw.circle(low, (220, 190, 90), (299, 90), 2)
+        import latar
+        latar.rumah(low, t, self.door)      # dinding gedek, jendela, foto, jam, rak, cicak, pintu
         # ember
         b = self.bucket
         if self.puddle:
@@ -378,6 +329,7 @@ class Stage:
         pygame.draw.line(low, (40, 30, 24), (160, 0), (lx, ly), 1)
         pygame.draw.polygon(low, (70, 60, 50), [(lx - 6, ly + 4), (lx + 6, ly + 4), (lx + 3, ly), (lx - 3, ly)])
         pygame.draw.circle(low, (255, 236, 160), (lx, ly + 5), 3)
+        latar.laron(low, self.t, lx, ly)
         glow = pygame.Surface((W, H))
         glow.fill((0, 0, 0))
         for k in range(10, 0, -1):

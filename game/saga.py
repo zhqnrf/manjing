@@ -480,18 +480,26 @@ def pay_debt(scene, amount):
         scene.toast(f"Cicilan {rupiah(amount)} terkirim. Sisa utang {rupiah(st['debt'])}.")
 
 
-def check_progress(scene):
-    st = scene.st
+def progress(st):
+    """Majukan misi bila syaratnya terpenuhi (dari jalan mana pun utang jadi 0). Kembalikan pesan baru."""
     f = st["flags"]
+    msgs = []
     if st.get("mq") == 9 and st.get("debt", 1) <= 0:
+        st["debt"] = 0
         st["mq"] = 10
         f["rani_deadline"] = st["day"] + 3
-        scene.toast("Misi baru: Rani Minta Kepastian.")
+        msgs.append("Utang lunas! Misi baru: Rani Minta Kepastian.")
     if st.get("mq") == 12 and rel(st).get("laras", 0) >= 100:
         st["mq"] = 13
-        scene.toast("Laras juga menyayangimu. Misi baru: Melamar Laras!")
+        msgs.append("Laras juga menyayangimu. Misi baru: Melamar Laras!")
     if f.get("bapak_tolak", 0) >= 3 and st.get("debt", 1) <= 0:
         f["bapak_berubah_siap"] = True
+    return msgs
+
+
+def check_progress(scene):
+    for m in progress(scene.st):
+        scene.toast(m)
 
 
 # ================================================================== kejadian

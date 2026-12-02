@@ -218,6 +218,9 @@ class StreetScene(Scene):
             f["jagoan"] = True
             st["rep"] += 3
             msgs.append("Misi selesai: Jagoan Rantau! Reputasi +3.")
+        if st.get("mq", 0) >= 9:                   # utang bisa lunas lewat cincin Ibu / penagih, bukan cuma HP
+            import saga
+            msgs += saga.progress(st)
         if not silent:
             for m in msgs:
                 self.toast(m)
