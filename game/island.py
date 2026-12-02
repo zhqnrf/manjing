@@ -591,6 +591,9 @@ class IslandScene(citymod.StreetScene):
 
     def __init__(self, game, intro=False, arrived=False):
         self.isl = get_island()
+        if not hasattr(self.isl, "traffic"):
+            import lalin
+            self.isl.traffic = lalin.Traffic(self.isl, seed=11)
         st = game.state
         cid = st.get("city", "desa")
         if st.get("pos"):                         # posisi tersimpan harus berada di kota yang sama
@@ -867,6 +870,7 @@ class IslandScene(citymod.StreetScene):
                 fx.dust(sx, sy + 4, 2, (210, 200, 180))
         st["pos"] = [round(self.x, 1), round(self.y, 1)]
         self.update_district()
+        self.update_traffic()
         if self.inp.p(CONFIRM):
             b = self.near()
             if b:
@@ -886,6 +890,46 @@ class IslandScene(citymod.StreetScene):
             if self.isl.solid_px(nx + ox, ny + oy):
                 return
         self.x, self.y = nx, ny
+
+    def update_traffic(self):
+        """Gerakkan lalu lintas; tangani pemain yang tertabrak / menabrak."""
+        st = self.st
+        tr = self.isl.traffic
+        busy = bool(self.talk or self.menu or self.inside or self.entering or self.phone)
+        hit = tr.update(self.t, self.x, self.y, player_ok=not busy)
+        if hit is None:
+            return
+        import fx
+        lane_y = hit["lane"]["y"]
+        sx, sy = self.to_screen(self.x, self.y)
+        fx.boom(sx, sy - 80, "BRAK!", 1.1, (255, 120, 80))
+        fx.shake(10)
+        self.sfx.play("bad")
+        # terpental ke trotoar terdekat
+        ny = lane_y - 26 if self.y < lane_y else lane_y + 26
+        self.x, self.y = self.isl.free_near(self.x + hit["lane"]["dir"] * 10, ny)
+        st["pos"] = [round(self.x, 1), round(self.y, 1)]
+        f = st["flags"]
+        f["tabrak_n"] = f.get("tabrak_n", 0) + 1
+        ride = st.get("kendaraan") if st.get("naik") else None
+        if ride:
+            biaya = min(st["money"], 75000 if ride == "motor" else 150000)
+            st["money"] -= biaya
+            st["energy"] = max(0, st["energy"] - 8)
+            self.toast(f"Tabrakan dengan {'mobil' if hit['kind'] == 'mobil' else 'motor'}! "
+                       f"Ganti rugi {rupiah(biaya)}. Energi -8.")
+        else:
+            rugi = 20 if hit["kind"] == "mobil" else 12
+            st["energy"] = max(0, st["energy"] - rugi)
+            import akhir
+            akhir.cedera(st)
+            pesan = ("Kamu keserempet mobil! Badan memar." if hit["kind"] == "mobil" else
+                     "Motor ngebut menyerempetmu!" if hit["nekat"] else "Kamu tertabrak motor!")
+            self.toast(f"{pesan} Energi -{rugi}, kesehatan -10%. Lihat kiri-kanan sebelum menyeberang!")
+            if hit["nekat"] and random.random() < 0.5:
+                bonus = 30000
+                st["money"] += bonus
+                self.toast(f"Pengendaranya minta maaf dan kasih uang berobat {rupiah(bonus)}.")
 
     def toggle_ride(self):
         """V: naik/turun motor atau mobil milik sendiri."""
@@ -950,6 +994,7 @@ class IslandScene(citymod.StreetScene):
         for gy in range(cy // cs, (cy + hw.VH) // cs + 1):
             for gx in range(cx // cs, (cx + hw.VW) // cs + 1):
                 view.blit(hd.chunk(gx, gy), (gx * cs - cx, gy * cs - cy))
+        self.isl.traffic.draw_road_marks(view, cx, cy, hw.F, hw.VW, hw.VH)
         items = []
         for spr in hd.sprites:
             bottom, kind, obj, x0, x1 = spr
@@ -987,9 +1032,10 @@ class IslandScene(citymod.StreetScene):
             plk = data.PLAYER_LOOK
             if spk and spk == st.get("name") and smood:
                 plk = plk | {"mood": smood}
-            items.append((self.y * F, 1, "person", (plk, self.x * F, self.y * F, self.dir,
+            items.append((self.y * F, 1, "player", (plk, self.x * F, self.y * F, self.dir,
                                                     (self.anim // 7) % 4 if (self.walking or ent) else (self.t // 30) % 2,
                                                     self.walking or bool(ent))))
+        items += self.isl.traffic.items(cx, cy, hw.F, hw.VW, hw.VH)
         items.sort(key=lambda it: (it[0], it[1]))
         if ent and ent["t"] > 6:
             b = ent["b"]
@@ -1001,10 +1047,11 @@ class IslandScene(citymod.StreetScene):
                              border_top_right_radius=20)
             view.blit(glow, (ox - 22, oy - 70))
         for bottom, _, kind, obj in items:
-            if kind == "person":
+            if kind in ("person", "player"):
+                me = kind == "player"                         # efek kendaraan & bau hanya untuk pemain
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
-                ride = st.get("kendaraan") if st.get("naik") else None
+                ride = st.get("kendaraan") if (me and st.get("naik")) else None
                 fy = wy                                       # titik kaki asli (untuk kendaraan)
                 if ride:
                     import hdworld as hwk
@@ -1015,7 +1062,7 @@ class IslandScene(citymod.StreetScene):
                         continue                              # pemain di dalam mobil
                     img = hdpeople.person_view(lk, d, 0, False)
                     wy -= 10                                  # duduk di jok motor
-                bau = aktivitas.level_bau(st)
+                bau = aktivitas.level_bau(st) if me else 0
                 if bau:                                       # badan bau: baju lusuh bernoda
                     img = aktivitas.baju_lusuh(img, lk, bau)
                 if not ride:
@@ -1025,6 +1072,10 @@ class IslandScene(citymod.StreetScene):
                     hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)   # motor di depan kaki (tampak depan/belakang)
                 if bau:                                       # ...dan lalat + uap bau
                     aktivitas.draw_bau(view, wx - cx, wy - cy - 100, self.t, bau)
+            elif kind == "lalin_car":
+                self.isl.traffic.draw_car(view, obj, cx, cy, hw.F, self.t)
+            elif kind == "lalin_sign":
+                self.isl.traffic.draw_sign(view, obj, cx, cy, hw.F, self.t)
             elif kind == "extra":
                 lk, wx, wy, d, fr, mv, wav = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
@@ -1193,6 +1244,12 @@ def target_info(scene):
         b = isl.building_by_id(wp[1])
         if b:
             return route_step(isl, st["city"], b, "Tanda GPS: " + b["b"]["name"])
+    if st["flags"].get("lelah", 0) >= 7:                 # sakit parah: arahkan ke klinik/RS terdekat
+        kl = [b for b in isl.buildings if b["type"] == "klinik"]
+        if kl:
+            near = min(kl, key=lambda b: (b["city"] != st["city"], math.hypot(door_px(b)[0] - scene.x,
+                                                                              door_px(b)[1] - scene.y)))
+            return route_step(isl, st["city"], near, "Berobat ke " + near["b"]["name"])
     t = story.target(st, open_world=True)
     if t and t[1]:
         b = isl.building_by_id(t[1])

@@ -40,6 +40,17 @@ def lelah(st, energy_before, hungry, where):
     return out
 
 
+def sehat(st):
+    """Kesehatan 0-100 (ditampilkan sebagai bar): 100 dikurangi kelelahan. 0 = tubuh menyerah."""
+    return max(0, 100 - st["flags"].get("lelah", 0) * 10)
+
+
+def cedera(st, n=1):
+    """Cedera (tertabrak, kalah gelut) menurunkan kesehatan."""
+    f = st["flags"]
+    f["lelah"] = min(HABIS - 1, f.get("lelah", 0) + n)          # cedera saja tidak langsung fatal
+
+
 def habis(st):
     return st["flags"].get("lelah", 0) >= HABIS
 

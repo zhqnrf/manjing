@@ -913,6 +913,8 @@ def dc_done(scene, winner):
         lost = min(st["money"], 300000)
         st["money"] -= lost
         st["debt"] = max(0, st.get("debt", 0) - lost)
+        import akhir
+        akhir.cedera(st)
         scene.result("KALAH...", [f"Mereka merampas {rupiah(lost)} (dihitung cicilan).",
                                   "Badan memar. Kamu harus lebih kuat lagi."], good=False)
 

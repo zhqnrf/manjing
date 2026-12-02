@@ -28,4 +28,34 @@ for i, s in enumerate(shots):
     crop = s.subsurface((s.get_width() // 2 - 160, s.get_height() // 2 - 260, 320, 400))
     sheet.blit(crop, (i * 320, 0))
 pygame.image.save(sheet, os.path.join(out, "bau_zoom.png"))
+
+# efek bau & kendaraan hanya untuk pemain, bukan pejalan kaki lain
+calls = {"bau": 0, "ride": 0}
+orig_bau, orig_ride = aktivitas.draw_bau, None
+import hdworld
+orig_ride = hdworld.draw_ride
+
+
+def spy_bau(*a, **k):
+    calls["bau"] += 1
+    return orig_bau(*a, **k)
+
+
+def spy_ride(*a, **k):
+    calls["ride"] += 1
+    return orig_ride(*a, **k)
+
+
+aktivitas.draw_bau = spy_bau
+hdworld.draw_ride = spy_ride
+G.state.update(bersih=5, kendaraan="motor", naik=True)
+sc = G.scene
+for w in sc.walkers[:12]:                         # taruh pejalan kaki di dekat pemain supaya pasti terlihat
+    w["x"], w["y"] = sc.x + (len(calls) * 3), sc.y
+    w["x"] += 20
+for _ in range(10):
+    G.step([])
+assert calls["bau"] <= 10, f"efek bau digambar {calls['bau']}x dalam 10 frame (ikut ke orang lain)"
+assert calls["ride"] <= 20, f"kendaraan digambar {calls['ride']}x dalam 10 frame (ikut ke orang lain)"
+aktivitas.draw_bau, hdworld.draw_ride = orig_bau, orig_ride
 print("bau ok")

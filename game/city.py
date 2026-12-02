@@ -1105,6 +1105,8 @@ class StreetScene(Scene):
             st["money"] -= lost
             st["energy"] = max(0, st["energy"] - 20)
             st["stats"]["kalah"] += 1
+            import akhir
+            akhir.cedera(st)
             self.result("KALAH...", [f"{boss['name']} ngambil {rupiah(lost)} dari dompetmu.",
                                      "Badan pegal semua. Energi -20. Latihan gelut dulu sama Dimas di Alun-Alun Bandung!"], good=False)
 
@@ -1390,25 +1392,42 @@ class StreetScene(Scene):
         st = self.st
         cost = 30000
         key = "klinik_" + str(st["day"])
-        info = ["Periksa dokter, vitamin & istirahat sebentar.", f"Biaya {rupiah(cost)}. Energi +60 (1x sehari)."]
-        opts = [("Periksa & istirahat", "cek", st["money"] >= cost and not st["flags"].get(key)),
-                ("Ngobrol dengan Dokter Rina", "talk"), ("Batal", "no")]
+        import akhir
+        hp = akhir.sehat(st)
+        inap = 120000
+        info = [f"Kesehatanmu {hp}%. Berobat: periksa dokter, obat & vitamin.",
+                f"Berobat {rupiah(cost)}: kesehatan +30%, energi +60 (1x sehari).  Rawat inap {rupiah(inap)}: "
+                "kesehatan +60%, energi penuh, habis 2 waktu."]
+        opts = [("Berobat (periksa & obat)", "cek", st["money"] >= cost and not st["flags"].get(key))]
+        if hp < 70:
+            opts.append(("Rawat inap semalam", "inap", st["money"] >= inap and not st["flags"].get(key)))
+        opts += [("Ngobrol dengan dokter", "talk"), ("Batal", "no")]
 
         def pick(v):
+            if v == "inap":
+                st["money"] -= inap
+                st["flags"][key] = True
+                st["energy"] = 100
+                akhir.rest(st, 6)
+                self.next_slot()
+                self.next_slot()
+                self.say([("Dokter Rina", "Kamu kami rawat dulu, ya. Infus vitamin, tidur yang cukup."),
+                          ("", "Kamu tidur nyenyak di ranjang klinik untuk pertama kalinya setelah lama."),
+                          ("", f"Kesehatan sekarang {akhir.sehat(st)}%. Energi penuh.")])
+                return
             if v == "cek":
                 st["money"] -= cost
                 st["flags"][key] = True
                 st["energy"] = min(100, st["energy"] + 60)
-                import akhir
                 parah = st["flags"].get("lelah", 0) >= akhir.WARN1
                 akhir.rest(st, 3)
                 if parah:
                     self.say([("Dokter Rina", "[kaget]Ya Allah, kamu ini kelelahan berat. Jantungmu berdebar nggak teratur."),
                               ("Dokter Rina", "Uang bisa dicari lagi, badan nggak bisa diganti. Istirahat beberapa hari, ya."),
-                              ("", "Kelelahanmu berkurang. Energi +60.")])
+                              ("", f"Kesehatan naik jadi {akhir.sehat(st)}%. Energi +60.")])
                     return
                 self.say([("Dokter Rina", "Tensinya agak rendah. Kurang tidur, ya? Ini vitamin, istirahat dulu."),
-                          ("", "Badanmu terasa jauh lebih segar. Energi +60.")])
+                          ("", f"Badanmu terasa jauh lebih segar. Kesehatan {akhir.sehat(st)}%, energi +60.")])
             elif v == "talk":
                 self.say([("Dokter Rina", random.choice([
                     "Banyak perantau ke sini karena kelelahan. Kerja boleh keras, tapi tidur jangan dikorbankan.",

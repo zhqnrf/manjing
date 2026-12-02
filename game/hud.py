@@ -144,6 +144,19 @@ def draw(scr, scene):
     pygame.draw.line(scr, (255, 255, 255), (x + 50, y + 17), (x + 40 + max(8, int(104 * e / 100)) - 4, y + 17), 1)
     text(scr, str(e), x + 156, y + 11, 24, WHITE)
     x += w + gap
+    # kesehatan: ikon palang merah + bar (kebalikan kelelahan)
+    import akhir
+    hp = akhir.sehat(st)
+    hcol = (90, 210, 120) if hp >= 70 else ((250, 170, 70) if hp >= 40 else (240, 80, 80))
+    w = 176
+    chip(scr, x, y, w, h, hcol)
+    pygame.draw.rect(scr, (240, 70, 70), (x + 20, y + 13, 8, 18), border_radius=2)
+    pygame.draw.rect(scr, (240, 70, 70), (x + 15, y + 18, 18, 8), border_radius=2)
+    pygame.draw.rect(scr, (40, 42, 60), (x + 42, y + 14, 84, 16), border_radius=8)
+    if hp > 0:
+        pygame.draw.rect(scr, hcol, (x + 42, y + 14, max(8, int(84 * hp / 100)), 16), border_radius=8)
+    text(scr, f"{hp}%", x + 132, y + 11, 24, WHITE)
+    x += w + gap
     item(font(28).size(f"{st['skill']}")[0] + 62, (130, 180, 255),
          lambda cx, cy: ic_star(scr, cx, cy, (130, 180, 255)), f"{st['skill']}", (190, 215, 255), None)
     item(font(28).size(f"{st['rep']}")[0] + 62, (250, 130, 190),
@@ -181,7 +194,7 @@ def draw(scr, scene):
     # tanda kelelahan
     lel = st["flags"].get("lelah", 0)
     if lel >= 4:
-        lab = "Badan drop! Istirahat dulu" if lel >= 7 else "Kecapekan, jangan dipaksa"
+        lab = "Sakit parah! Segera berobat ke klinik" if lel >= 7 else "Kurang sehat, waktunya berobat"
         lw = font(22).size(lab)[0] + 58
         rx = SW - 14 - lw
         ry = yy + (46 if debt > 0 else 0)

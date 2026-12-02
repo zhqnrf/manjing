@@ -981,7 +981,8 @@ HELP_PAGES = [
     ("WAKTU & BADAN", (110, 200, 140), [
         "Sehari ada 4 waktu: Pagi, Siang, Sore, Malam. Kerja dan kursus memakan waktu.",
         "Energi pulih dengan tidur, kopi, klinik/rumah sakit, atau istirahat di masjid.",
-        "Jangan memaksakan diri: sering tidur dengan energi habis menumpuk kelelahan.",
+        "Bar kesehatan (palang merah) turun kalau sering tidur dengan energi habis, lapar, tertabrak, atau kalah gelut.",
+        "Kesehatan rendah? Berobat atau rawat inap di klinik/RS/puskesmas. Kalau 0%, tubuhmu menyerah.",
         "Mandi tiap hari di kos, rumah, atau masjid. Badan bau = Reputasi turun di kantor.",
         "Kos bayar per malam. Rumah sendiri, rumah Paman, dan serambi masjid gratis.",
     ]),

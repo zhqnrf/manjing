@@ -14,7 +14,7 @@ from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_setting
 # ("Error -3 while decompressing data"). Dengan dimuat di awal, game yang sedang jalan tidak terpengaruh.
 GAME_MODULES = ("aktivitas", "buildings", "city", "data", "fight", "fx", "gamemap", "gender", "hadiah", "hdpeople",
                 "hdscene", "hdsprite", "hdworld", "ibu", "interior", "intro", "island", "kenney", "kisah", "lan",
-                "minigames", "net", "panggung", "phone", "hud", "menu_warung", "minigames2", "minigames3", "minigames4", "akhir", "latar", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
+                "minigames", "net", "panggung", "phone", "hud", "menu_warung", "minigames2", "minigames3", "minigames4", "akhir", "latar", "lalin", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
                 "toon", "travel", "updater", "world")
 STD_MODULES = ("json", "random", "math", "re", "array", "wave", "socket", "tempfile", "threading", "subprocess",
                "urllib.request", "urllib.parse", "ctypes", "struct", "select", "ssl", "http.client", "email.message")
