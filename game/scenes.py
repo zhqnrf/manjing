@@ -218,7 +218,7 @@ def _over(name):
     return draw
 
 
-OVERLAYS = {"rs": _over("rs_over"), "penjara": _over("penjara_over")}
+OVERLAYS = {"penjara": _over("penjara_over")}
 
 
 # ------------------------------------------------------------------ dialog
@@ -407,12 +407,18 @@ class ResultScene(Scene):
     def track(self):
         return None
 
-    def __init__(self, game, title, lines, on_done, good=True):
+    def __init__(self, game, title, lines, on_done, good=True, place=None, night=None):
         super().__init__(game)
         self.title = title
         self.lines = lines
         self.on_done = on_done
         self.good = good
+        st = game.state or {}
+        self.place = place                       # jenis bangunan tempat kejadian (latar interior)
+        self.city = st.get("city", "desa")
+        self.night = (st.get("slot") == 3) if night is None else night
+        if title.startswith("HARI KE-"):         # ringkasan bangun pagi
+            self.night = False
 
     def update(self):
         super().update()
@@ -421,21 +427,58 @@ class ResultScene(Scene):
             self.on_done()
 
     def draw(self, low):
-        low.fill((20, 25, 45) if self.good else (45, 20, 25))
-        for i in range(0, W, 16):
-            pygame.draw.line(low, (30, 35, 60) if self.good else (60, 30, 35),
-                             (i + (self.t // 2) % 16, 0), (i + (self.t // 2) % 16 - 60, H))
+        """Latar tempat kejadian (interior gedung / desa / kota), digelapkan agar kartu terbaca."""
+        import interior
+        import latar
+        fn = interior.LATAR.get(self.place) if self.place else None
+        if fn is not None:
+            fn(low, self.t, self.night)
+        elif self.city == "desa":
+            latar.desa(low, self.t)
+        else:
+            latar.kota(low, self.t)
+        if self.night and (fn is None or self.place not in interior.OWN_NIGHT):
+            sh = pygame.Surface((W, H))
+            sh.fill((120, 120, 170))
+            low.blit(sh, (0, 0), special_flags=pygame.BLEND_MULT)
+        dim = pygame.Surface((W, H), pygame.SRCALPHA)
+        dim.fill((10, 8, 20, 110))
+        low.blit(dim, (0, 0))
 
     def draw_ui(self, scr):
-        text(scr, self.title, SW // 2, 90, 64, YELLOW if self.good else RED, "center")
-        y = 190
+        accent = (255, 206, 90) if self.good else (236, 90, 80)
+        body = []
         for s in self.lines:
-            for line in wrap(s, 34, SW - 260):
-                text(scr, line, SW // 2, y, 34, WHITE, "center")
-                y += 38
-            y += 6
-        if self.t > 30 and (self.t // 20) % 2:
-            text(scr, "Tekan Enter untuk lanjut", SW // 2, SH - 70, 30, CREAM, "center")
+            body += wrap(s, 32, 900 - 80) + [""]
+        body = body[:-1] if body else body
+        h = min(SH - 230, 64 + sum(36 if ln else 12 for ln in body))
+        card = pygame.Rect(SW // 2 - 450, max(150, SH // 2 - h // 2 + 20), 900, h)
+        # pita judul
+        tw = font(48).size(self.title)[0] + 90
+        rib = pygame.Rect(SW // 2 - tw // 2, card.y - 74, tw, 64)
+        pygame.draw.rect(scr, (20, 16, 26), rib.inflate(8, 8), border_radius=16)
+        pygame.draw.rect(scr, accent, rib, border_radius=14)
+        pygame.draw.rect(scr, tuple(min(255, c + 30) for c in accent), (rib.x, rib.y, rib.w, 8), border_radius=14)
+        text(scr, self.title, SW // 2, rib.y + 10, 48, (30, 22, 26), "center", shadow=False)
+        panel(scr, card, color=(24, 22, 38), border=accent, alpha=232)
+        y = card.y + 34
+        for line in body:
+            if line:
+                pygame.draw.circle(scr, accent, (card.x + 42, y + 15), 5)
+                text(scr, line, card.x + 62, y, 32, WHITE)
+                y += 36
+            else:
+                y += 12
+        if self.t > 30:
+            hint = "Tekan Enter untuk lanjut"
+            hw = font(26).size(hint)[0] + 48
+            hr = pygame.Rect(SW // 2 - hw // 2, SH - 66, hw, 42)
+            a = 150 + int(80 * abs(math.sin(self.t / 25)))
+            hs = pygame.Surface(hr.size, pygame.SRCALPHA)
+            pygame.draw.rect(hs, (20, 18, 30, 210), hs.get_rect(), border_radius=21)
+            pygame.draw.rect(hs, accent + (a,), hs.get_rect(), 2, border_radius=21)
+            scr.blit(hs, hr)
+            text(scr, hint, hr.centerx, hr.y + 8, 26, CREAM, "center", shadow=False)
 
 
 # ------------------------------------------------------------------ judul

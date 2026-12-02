@@ -143,7 +143,12 @@ class StreetScene(Scene):
     def result(self, title, lines, good=True):
         self.check_quests(silent=True)
         save_game(self.st)
-        self.game.change(ResultScene(self.game, title, lines, self.back_to_city, good))
+        self.game.change(ResultScene(self.game, title, lines, self.back_to_city, good, place=self.place_type()))
+
+    def place_type(self):
+        """Jenis bangunan yang sedang dimasuki (untuk latar layar hasil), atau None di luar."""
+        b = getattr(self, "inside", None)
+        return b.get("type") if isinstance(b, dict) else None
 
     def say(self, raw, then=None):
         """raw: list (pembicara, teks). Tampil di atas kota."""

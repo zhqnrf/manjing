@@ -298,4 +298,5 @@ def after_sleep(scene, title, lines):
     scene.check_quests(silent=True)
     save_game(scene.st)
     g = scene.game
-    g.change(SkyScene(g, lambda: g.change(ResultScene(g, title, lines, scene.back_to_city, True)), "tidur"))
+    place = scene.place_type() if hasattr(scene, "place_type") else None
+    g.change(SkyScene(g, lambda: g.change(ResultScene(g, title, lines, scene.back_to_city, True, place=place)), "tidur"))

@@ -61,10 +61,10 @@ def _Ln(name):
 
 # jenis bangunan -> latar detail (320x180, dibesarkan 2x)
 LATAR = {"rumah": _Ln("rumah"), "kos": _Ln("kos"), "kedai": _Ln("kedai"), "warung": _L("warung"),
-         "kursus": _L("lab"), "karir": _L("kantor"), "kantor": _L("kantor"), "kantorpos": _L("kantorpos"),
+         "kursus": _L("kursus_in"), "karir": _L("kantor"), "kantor": _L("kantor"), "kantorpos": _L("kantorpos"),
          "masjid": _L("masjid", akad=False), "mall": _L("mal"), "pasar": _L("pasar"), "balai": _L("balai"),
          "terminal": _L("loket", kind="terminal"), "stasiun": _L("loket", kind="stasiun"),
-         "kapal": _L("loket", kind="kapal"), "ojol": _L("ojol_base"), "ronda": _L("pos_ronda"),
+         "kapal": _L("loket", kind="kapal"), "ojol": _L("ojol_base"), "ronda": _Ln("pos_ronda_hari"),
          "teman": _L("kontrakan"), "bengkel": _L("kerja_bengkel"), "klinik": _L("klinik")}
 OWN_NIGHT = ("rumah", "kos", "kedai", "ronda")
 # posisi kaki tuan rumah (koordinat tampilan 640x360)

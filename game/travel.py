@@ -197,23 +197,8 @@ class TransitScene(Scene):
             bg_bus(low, self.t)
             return
         if self.veh == "Kapal":
-            bl.gradient(low, (120, 180, 240), (210, 232, 250), 0, 110)
-            pygame.draw.rect(low, (50, 120, 190), (0, 110, W, 70))
-            for i in range(40):
-                x = (i * 37 - self.t) % W
-                y = 116 + (i * 13) % 60
-                pygame.draw.line(low, (120, 180, 230), (x, y), (x + 6, y))
-            bob = int(math.sin(self.t / 12) * 2)
-            bx, by = 70, 104 + bob
-            pygame.draw.polygon(low, (240, 240, 240), [(bx, by), (bx + 170, by), (bx + 155, by + 26), (bx + 12, by + 26)])
-            pygame.draw.rect(low, (200, 60, 60), (bx + 6, by + 18, 154, 5))
-            pygame.draw.rect(low, (236, 236, 236), (bx + 40, by - 24, 90, 24))
-            for k in range(6):
-                pygame.draw.rect(low, (90, 150, 210), (bx + 46 + k * 14, by - 18, 9, 8))
-            pygame.draw.rect(low, (40, 40, 48), (bx + 104, by - 40, 12, 16))
-            pygame.draw.rect(low, (200, 60, 60), (bx + 104, by - 40, 12, 4))
-            for k in range(3):
-                pygame.draw.circle(low, (230, 230, 230), (bx + 110 + k * 6 - (self.t // 3) % 12, by - 46 - k * 5), 3 + k)
+            import latar
+            latar.pelayaran(low, self.t)
             return
         # kereta: naik di peron -> perjalanan -> turun di stasiun tujuan
         if self.t < self.BOARD:
