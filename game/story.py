@@ -26,7 +26,7 @@ INTRO = [
     ("desa", "", "Desa Rejoso, sebuah desa di pulau kecil di seberang Pulau Jawa. Musim panen tahun ini gagal total."),
     ("rumah", "Ibu", "{N}... panen gagal, Bapakmu begitu. Adikmu juga butuh biaya sekolah.", [("diam", "Ibu")]),
     ("rumah", "{N}", "{N} mau merantau, Bu. Cari kerja di Jawa. {N} kan sudah lulus SMK."),
-    ("rumah", "Ibu", "Ini tabungan Ibu, cuma lima puluh ribu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
+    ("rumah", "Ibu", "[sedih]Ini tabungan Ibu, cuma lima puluh ribu. Kalau susah di sana, cari pamanmu, Darto, di Surabaya."),
     ("rumah", "{N}", "(Tiket kapal ke Jawa seratus lima puluh ribu. Belum bekal makan di jalan. Aku harus kerja dulu di sini.)"),
     ("rumah", "Ibu", "Sebelum berangkat, minta surat pengantar dulu ke Pak Kades di Balai Desa, ya."),
     ("desa", "", "TUJUAN: dapat kerja tetap sebelum hari ke-21."),
@@ -173,7 +173,7 @@ def eligible(st):
 # ------------------------------------------------------------------ hari baru
 PHONE = {
     3: ("Ibu", "Nak, sudah makan? Jangan lupa sholat. Ibu doakan dari rumah."),
-    6: ("Ibu", "Nak, adikmu butuh Rp 100.000 buat bayar buku. Kalau ada rezeki, kirim ya. "
+    6: ("Ibu", "[senyum]Nak, adikmu butuh Rp 100.000 buat bayar buku. Kalau ada rezeki, kirim ya. "
                "(Misi baru: Kiriman untuk Adik)"),
     8: ("Dimas", "Bro! Jangan lupa Job Fair di Mal Plaza Jakarta hari 10-12. Syarat lowongan Jakarta "
                  "jadi lebih ringan kalau datang!"),

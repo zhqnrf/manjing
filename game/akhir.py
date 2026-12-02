@@ -403,8 +403,8 @@ def darah(scene):
         ("ronda", "{N}", "[marah]SPP Dinda! Obat Ibu! Semua habis ke HP itu, Pak! SEMUANYA!"),
         ("ronda_ribut", "", "Bapak mendorongmu keras. Amarah yang ditahan bertahun-tahun meledak dalam satu malam."),
         ("ronda_ribut", "", "Teriakan. Dorongan. Benturan..."),
-        ("ronda_sunyi", "", "...lalu sunyi. Bapak tergeletak di lantai pos ronda. Tidak bergerak lagi."),
-        ("ronda_sunyi", "", "HP-nya masih menyala di lantai: 'Coba lagi, bonus menanti!'"),
+        ("ronda_sunyi", "", "...lalu sunyi. Bapak tergeletak di tanah depan pos ronda. Tidak bergerak lagi."),
+        ("ronda_sunyi", "", "HP-nya masih menyala di tanah: 'Coba lagi, bonus menanti!'"),
         ("ronda_sunyi", "{N}", "[kaget]Pak...? Pak, bangun... Pak! Aku nggak bermaksud... aku nggak..."),
         ("rusak", "", "Sirene. Lampu biru-merah memantul di dinding rumah-rumah Rejoso. Warga berkerumun."),
         ("rusak", "Polisi", "Saudara {N}, Anda kami amankan. Ikut kami ke kantor polisi."),
@@ -438,13 +438,13 @@ def bucin(scene):
     g = scene.game
     lines = [
         ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani."),
-        ("kota", "HRD", "[marah]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
+        ("kota", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
         ("kota", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk."),
-        ("kota", "Rani", "Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
+        ("kota", "Rani", "[normal]Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
         ("kota", "", "Story Rani malam itu: makan malam di hotel bintang lima, bersama lelaki berjam tangan emas."),
         ("desa", "Ibu", "[sedih](telepon) Nak... sudah tiga minggu nggak ada kabar. SPP Dinda nunggak. Kamu baik-baik saja?"),
         ("desa", "{N}", "[sedih](Aku tidak sanggup menjawab. Uangku habis. Utangku menumpuk. Aku malu pulang.)"),
-        ("desa", "", "Akhirnya kamu pulang naik bus paling murah. Tanpa oleh-oleh, tanpa pekerjaan, dengan utang atas namamu."),
+        ("desa", "", "Akhirnya kamu pulang naik kapal, tiket dek paling murah. Tanpa oleh-oleh, tanpa pekerjaan, dengan utang atas namamu."),
     ]
     debt = st.get("debt", 0)
     body = ("{N} menghabiskan uang, waktu, dan pekerjaannya demi menyenangkan Rani, lalu ditinggalkan saat semuanya habis."

@@ -553,7 +553,7 @@ class StreetScene(Scene):
                                  "sawah", int(3000 * self.pay()), self.timing_done("sawah")))
         if not st["flags"].get("darmo"):
             st["flags"]["darmo"] = True
-            self.say([("Pak Darmo", "{N}! Mau bantu panen? Bapak bayar per ikat padi yang rapi."),
+            self.say([("Pak Darmo", "[senyum]{N}! Mau bantu panen? Bapak bayar per ikat padi yang rapi."),
                       ("Pak Darmo", "Tekan SPASI pas penandanya di hijau. Kuning juga boleh, tapi kurang rapi.")],
                      start)
         else:
@@ -731,7 +731,7 @@ class StreetScene(Scene):
             st["flags"]["jali"] = True
             self.say([("Bang Jali", "Mau narik? Pakai motor pangkalan aja dulu."),
                       ("Bang Jali", "W/S atau Atas/Bawah buat pindah jalur. Ambil paket, hindari lubang & mobil!"),
-                      ("Bang Jali", "Bang Jali juga mangkal di Jakarta & Surabaya. Bayaran Jakarta paling gede!")], start)
+                      ("Bang Jali", "[senyum]Bang Jali juga mangkal di Jakarta & Surabaya. Bayaran Jakarta paling gede!")], start)
         else:
             start()
 
@@ -1086,7 +1086,7 @@ class StreetScene(Scene):
         if owner == "Paman Darto" and not f.get("paman"):
             f["paman"] = True
             st["skill"] = min(10, st["skill"] + 1)
-            self.say([("Paman Darto", "Lho, {N}?! Anaknya Mbakyu! Sudah besar kamu, Le!"),
+            self.say([("Paman Darto", "[ketawa]Lho, {N}?! Anaknya Mbakyu! Sudah besar kamu, Le!"),
                       ("Paman Darto", "Nginep sini saja, gratis. Rumah Paman rumahmu juga."),
                       ("Paman Darto", "Paman kerja di galangan kapal. Sini Paman ajari ngelas dasar sebentar."),
                       ("", "Kamu belajar mengelas dari Paman. Skill +1! Menginap di rumah Paman sekarang gratis."),
@@ -1096,7 +1096,7 @@ class StreetScene(Scene):
         key = "met_" + b["id"]
         if owner == "Bu Ratna" and not f.get(key):
             f[key] = True
-            self.say([("Bu Ratna", "Kamu temannya Dimas? Kamar kosong ada. Bayar per malam, "
+            self.say([("Bu Ratna", "[senyum]Kamu temannya Dimas? Kamar kosong ada. Bayar per malam, "
                                    f"{rupiah(cost)}, termasuk air & listrik."),
                       ("Bu Ratna", "Jangan pulang lewat jam 11 malam. Pagar Ibu kunci!")])
             return
@@ -1219,7 +1219,7 @@ class StreetScene(Scene):
                       ("", "Misi baru: Dompet Sari.")])
         elif f.get("sari_done") and not f.get("sari_thanks"):
             f["sari_thanks"] = True
-            self.say([("Sari", "Dompetku! Ya ampun, makasih banyak, Mas!"),
+            self.say([("Sari", "[ketawa]Dompetku! Ya ampun, makasih banyak, Mas!"),
                       ("Sari", "Kakakku HRD di Jakarta. Nanti aku titip namamu, ya. (Wawancara Jakarta lebih mudah!)")])
         else:
             self.say([("Sari", random.choice(["Job Fair di sini tiap hari ke-10 sampai 12, Mas.",
@@ -1264,7 +1264,7 @@ class StreetScene(Scene):
                                  "tambang", int(7500 * self.pay()), self.timing_done("tambang")))
         if not st["flags"].get("herman"):
             st["flags"]["herman"] = True
-            self.say([("Mandor Herman", "Anak baru? Pakai helm, jangan jalan di belakang ekskavator!"),
+            self.say([("Mandor Herman", "[normal]Anak baru? Pakai helm, jangan jalan di belakang ekskavator!"),
                       ("Mandor Herman", "Dibayar per bak truk. Paling capek se-pulau, tapi paling gede juga."),
                       ("{N}", "(Tujuh ribu lima ratus per bak... lumayan buat cicil utang Bapak.)")], start)
         else:
@@ -1283,7 +1283,7 @@ class StreetScene(Scene):
         if not st["flags"].get("lansau"):
             st["flags"]["lansau"] = True
             self.say([("Pak Lansau", "Mau ikut panen? Pakai egrek ini, tarik tandannya yang sudah oranye."),
-                      ("Pak Lansau", "Hati-hati, durinya tajam. Dibayar per tandan.")], start)
+                      ("Pak Lansau", "[normal]Hati-hati, durinya tajam. Dibayar per tandan.")], start)
         else:
             start()
 

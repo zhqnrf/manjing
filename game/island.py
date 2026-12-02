@@ -705,7 +705,7 @@ class IslandScene(citymod.StreetScene):
         if worked:
             status, col = "Sudah masuk kerja hari ini", (120, 220, 140)
         elif st["slot"] < 2:
-            status, col = f"MASUK KERJA SEKARANG di Pusat Karir {world.CITIES[c['city']]['name']}", (255, 200, 80)
+            status, col = f"MASUK KERJA SEKARANG di {c['name']}, {world.CITIES[c['city']]['name']}", (255, 200, 80)
         else:
             status, col = "Kantor tutup. Besok pagi masuk kerja.", (200, 200, 220)
         pay = st.get("salary_day")

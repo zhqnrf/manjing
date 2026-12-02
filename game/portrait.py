@@ -142,7 +142,7 @@ def make(spec, expr="normal"):
             fill_rect(c, ex - 1, ey, 2, 2, iris)
             c.line([(ex - 4, ey - 1), (ex + 4, ey - 1)], D)
         else:
-            h = 5 if expr == "kaget" else 4
+            h = 5 if expr == "kaget" else (3 if expr == "marah" else 4)
             fill_rect(c, ex - 4, ey - 1, 9, h, (250, 250, 246))
             fill_rect(c, ex - 1, ey - 1, 4, h, iris)
             fill_rect(c, ex, ey, 2, 2, (20, 14, 16))
@@ -152,16 +152,23 @@ def make(spec, expr="normal"):
             c.line([(ex - 4, ey - 3), (ex + 4, ey - 3)], D)
             c.dot(ex + side * 6, ey - 3, D)
             c.line([(ex - 3, ey + h - 1), (ex + 3, ey + h - 1)], mats["skin"][1])
+            if expr == "marah":                     # kelopak berat, miring turun ke arah hidung
+                for k in range(5):
+                    xx = ex - side * 5 + side * k * 2
+                    for yy in range(ey - 3, ey + (1 if k < 2 else 0)):
+                        c.dot(xx, yy, sk[2])
+                        c.dot(xx + side, yy, sk[2])
+                c.line([(ex - side * 5, ey), (ex + side * 5, ey - 2)], D)
         # alis
         if expr == "marah":
-            pts = [(ex - side * 5, ey - 5), (ex + side * 5, ey - 9)]
+            pts = [(ex - side * 5, ey - 3), (ex + side * 5, ey - 10)]
         elif expr in ("sedih",):
             pts = [(ex - side * 5, ey - 9), (ex + side * 5, ey - 5)]
         elif expr == "kaget":
             pts = [(ex - 5, ey - 8), (ex, ey - 9), (ex + 5, ey - 8)]
         else:
             pts = [(ex - 5, ey - 7), (ex, ey - 8), (ex + 5, ey - 7)]
-        for k in range(thick):
+        for k in range(thick + (1 if expr == "marah" else 0)):
             c.line([(x, y + k) for x, y in pts], brow)
     # hidung (3/4 sedikit)
     c.line([(cx + 2, ey + 3), (cx + 3, ey + 9)], sk[1])
@@ -198,10 +205,19 @@ def make(spec, expr="normal"):
         c.line([(cx - 6, my), (cx - 4, my + 2), (cx + 4, my + 2), (cx + 6, my)], mc)
         fill_rect(c, cx - 3, my + 1, 7, 1, (250, 248, 240))
     elif expr == "marah":
-        fill_rect(c, cx - 6, my, 13, 4, (250, 248, 240))
-        c.line([(cx - 6, my + 2), (cx + 6, my + 2)], (150, 140, 140))
-        c.line([(cx - 7, my - 1), (cx + 7, my - 1)], D)
-        c.line([(cx - 7, my + 4), (cx + 7, my + 4)], D)
+        fill_rect(c, cx - 7, my, 15, 5, (90, 24, 34))
+        fill_rect(c, cx - 5, my + 1, 11, 3, (250, 248, 240))
+        c.line([(cx - 5, my + 2), (cx + 5, my + 2)], (160, 150, 150))
+        c.line([(cx - 8, my + 3), (cx - 6, my), (cx + 6, my), (cx + 8, my + 3)], D)
+        c.line([(cx - 6, my + 5), (cx + 6, my + 5)], D)
+        c.line([(cx - 1, ey - 8), (cx - 1, ey - 5)], sk[1])           # kerutan di antara alis
+        c.line([(cx + 1, ey - 8), (cx + 1, ey - 5)], sk[1])
+        vx, vy = cx + 13, ey - 14                                      # tanda urat kesal
+        for a, b in (((vx - 3, vy - 1), (vx - 1, vy - 1)), ((vx + 1, vy - 1), (vx + 3, vy - 1)),
+                     ((vx - 3, vy + 1), (vx - 1, vy + 1)), ((vx + 1, vy + 1), (vx + 3, vy + 1)),
+                     ((vx - 1, vy - 3), (vx - 1, vy - 2)), ((vx + 1, vy - 3), (vx + 1, vy - 2)),
+                     ((vx - 1, vy + 2), (vx - 1, vy + 3)), ((vx + 1, vy + 2), (vx + 1, vy + 3))):
+            c.line([a, b], (220, 40, 40))
     elif expr == "kaget":
         fill_rect(c, cx - 3, my - 1, 6, 6, (90, 24, 34))
         c.line([(cx - 3, my - 2), (cx + 2, my - 2)], D)
@@ -350,6 +366,9 @@ SPECS.update({
                       "cloth": (160, 120, 40), "top": "batik", "mustache": True, "jaw": 3.0},
     "Bu Wati": {"skin": (210, 160, 116), "hat": "hijab", "hatc": (200, 180, 210), "cloth": (150, 110, 160),
                 "top": "batik", "face_w": 19},
+    "Polisi": {"skin": (196, 144, 100), "hair": (24, 20, 20), "hairstyle": "rapi", "hat": "topi",
+               "hatc": (60, 46, 34), "cloth": (150, 112, 70), "top": "seragam", "mustache": True, "jaw": 2.9,
+               "blush": False},
     "Kang Ujang": {"skin": (196, 140, 96), "hair": (30, 24, 22), "hairstyle": "gondrong",
                    "cloth": (120, 40, 40), "top": "jaket", "mustache": True, "brow_w": 3, "blush": False},
 })
@@ -403,8 +422,8 @@ def has(name, player=None):
 
 
 _MOOD = [
-    ("ketawa", ("hahaha", "hehehe", "wkwk", "alhamdulillah", "selamat!", "akhirnya", "wih", "!!")),
-    ("marah", ("woi", "bayar", "angkat kaki", "telat?", "kudu", "rek! mlaku", "uang keamanan", "jangan pulang")),
+    ("ketawa", ("hahaha", "hehehe", "hehe", "wkwk", "alhamdulillah", "selamat!", "akhirnya", "wih", "!!")),
+    ("marah", ("woi", "angkat kaki", "telat?", "kudu", "rek! mlaku", "uang keamanan", "jangan pulang")),
     ("sedih", ("menangis", "tersedu", "terisak", "nangis", "ampun", "maaf", "dicopet", "gagal", "nggak kuat",
                "belum bisa", "kesulitan", "lapar", "malu")),
     ("kaget", ("hei!", "lho", "copeeet", "?!", "ya ampun", "dompetku")),

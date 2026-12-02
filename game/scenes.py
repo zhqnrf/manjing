@@ -130,20 +130,8 @@ def bg_sky(low, top, bottom):
 
 
 def bg_desa(low, t, people=True):
-    bg_sky(low, (120, 190, 250), (230, 240, 255))
-    pygame.draw.circle(low, (255, 240, 170), (260, 35), 14)
-    pygame.draw.polygon(low, (90, 140, 110), [(0, 110), (70, 50), (150, 110)])
-    pygame.draw.polygon(low, (70, 120, 95), [(100, 110), (190, 40), (290, 110)])
-    pygame.draw.polygon(low, (90, 140, 110), [(230, 110), (300, 65), (360, 110)])
-    pygame.draw.rect(low, (110, 170, 70), (0, 110, W, 70))
-    for i in range(8):
-        pygame.draw.line(low, (90, 150, 55), (0, 116 + i * 8), (W, 116 + i * 8))
-    # rumah
-    pygame.draw.rect(low, (170, 120, 80), (30, 100, 60, 40))
-    pygame.draw.polygon(low, (150, 60, 50), [(24, 100), (60, 78), (96, 100)])
-    pygame.draw.rect(low, (90, 60, 40), (52, 116, 14, 24))
-    pygame.draw.rect(low, (200, 230, 250), (36, 108, 10, 8))
-    pygame.draw.rect(low, (200, 120, 70), (0, 140, W, 40))
+    import latar
+    latar.desa(low, t)
     if not people:
         return
     sp.draw_person(low, data.LOOK_IBU, 140, 150, "idle", (t // 30) % 2, 1)
@@ -195,16 +183,11 @@ def skyline(low, offset, color, seed, base, minh, maxh):
     return blocks
 
 
-def bg_kota(low, t):
-    bg_sky(low, (250, 170, 110), (255, 220, 160))
-    skyline(low, t * 0.2, (190, 120, 110), 3, 140, 30, 90)
-    skyline(low, t * 0.4, (150, 90, 90), 7, 140, 20, 60)
-    pygame.draw.rect(low, (120, 120, 125), (0, 140, W, 10))
-    pygame.draw.rect(low, (55, 55, 60), (0, 150, W, 30))
-    # terminal
-    pygame.draw.rect(low, (90, 130, 160), (20, 95, 120, 45))
-    pygame.draw.rect(low, (60, 90, 120), (14, 90, 132, 6))
-    pygame.draw.rect(low, (230, 230, 230), (40, 100, 80, 10))
+def bg_kota(low, t, people=True):
+    import latar
+    latar.kota(low, t)
+    if not people:
+        return
     sp.draw_person(low, data.PLAYER_LOOK, 180, 146, "idle", (t // 30) % 2, -1)
     sp.draw_person(low, data.LOOK_RATNA, 205, 146, "idle", (t // 30) % 2, -1)
 
@@ -251,6 +234,32 @@ class DialogScene(Scene):
         self.enter_line()
 
     STAGES = ("rumah",)
+    CAST_BG = {"desa": (140, 165, 150), "kota": (205, 180, 146)}      # x lawan bicara, x kamu, y kaki
+
+    def partner(self, bg):
+        """Lawan bicara yang berdiri di latar: pembicara terakhir yang bukan kamu/narator."""
+        import world
+        for i in range(self.k, -1, -1):
+            if self.lines[i][0] != bg:
+                break
+            w = self.lines[i][1]
+            if w and w != self.name and w in world.LOOKS:
+                return w
+        return "Ibu" if bg == "desa" else None
+
+    def draw_cast(self, low, bg):
+        import portrait
+        import world
+        ox, px, y = self.CAST_BG[bg]
+        _, who, msg = self.lines[self.k]
+        mood = {"marah": "marah", "sedih": "sedih", "kaget": "takut"}.get(portrait.auto_expr(who, msg)) if who else None
+        other = self.partner(bg)
+        fr = (self.t // 30) % 2
+        if other:
+            look = world.LOOKS[other] | ({"mood": mood} if who == other and mood else {})
+            sp.draw_person(low, look, ox, y, "idle", fr, -1 if ox > px else 1)
+        me = data.PLAYER_LOOK | ({"mood": mood} if who == self.name and mood else {})
+        sp.draw_person(low, me, px, y, "idle", fr, 1 if ox > px else -1)
 
     def enter_line(self):
         """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""
@@ -306,6 +315,9 @@ class DialogScene(Scene):
         bg = self.lines[self.k][0]
         if self.stage is not None and bg in self.STAGES:
             self.stage.draw(low, self.t)
+        elif bg in self.CAST_BG:
+            BACKGROUNDS[bg](low, self.t, people=False)
+            self.draw_cast(low, bg)
         else:
             BACKGROUNDS.get(bg, bg_kota)(low, self.t)
         low.scroll(0, -30)

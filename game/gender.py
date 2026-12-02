@@ -128,19 +128,19 @@ def opening(st):
              [("gebrak", "Bapak")]),
             ("rumah", "Bapak", "Juragan Harto mau bantu lunasi semuanya. Asal kamu mau jadi istri keduanya.",
              [("tunjuk", "Bapak")]),
-            ("rumah", "Ibu", "PAK! Dia anakmu, bukan barang dagangan!", [("diam", "Ibu"), ("dekati:{N}", "Ibu")]),
+            ("rumah", "Ibu", "[marah]PAK! Dia anakmu, bukan barang dagangan!", [("diam", "Ibu"), ("dekati:{N}", "Ibu")]),
             ("rumah", "Bapak", "Terserah! Pilih: kawin sama Harto, atau kamu kerja dan bayar utang Bapak!",
              [("tunjuk", "Bapak")]),
             ("rumah", "", "Bapak pergi lagi dan membanting pintu. Dinda menangis di balik tirai.",
              [("pergi", "Bapak"), ("nangis", "Dinda")]),
-            ("rumah", "Ibu", "(memeluk {N}) Ibu nggak akan biarkan kamu dijual, Nak. Sampai kapan pun.",
+            ("rumah", "Ibu", "[sedih](memeluk {N}) Ibu nggak akan biarkan kamu dijual, Nak. Sampai kapan pun.",
              [("peluk:{N}", "Ibu"), ("nangis", "Ibu")]),
             ("rumah", "{N}", "(Aku tidak akan dijual. Aku akan cari kerja sendiri, bayar semuanya dengan tanganku.)", []),
         ]
     return [
         ("rumah", "", "Malam itu, Ibu dan {N} sedang makan malam. Lalu pintu didobrak dari luar.", [("masuk", "Bapak")]),
         ("rumah", "Bapak", "{N}! Kamu sudah lulus SMK kok masih di rumah?! Makan, tidur, numpang!", [("tunjuk", "Bapak")]),
-        ("rumah", "Ibu", "Pak, pelan-pelan... anak-anak sudah tidur.", [("gemetar", "Ibu")]),
+        ("rumah", "Ibu", "[sedih]Pak, pelan-pelan... anak-anak sudah tidur.", [("gemetar", "Ibu")]),
         ("rumah", "Bapak", "Utang Bapak di aplikasi sudah dua setengah juta! Penagihnya telepon tiap jam!",
          [("mondar", "Bapak")]),
         ("rumah", "{N}", "Utang buat apa, Pak? Judi lagi?", []),
@@ -170,7 +170,7 @@ def dijodohkan(scene):
             st["rep"] += 2
             scene.say([("{N}", "Pak. Aku bukan alat bayar utang. Aku kerja. Aku yang akan cicil utang Bapak."),
                        ("Bapak", "Anak tidak tahu diri! Mulai hari ini jangan pulang ke rumah ini!"),
-                       ("Ibu", "(merebut telepon) Kalau anakku tidak boleh pulang, Ibu juga ikut pergi, Pak!"),
+                       ("Ibu", "[marah](merebut telepon) Kalau anakku tidak boleh pulang, Ibu juga ikut pergi, Pak!"),
                        ("", "Untuk pertama kalinya, Bapak terdiam. Lalu sambungan terputus."),
                        ("Ibu", "(pesan, larut malam) Nak, Ibu nggak akan biarkan kamu dijual. Sampai kapan pun."),
                        ("", "Reputasi +2.")], lambda: saga.check_progress(scene))
@@ -206,31 +206,31 @@ def penjamin(scene):
                        ("{N}", "(Lagi-lagi aku yang menanggung. Sampai kapan?)")], lambda: saga.check_progress(scene))
     scene.say([("", "SMS masuk: \"Selamat! Pinjaman Rp 1.000.000 Anda sebagai PENJAMIN telah disetujui.\""),
                ("{N}", "Penjamin? Aku nggak pernah daftar apa-apa!"),
-               ("Bapak", "(telepon) Oh, itu. Bapak pinjam KTP-mu waktu kamu pulang. Kamu kan anak laki-laki, wajar."),
-               ("Bapak", "Tenang, nanti Bapak bayar. Kalau menang.")],
+               ("Bapak", "[normal](telepon) Oh, itu. Bapak pinjam KTP-mu waktu kamu pulang. Kamu kan anak laki-laki, wajar."),
+               ("Bapak", "[ketawa]Tenang, nanti Bapak bayar. Kalau menang.")],
               lambda: saga._menu(scene, "KTP-MU DIPAKAI BAPAK", [
                   ("Laporkan & blokir data KTP", "lapor"),
                   ("Diam saja, tanggung utangnya (+Rp 1 juta)", "diam")], pick))
 
 
-HAMIL_P = [("Bagas", "Sayang, kamu pucat banget seminggu ini. Kita ke bidan, ya."),
+HAMIL_P = [("Bagas", "[sedih]Sayang, kamu pucat banget seminggu ini. Kita ke bidan, ya."),
            ("", "Bidan tersenyum sambil menunjukkan hasil tes. Dua garis merah."),
            ("{N}", "Aku... hamil? Ya Allah... aku mau jadi ibu!"),
-           ("Bagas", "(berlutut, memelukmu) Mulai hari ini kamu nggak boleh angkat galon. Aku yang angkat semuanya."),
+           ("Bagas", "[ketawa](berlutut, memelukmu) Mulai hari ini kamu nggak boleh angkat galon. Aku yang angkat semuanya."),
            ("{N}", "(Anak ini tidak akan pernah melihat ibunya dibentak. Aku janji.)"),
-           ("Ibu", "(di telepon, menangis bahagia) Ibu mau jadi nenek! Nanti Ibu yang ajari kamu bikin bubur bayi!")]
+           ("Ibu", "[ketawa](di telepon, menangis bahagia) Ibu mau jadi nenek! Nanti Ibu yang ajari kamu bikin bubur bayi!")]
 
 
 def propose_lines_p(bapak):
     lines = [
         ("kota", "", "Malam itu, kedai sudah tutup. Lampu gantung masih menyala."),
-        ("kota", "Bagas", "{N}. Aku cuma tukang roti. Tanganku bau mentega, tabunganku nggak banyak."),
-        ("kota", "Bagas", "Tapi aku nggak akan pernah minta kamu berhenti kirim uang ke Ibumu. Keluargamu keluargaku juga."),
+        ("kota", "Bagas", "[senyum]{N}. Aku cuma tukang roti. Tanganku bau mentega, tabunganku nggak banyak."),
+        ("kota", "Bagas", "[senyum]Tapi aku nggak akan pernah minta kamu berhenti kirim uang ke Ibumu. Keluargamu keluargaku juga."),
         ("kota", "Bagas", "Maukah kamu menikah denganku?"),
-        ("kota", "{N}", "...Kamu tahu itu satu-satunya kalimat yang aku butuhin? Iya. Aku mau."),
+        ("kota", "{N}", "[senyum]...Kamu tahu itu satu-satunya kalimat yang aku butuhin? Iya. Aku mau."),
         ("kota", "", "Seminggu kemudian, Bagas dan ibunya, Bu Wati, datang melamar ke Desa Rejoso."),
-        ("desa", "Bu Wati", "Bu, kami datang dengan niat baik. Anak saya tidak punya banyak, tapi hatinya lurus."),
-        ("desa", "Ibu", "Bu Wati... buat saya itu sudah lebih dari cukup."),
+        ("desa", "Bu Wati", "[senyum]Bu, kami datang dengan niat baik. Anak saya tidak punya banyak, tapi hatinya lurus."),
+        ("desa", "Ibu", "[sedih]Bu Wati... buat saya itu sudah lebih dari cukup."),
         ("desa", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Rejoso. Sederhana, tapi penuh."),
         ("desa", "", "\"Saya terima nikahnya {N}...\" Suara Bagas bergetar. \"SAH!\" seru para saksi."),
         ("desa", "", "Ibu duduk di sebelahmu, memegangi tanganmu erat-erat. Lalu bahunya mulai berguncang."),
@@ -240,11 +240,11 @@ def propose_lines_p(bapak):
         ("desa", "{N}", "Bu, semua ini karena Ibu. Ibu yang dulu bilang aku bukan barang dagangan."),
         ("desa", "Ibu", "(sambil terisak) Bagas... titip anak Ibu, ya. Dia keras kepala, tapi hatinya baik sekali."),
         ("desa", "Bagas", "(ikut menangis) Iya, Bu. Mulai hari ini, Bagas juga anak Ibu."),
-        ("desa", "Dinda", "Kak Bagas! Selamat datang di keluarga kami! ...Aduh, Dinda jadi ikut nangis."),
+        ("desa", "Dinda", "[ketawa]Kak Bagas! Selamat datang di keluarga kami! ...Aduh, Dinda jadi ikut nangis."),
     ]
     if bapak:
         lines += [("desa", "", "Yang menjadi wali nikahmu... Bapak. Berkemeja bersih, suaranya parau."),
-                  ("desa", "Bapak", "(memelukmu) Maafkan Bapak, Nak. Bapak pernah mau menjualmu. Bapak malu seumur hidup."),
+                  ("desa", "Bapak", "[sedih](memelukmu) Maafkan Bapak, Nak. Bapak pernah mau menjualmu. Bapak malu seumur hidup."),
                   ("desa", "", "Untuk pertama kalinya dalam hidupmu, kamu melihat Bapak menangis.")]
     else:
         lines += [("desa", "", "Bapak tidak datang. Pak Kades yang menjadi wali hakim."),
@@ -255,5 +255,5 @@ def propose_lines_p(bapak):
 
 JODOH_END = [("desa", "", "Pesta di rumah Juragan Harto berlangsung tiga hari tiga malam. Utang Bapak lunas."),
              ("desa", "", "Kamu tinggal di rumah besar. Tidak boleh keluar tanpa izin. Tidak boleh bekerja."),
-             ("desa", "Dinda", "(berbisik di dapur) Kak... Kakak bahagia?"),
-             ("desa", "{N}", "(Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)")]
+             ("desa", "Dinda", "[sedih](berbisik di dapur) Kak... Kakak bahagia?"),
+             ("desa", "{N}", "[sedih](Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)")]

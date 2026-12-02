@@ -79,12 +79,12 @@ def sarip_lines(st):
     f["sarip_titip"] = True
     return [
         ("", "Di dek kapal, seorang bapak tua bercaping duduk di sebelahmu, mengupas jeruk."),
-        ("Pak Sarip", "Pertama kali nyeberang, Le? Kelihatan dari tasmu. Diikat rafia tiga lapis."),
+        ("Pak Sarip", "[senyum]Pertama kali nyeberang, Le? Kelihatan dari tasmu. Diikat rafia tiga lapis."),
         ("{N}", "Hehe, iya, Pak. Mau cari kerja di Jawa."),
         ("Pak Sarip", "Saya dulu juga begitu. Empat puluh tahun lalu. Sekarang saya bolak-balik jualan ikan asin."),
         ("Pak Sarip", "Pesan saya satu: jangan malu kerja kasar, tapi jangan mau kerja haram. Itu saja."),
         ("Pak Sarip", "Oh ya... boleh saya titip surat? Buat anak saya, Yusuf, di Jakarta."),
-        ("Pak Sarip", "Sudah tiga Lebaran dia nggak pulang. Nomornya ganti. Saya cuma tahu dia kerja dekat Kantor Pos Jakarta."),
+        ("Pak Sarip", "[sedih]Sudah tiga Lebaran dia nggak pulang. Nomornya ganti. Saya cuma tahu dia kerja dekat Kantor Pos Jakarta."),
         ("{N}", "Boleh, Pak. Nanti saya antar."),
         ("", "Misi sampingan baru: Titipan Pak Sarip."),
     ]
@@ -105,10 +105,10 @@ def at_kantorpos(scene, b):
         ("Yusuf", "Saya Yusuf. Ada apa, Mas?"),
         ("{N}", "Ada surat dari bapakmu. Dititip di kapal."),
         ("", "Yusuf membaca suratnya pelan. Tangannya gemetar."),
-        ("Yusuf", "\"Le, Bapak nggak minta apa-apa. Bapak cuma mau dengar suaramu.\""),
+        ("Yusuf", "[sedih]\"Le, Bapak nggak minta apa-apa. Bapak cuma mau dengar suaramu.\""),
         ("Yusuf", "Saya malu, Mas. Saya pernah janji pulang bawa uang banyak. Ternyata hidup di sini berat."),
         ("{N}", "Bapakmu nggak nunggu uang. Dia nunggu kamu."),
-        ("Yusuf", "(menangis) Lebaran ini saya pulang. Pasti. Ini, Mas, sekadar ongkos. Jangan ditolak."),
+        ("Yusuf", "[sedih](menangis) Lebaran ini saya pulang. Pasti. Ini, Mas, sekadar ongkos. Jangan ditolak."),
         ("", "Uang +Rp 100.000, Reputasi +2. Misi Titipan Pak Sarip selesai."),
     ])
     return True
@@ -119,13 +119,13 @@ AYU = [
     [("Mbak Ayu", "Kamu dari Rejoso? Wah, tetangga pulau! Aku dulu sepuluh tahun di Jakarta, kerja di pabrik garmen."),
      ("Mbak Ayu", "Shift malam, lembur, tidur di mes berdelapan. Gajinya kukirim semua ke rumah."),
      ("{N}", "Terus kenapa pulang, Mbak?")],
-    [("Mbak Ayu", "Ibuku sakit. Aku pulang buat jaga. Waktu itu rasanya kayak kalah. Semua orang nanya: kok balik?"),
+    [("Mbak Ayu", "[sedih]Ibuku sakit. Aku pulang buat jaga. Waktu itu rasanya kayak kalah. Semua orang nanya: kok balik?"),
      ("Mbak Ayu", "Tapi tiap sore aku duduk di pantai ini. Lihat turis datang, bingung cari makan."),
      ("Mbak Ayu", "Jadi aku masak. Satu meja, dua meja... sekarang kafe ini.")],
-    [("Mbak Ayu", "Ibuku meninggal dua tahun lalu. Sempat makan di kafe ini tiap hari, duduk di meja dekat jendela itu."),
-     ("Mbak Ayu", "Merantau itu bukan soal pergi sejauh mungkin, {N}. Tapi soal tahu kapan harus pulang."),
+    [("Mbak Ayu", "[sedih]Ibuku meninggal dua tahun lalu. Sempat makan di kafe ini tiap hari, duduk di meja dekat jendela itu."),
+     ("Mbak Ayu", "[senyum]Merantau itu bukan soal pergi sejauh mungkin, {N}. Tapi soal tahu kapan harus pulang."),
      ("{N}", "(Aku harus ingat ini.)"),
-     ("Mbak Ayu", "Nanti kalau sudah sukses, ajak keluargamu liburan ke sini. Homestay gratis buat tetangga pulau!")],
+     ("Mbak Ayu", "[ketawa]Nanti kalau sudah sukses, ajak keluargamu liburan ke sini. Homestay gratis buat tetangga pulau!")],
 ]
 
 
@@ -164,18 +164,18 @@ def liburan(scene):
     st["rep"] += 3
     lines = [
         ("", "Akhir pekan panjang. Kalian berlima naik kapal ke Nusa Indah."),
-        ("Ibu", "Ya Allah... airnya bening sekali. Ibu seumur hidup belum pernah lihat laut sebiru ini."),
-        ("Dinda", "Kak Laras! Ayo foto di dermaga! Kak, pegang HP-nya!"),
-        ("Laras", "Aku bawa kue lumpur sekotak. Buat Mbak Ayu juga, katanya dulu kamu sering diceritain."),
+        ("Ibu", "[senyum]Ya Allah... airnya bening sekali. Ibu seumur hidup belum pernah lihat laut sebiru ini."),
+        ("Dinda", "[ketawa]Kak Laras! Ayo foto di dermaga! Kak, pegang HP-nya!"),
+        ("Laras", "[senyum]Aku bawa kue lumpur sekotak. Buat Mbak Ayu juga, katanya dulu kamu sering diceritain."),
         ("Mbak Ayu", "Jadi ini keluargamu, {N}! Selamat datang. Homestay-nya gratis, sesuai janji."),
     ]
     if f.get("bapak_berubah"):
-        lines.append(("Bapak", "(duduk di pasir, lama diam) Bapak dulu janji ngajak Ibumu ke tempat begini. Tiga puluh tahun lalu."))
-        lines.append(("Ibu", "Telat, Pak. Tapi nggak apa-apa. Yang penting sampai."))
+        lines.append(("Bapak", "[sedih](duduk di pasir, lama diam) Bapak dulu janji ngajak Ibumu ke tempat begini. Tiga puluh tahun lalu."))
+        lines.append(("Ibu", "[senyum]Telat, Pak. Tapi nggak apa-apa. Yang penting sampai."))
     lines += [
         ("", "Malamnya, Ibu duduk di sebelahmu, menatap ombak."),
         ("Ibu", "Nak, dulu Ibu takut kamu merantau. Takut kamu jadi keras, lupa rumah."),
-        ("Ibu", "Ternyata kamu malah bawa rumah ini ke mana-mana."),
+        ("Ibu", "[senyum]Ternyata kamu malah bawa rumah ini ke mana-mana."),
         ("{N}", "(Gelang manik dari Dinda masih kupakai. Sudah pudar, tapi masih utuh.)"),
         ("", "Liburan keluarga selesai. Reputasi +3. Kenangan ini akan muncul di ending."),
     ]
@@ -218,14 +218,14 @@ def run_event(scene, ev):
             if v == "pinjam":
                 st["money"] -= 300000
                 f["dimas_pinjam"] = True
-                scene.say([("Dimas", "Makasih, bro! Sumpah minggu depan balik dua kali lipat!"),
+                scene.say([("Dimas", "[ketawa]Makasih, bro! Sumpah minggu depan balik dua kali lipat!"),
                            ("{N}", "(Kalimat yang sama persis dengan Bapak. Perasaanku nggak enak.)")])
             elif v == "tegur":
                 f["dimas_tegur"] = True
                 st["rep"] += 1
                 scene.say([("{N}", "Dim. Dengar aku. Bapakku hancur gara-gara ini. Keluargaku yang nanggung."),
                            ("{N}", "Aku nggak akan kasih uang. Tapi aku temani kamu. Hapus aplikasinya sekarang, di depanku."),
-                           ("Dimas", "...Kamu nggak ngerti, bro. Aku udah kalah delapan juta. Kalau berhenti, uangnya hilang."),
+                           ("Dimas", "[sedih]...Kamu nggak ngerti, bro. Aku udah kalah delapan juta. Kalau berhenti, uangnya hilang."),
                            ("{N}", "Uangnya sudah hilang, Dim. Yang belum hilang itu kamu."),
                            ("", "Dimas lama diam. Lalu, dengan tangan gemetar, ia menekan \"hapus\"."),
                            ("Dimas", "Temani aku ke Ustadz Hasan, ya. Atau ke mana kek. Aku nggak kuat sendiri."),
@@ -233,9 +233,9 @@ def run_event(scene, ev):
             else:
                 f["dimas_cuek"] = True
                 scene.say([("{N}", "Maaf, Dim. Aku lagi pusing urusan sendiri."),
-                           ("Dimas", "Oh. Iya. Santai, bro.")])
+                           ("Dimas", "[sedih]Oh. Iya. Santai, bro.")])
         scene.say([("", "Malam-malam, Dimas datang ke kosmu. Matanya merah, HP di tangannya terus menyala."),
-                   ("Dimas", "Bro... pinjem tiga ratus. Buat modal. Tadi hampir jackpot, tinggal satu putaran lagi."),
+                   ("Dimas", "[normal]Bro... pinjem tiga ratus. Buat modal. Tadi hampir jackpot, tinggal satu putaran lagi."),
                    ("{N}", "Judi online, Dim?"),
                    ("Dimas", "Bukan judi! Ini slot... ya, ini cuma permainan. Pokoknya pasti balik!")],
                   lambda: _menu(scene, "DIMAS MINTA PINJAMAN", [
@@ -246,9 +246,9 @@ def run_event(scene, ev):
     elif ev == "dimas_lanjut":
         if f.get("dimas_tegur"):
             f["dimas_sembuh"] = True
-            scene.say([("Dimas", "Bro! Dua minggu bersih! Aku ikut kelompok dukungan di masjid tiap Kamis."),
-                       ("Dimas", "Utangku masih ada, tapi aku nyicil pakai gaji, bukan pakai harapan."),
-                       ("Dimas", "Kalau suatu hari kamu butuh tenaga, panggil aku. Apa pun.")])
+            scene.say([("Dimas", "[ketawa]Bro! Dua minggu bersih! Aku ikut kelompok dukungan di masjid tiap Kamis."),
+                       ("Dimas", "[senyum]Utangku masih ada, tapi aku nyicil pakai gaji, bukan pakai harapan."),
+                       ("Dimas", "[senyum]Kalau suatu hari kamu butuh tenaga, panggil aku. Apa pun.")])
         elif f.get("dimas_pinjam"):
             f["dimas_kabur"] = True
             scene.say([("", "Kabar dari Bu Ratna: Dimas pergi dari kos tengah malam. Menunggak tiga bulan."),
@@ -264,30 +264,30 @@ def run_event(scene, ev):
                 st["money"] -= 150000
                 f["dinda_juara"] = True
                 st["work_days"] = max(0, st.get("work_days", 0) - 1)
-                scene.say([("", "Kamu izin kerja sehari dan naik bus malam ke kota kabupaten."),
+                scene.say([("", "Kamu izin kerja sehari dan naik kapal malam pulang ke kota kabupaten."),
                            ("", "Aula sekolah penuh. Dinda berdiri di panggung, menjawab soal terakhir."),
-                           ("Dinda", "(melihatmu di kursi belakang, langsung tersenyum lebar)"),
-                           ("", "JUARA SATU! Tim SMP Rejoso juara cerdas cermat tingkat kabupaten!"),
-                           ("Dinda", "Kak! Kakak dateng! Dinda kira Kakak sibuk kerja! (memeluk, menangis)"),
-                           ("Ibu", "Dinda dari tadi lihat pintu terus. Nungguin kamu."),
+                           ("Dinda", "[senyum](melihatmu di kursi belakang, langsung tersenyum lebar)"),
+                           ("", "JUARA SATU! Tim SMA Rejoso juara cerdas cermat tingkat kabupaten!"),
+                           ("Dinda", "[ketawa]Kak! Kakak dateng! Dinda kira Kakak sibuk kerja! (memeluk, menangis)"),
+                           ("Ibu", "[senyum]Dinda dari tadi lihat pintu terus. Nungguin kamu."),
                            ("", "Sehari kerja hilang dari hitungan gaji minggu ini. Tapi ada yang lebih penting.")])
             elif v == "kirim":
                 st["money"] -= 150000
                 f["dinda_juara"] = True
                 f["dinda_sendiri"] = True
                 scene.say([("{N}", "(Telepon) Din, Kakak nggak bisa izin. Uang ongkos sudah Kakak kirim, ya."),
-                           ("Dinda", "Iya, Kak... nggak apa-apa. Dinda ngerti kok."),
+                           ("Dinda", "[sedih]Iya, Kak... nggak apa-apa. Dinda ngerti kok."),
                            ("", "Malamnya: \"KAK!!! DINDA JUARA SATU!!!\" disertai foto piala yang sedikit buram."),
                            ("{N}", "(Aku senang. Tapi aku tidak ada di sana.)")])
             else:
                 f["dinda_batal"] = True
                 r_["dinda"] = r_.get("dinda", 50) - 10
                 scene.say([("{N}", "Din, maaf. Bulan ini berat. Kakak belum bisa."),
-                           ("Dinda", "...Iya, Kak. Nanti tahun depan masih ada lomba lagi kok."),
-                           ("Ibu", "(pesan) Dinda nggak nangis di depan Ibu. Tapi bantalnya basah tadi pagi.")])
-        scene.say([("Dinda", "(telepon) Kak! Dinda kepilih wakil sekolah buat lomba cerdas cermat kabupaten!"),
+                           ("Dinda", "[sedih]...Iya, Kak. Nanti tahun depan masih ada lomba lagi kok."),
+                           ("Ibu", "[sedih](pesan) Dinda nggak nangis di depan Ibu. Tapi bantalnya basah tadi pagi.")])
+        scene.say([("Dinda", "[ketawa](telepon) Kak! Dinda kepilih wakil sekolah buat lomba cerdas cermat kabupaten!"),
                    ("Dinda", "Tapi... ongkos sama seragam lombanya Rp 150.000. Sekolah cuma nanggung separuh."),
-                   ("Dinda", "Lombanya Sabtu. Kakak bisa nonton nggak? Hehe, nggak usah juga nggak apa-apa..."),
+                   ("Dinda", "[senyum]Lombanya Sabtu. Kakak bisa nonton nggak? Hehe, nggak usah juga nggak apa-apa..."),
                    ("Atasan", "(di waktu yang sama) Sabtu ini ada lembur stok opname. Yang datang dapat nilai bagus.")],
                   lambda: _menu(scene, "SABTU: LOMBA DINDA ATAU KERJA?", [
                       ("Pulang nonton Dinda (Rp 150.000, izin kerja)", "nonton", st["money"] >= 150000),
@@ -297,13 +297,13 @@ def run_event(scene, ev):
         f["dinda_beasiswa"] = True
         st["spp_due"] = 99999
         f["spp_lunas"] = True
-        lines = [("Dinda", "KAK! Dinda dapat beasiswa prestasi dari kabupaten! Gara-gara juara cerdas cermat!"),
-                 ("Dinda", "SPP Dinda gratis sampai lulus! Kakak nggak usah bayar lagi!")]
+        lines = [("Dinda", "[ketawa]KAK! Dinda dapat beasiswa prestasi dari kabupaten! Gara-gara juara cerdas cermat!"),
+                 ("Dinda", "[ketawa]SPP Dinda gratis sampai lulus! Kakak nggak usah bayar lagi!")]
         if f.get("dinda_sendiri"):
-            lines.append(("Dinda", "Lain kali kalau Dinda lomba lagi, Kakak nonton ya. Janji?"))
+            lines.append(("Dinda", "[senyum]Lain kali kalau Dinda lomba lagi, Kakak nonton ya. Janji?"))
             lines.append(("{N}", "Janji, Din."))
         else:
-            lines.append(("Dinda", "Pas di panggung, Dinda lihat Kakak di belakang. Itu yang bikin Dinda berani jawab."))
+            lines.append(("Dinda", "[senyum]Pas di panggung, Dinda lihat Kakak di belakang. Itu yang bikin Dinda berani jawab."))
         lines.append(("", "SPP Dinda tidak perlu dibayar lagi."))
         scene.say(lines)
     elif ev == "rumah_bocor":
@@ -312,13 +312,13 @@ def run_event(scene, ev):
                 st["money"] -= 250000
                 f["genteng"] = True
                 st["rep"] += 1
-                scene.say([("Ibu", "(pesan) Gentengnya sudah diganti Pak Darmo. Semalam hujan deras, Ibu tidur nyenyak."),
+                scene.say([("Ibu", "[senyum](pesan) Gentengnya sudah diganti Pak Darmo. Semalam hujan deras, Ibu tidur nyenyak."),
                            ("", "Reputasi +1.")])
             else:
                 scene.say([("Ibu", "Ya sudah, Nak. Ibu tadah pakai ember. Sudah biasa kok."),
                            ("{N}", "(Sudah biasa. Itu kalimat yang paling kubenci.)")])
         scene.say([("Ibu", "(video call, gelap) Nak, maaf ganggu. Atap dapur ambrol semalam kena hujan."),
-                   ("Dinda", "Buku-buku Dinda basah semua, Kak. Tapi udah dijemur kok!"),
+                   ("Dinda", "[senyum]Buku-buku Dinda basah semua, Kak. Tapi udah dijemur kok!"),
                    ("Ibu", "Kata Pak Darmo, ganti genteng sama kayu Rp 250.000. Nggak usah buru-buru...")],
                   lambda: _menu(scene, "ATAP RUMAH BOCOR", [
                       ("Kirim Rp 250.000 untuk perbaikan", "kirim", st["money"] >= 250000),
@@ -329,11 +329,11 @@ def run_event(scene, ev):
              ("{N}", "Sudah, Bu. Tadi makan pecel."),
              ("{N}", "(Sebenarnya cuma gorengan dua biji. Tapi Ibu tidak perlu tahu.)")],
             [("Ibu", "(telepon) Tadi Ibu ketemu Pak Kades di pasar. Katanya kamu anak paling rajin di desa."),
-             ("Ibu", "Ibu senyum-senyum sendiri sampai pembeli bingung.")],
-            [("Dinda", "(telepon) Kak, Ibu masak rendang! Katanya buat syukuran kecil karena Kakak kerja."),
-             ("Dinda", "Kakak nggak ada, jadi bagian Kakak Dinda makan ya. Hehe."),
+             ("Ibu", "[ketawa]Ibu senyum-senyum sendiri sampai pembeli bingung.")],
+            [("Dinda", "[ketawa](telepon) Kak, Ibu masak rendang! Katanya buat syukuran kecil karena Kakak kerja."),
+             ("Dinda", "[ketawa]Kakak nggak ada, jadi bagian Kakak Dinda makan ya. Hehe."),
              ("{N}", "Habisin, Din. Kakak makan di sini aja.")],
-            [("Ibu", "(telepon, lirih) Nak... kalau kamu capek, pulang saja. Ibu nggak apa-apa makan seadanya."),
+            [("Ibu", "[sedih](telepon, lirih) Nak... kalau kamu capek, pulang saja. Ibu nggak apa-apa makan seadanya."),
              ("{N}", "Aku nggak capek, Bu. Sungguh."),
              ("{N}", "(Aku capek sekali. Tapi aku belum boleh berhenti.)")],
         ]))
@@ -374,7 +374,7 @@ def epilog(st, eid):
     if f.get("sarip_done"):
         out.append(("desa", "", "Setiap Lebaran, Pak Sarip dan Yusuf mampir membawa ikan asin. \"Dari tukang pos,\" kata Yusuf, tertawa."))
     if f.get("dinda_beasiswa"):
-        out.append(("desa", "Dinda", "Piala cerdas cermat itu masih Dinda pajang di ruang tamu. Di sebelahnya, foto Kakak."))
+        out.append(("desa", "Dinda", "[senyum]Piala cerdas cermat itu masih Dinda pajang di ruang tamu. Di sebelahnya, foto Kakak."))
     if f.get("liburan"):
-        out.append(("desa", "Ibu", "Foto liburan di Nusa Indah Ibu cetak besar. Tiap tamu datang, Ibu ceritakan lagi dari awal."))
+        out.append(("desa", "Ibu", "[senyum]Foto liburan di Nusa Indah Ibu cetak besar. Tiap tamu datang, Ibu ceritakan lagi dari awal."))
     return out

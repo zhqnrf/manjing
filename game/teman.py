@@ -9,7 +9,7 @@ NAMA = "Bayu"
 DESA = [
     [("Bayu", "[ketawa]Woi, {N}! Akhirnya keluar rumah juga. Kirain kamu dipingit Ibumu."),
      ("{N}", "[sedih]Hehe. Lagi pusing, Bay. Mau merantau, tapi ongkosnya belum cukup."),
-     ("Bayu", "Merantau? Serius? Ke Jawa?"),
+     ("Bayu", "[kaget]Merantau? Serius? Ke Jawa?"),
      ("{N}", "Serius. Utang Bapak makin banyak. Kalau aku di sini terus, nggak akan selesai."),
      ("Bayu", "[senyum]...Ya sudah. Kalau butuh apa-apa, rumahku cuma di sebelah balai. Kayak biasa.")],
     [("Bayu", "Masih ingat nggak, waktu kita kelas empat nyolong mangga Pak Kades?"),
@@ -17,7 +17,7 @@ DESA = [
      ("Bayu", "HAHAHA! Pak Kades sampai panik manggil mantri. Habis itu kita dihukum nyapu masjid seminggu."),
      ("{N}", "Ustadz Hasan sampai hafal muka kita."),
      ("Bayu", "Enak ya, dulu. Masalah paling besar cuma PR matematika.")],
-    [("Bayu", "Aku sebenarnya juga pengin merantau, tahu."),
+    [("Bayu", "[sedih]Aku sebenarnya juga pengin merantau, tahu."),
      ("{N}", "Terus kenapa nggak ikut?"),
      ("Bayu", "[sedih]Mamakku sakit gula. Kakinya sudah susah jalan. Bapakku sudah nggak ada. Siapa yang jaga?"),
      ("Bayu", "Jadi aku di sini aja. Benerin perahu orang, jualan bensin eceran. Cukuplah buat makan."),
@@ -33,26 +33,26 @@ DESA = [
 RANTAU = [
     [("Bayu", "[ketawa]LHO! {N}! Pulang juga kamu! Sini, sini, cerita! Kota kayak apa?"),
      ("{N}", "Ramai, Bay. Macet. Panas. Copet di mana-mana. Tapi... seru juga."),
-     ("Bayu", "Kamu kelihatan beda. Lebih... apa ya. Kayak orang kota. Sepatumu bersih."),
+     ("Bayu", "[senyum]Kamu kelihatan beda. Lebih... apa ya. Kayak orang kota. Sepatumu bersih."),
      ("{N}", "Sepatunya doang, Bay. Isinya masih anak Rejoso.")],
     [("Bayu", "Kemarin Ibumu nangis di warung Mbok Darmi. Katanya kangen kamu."),
-     ("Bayu", "Tenang, aku sering mampir bantu angkat dagangan sayurnya. Dinda juga kuajari naik sepeda."),
+     ("Bayu", "Tenang, aku sering mampir bantu angkat dagangan sayurnya. Dinda juga kuajari naik motor."),
      ("{N}", "Makasih, Bay. Serius. Aku nggak tahu harus bilang apa."),
-     ("Bayu", "Ya nggak usah bilang apa-apa. Saudara kan begitu.")],
-    [("Bayu", "Eh, Mamakku sudah bisa jalan pakai tongkat sekarang. Rutin cek di puskesmas."),
+     ("Bayu", "[senyum]Ya nggak usah bilang apa-apa. Saudara kan begitu.")],
+    [("Bayu", "[senyum]Eh, Mamakku sudah bisa jalan pakai tongkat sekarang. Rutin cek di puskesmas."),
      ("{N}", "Alhamdulillah, Bay!"),
-     ("Bayu", "Aku juga lagi nabung buat buka bengkel perahu kecil. Kalau sudah jadi, kamu orang pertama yang kukabari.")],
+     ("Bayu", "[senyum]Aku juga lagi nabung buat buka bengkel perahu kecil. Kalau sudah jadi, kamu orang pertama yang kukabari.")],
 ]
 KERJA = [
     [("Bayu", "Kerja tetap?! Di kantor?! Pakai seragam?!"),
      ("{N}", "Iya, Bay. Akhirnya."),
      ("Bayu", "[ketawa](memelukmu sampai sesak) AKU BILANG JUGA APA! Anak Rejoso bisa!"),
-     ("Bayu", "Ingat utangmu: bakso. Mangkok gede. Dua porsi."),
+     ("Bayu", "[ketawa]Ingat utangmu: bakso. Mangkok gede. Dua porsi."),
      ("{N}", "Tiga porsi. Plus es teh.")],
-    [("Bayu", "Bengkel perahuku jadi, {N}. Kecil, cuma kandang di pinggir kali. Tapi punyaku sendiri."),
+    [("Bayu", "[ketawa]Bengkel perahuku jadi, {N}. Kecil, cuma kandang di pinggir kali. Tapi punyaku sendiri."),
      ("Bayu", "Papan namanya kutulis: 'Bengkel Bayu, Cabang Rejoso'. Biar kayak ada cabang lain."),
      ("{N}", "Nanti cabang keduanya di kota. Aku yang cari tempatnya."),
-     ("Bayu", "Nah, gitu dong. Kita sukses bareng.")],
+     ("Bayu", "[ketawa]Nah, gitu dong. Kita sukses bareng.")],
 ]
 
 
@@ -76,9 +76,9 @@ def talk(st):
     else:
         lines = [random.choice([
             ("Bayu", "Jangan lupa makan, {N}. Kurus-kurus nanti dikira nggak dikasih makan sama kota."),
-            ("Bayu", "Mancing yuk, kalau sempat. Ikan wader di kali lagi banyak."),
-            ("Bayu", "Kalau kangen kampung, telepon aku. Biar kuputerin suara jangkrik."),
-            ("Bayu", "Pak Kades nanyain kamu terus. Katanya mau dijadiin contoh di pidato tujuh belasan."),
+            ("Bayu", "[senyum]Mancing yuk, kalau sempat. Ikan wader di kali lagi banyak."),
+            ("Bayu", "[senyum]Kalau kangen kampung, telepon aku. Biar kuputerin suara jangkrik."),
+            ("Bayu", "[ketawa]Pak Kades nanyain kamu terus. Katanya mau dijadiin contoh di pidato tujuh belasan."),
         ])]
     day = str(st["day"])
     if f.get("bayu_talk_day") != day:
@@ -120,7 +120,7 @@ def at_teman(scene, b):
                                       buddy=world.LOOKS.get(gender.cast("Bayu"))))
             if not f.get("bayu_mancing"):
                 f["bayu_mancing"] = True
-                scene.say([("Bayu", "Ayo! Tempat biasa, di bawah jembatan bambu. Yang dapat paling sedikit bayar es."),
+                scene.say([("Bayu", "[ketawa]Ayo! Tempat biasa, di bawah jembatan bambu. Yang dapat paling sedikit bayar es."),
                            ("Bayu", "Ikannya dijual ke Mbok Darmi. Lumayan buat tambahan.")], start)
             else:
                 start()
