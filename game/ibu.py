@@ -74,24 +74,116 @@ IBU_KERJA = [
 ]
 
 
+# Obrolan Bab 2 (sudah kerja / pernah kerja): tiap topik punya syarat keadaan cerita
+IBU_LUNAS = [
+    [("Ibu", "[senyum]Nak, sejak utangnya lunas, penagih nggak pernah datang ke pasar lagi."),
+     ("Ibu", "[senyum]Ibu sekarang bisa jualan sambil ngobrol, nggak deg-degan tiap ada motor berhenti."),
+     ("{N}", "Alhamdulillah, Bu. Itu yang aku mau dari dulu."),
+     ("Ibu", "(memegang tanganmu) Terima kasih, Nak. Ibu nggak akan pernah lupa.")],
+    [("Ibu", "Uang gajimu sekarang ditabung, ya. Jangan habis buat orang lain terus."),
+     ("{N}", "Iya, Bu. Sekarang aku mulai nabung buat masa depan."),
+     ("Ibu", "[senyum]Nah, gitu. Utang sudah lewat. Sekarang giliran kamu yang hidup.")],
+    [("Ibu", "[ketawa]Tadi Bu Sum nanya, 'Utang suamimu sudah beres, Yu?' Ibu jawab: sudah, dibayar anak Ibu!"),
+     ("Ibu", "[ketawa]Dia diam aja. Biasanya dia yang paling rajin nyebar gosip."),
+     ("{N}", "Hehe, Ibu ini.")],
+]
+IBU_UTANG = [
+    [("Ibu", "[sedih]Nak... utang Bapakmu itu bukan utangmu. Kamu nggak wajib."),
+     ("{N}", "Tapi penagihnya datang ke Ibu, ke sekolah Dinda. Kalau bukan aku, siapa?"),
+     ("Ibu", "(lama diam) Maafkan Ibu, Nak. Ibu yang dulu memilih dia. Kamu yang menanggung."),
+     ("{N}", "Bu, jangan bilang begitu. Kalau Ibu nggak nikah sama Bapak, aku nggak ada. Dinda nggak ada."),
+     ("Ibu", "[ketawa](menangis sambil tertawa) Kamu ini... pintar sekali bikin Ibu nangis.")],
+    [("Ibu", "[sedih]Penagih kemarin datang lagi, Nak. Ibu bilang anak Ibu lagi nyicil."),
+     ("Ibu", "Mereka pergi. Tapi tetangga pada ngelihatin."),
+     ("{N}", "Sabar, Bu. Sedikit lagi lunas. Aku janji."),
+     ("Ibu", "Ibu percaya. Yang penting kamu jangan sampai ikut pinjam ke aplikasi itu, ya.")],
+]
+IBU_RANI = [
+    [("Ibu", "Pacarmu gimana? Kapan dikenalkan ke Ibu?"),
+     ("{N}", "...Rumit, Bu."),
+     ("Ibu", "Cinta itu bukan soal pesta, Nak. Cari yang mau ikut susah. Yang senang-senang semua orang mau."),
+     ("Ibu", "Bapakmu dulu juga ikut susah sama Ibu. Sayangnya dia berhenti di tengah jalan.")],
+]
+IBU_PUTUS = [
+    [("Ibu", "[sedih]Dinda cerita, kamu sama Rani sudah selesai?"),
+     ("{N}", "Iya, Bu. Dia nggak sanggup sama keadaan kita."),
+     ("Ibu", "Nggak apa-apa, Nak. Jodoh itu yang mau jalan bareng waktu jalannya becek."),
+     ("Ibu", "[senyum]Kamu nggak kurang apa-apa. Waktunya saja yang belum.")],
+]
+IBU_LARAS = [
+    [("Ibu", "[senyum]Siapa itu Laras? Dinda bilang kamu sering cerita soal kedai kue."),
+     ("{N}", "Teman, Bu. ...Teman yang baik."),
+     ("Ibu", "[ketawa]Teman kok mukamu merah. Ajak ke sini kapan-kapan. Ibu mau kenal."),
+     ("Ibu", "Kalau dia mau dengerin ceritamu soal Bapak tanpa lari, dia orang baik.")],
+    [("Ibu", "Laras itu jualan kue sendiri? Dari nol?"),
+     ("{N}", "Iya, Bu. Pernah bangkrut, mulai lagi dari sepeda dan termos."),
+     ("Ibu", "[senyum]Perempuan kuat. Ibu suka. Jaga dia baik-baik, ya.")],
+]
+IBU_NIKAH = [
+    [("Ibu", "[senyum]Laras kemarin telepon Ibu, nanya resep sambal teri. Menantu Ibu rajin!"),
+     ("{N}", "Dia pengen bisa masak kayak Ibu."),
+     ("Ibu", "[ketawa]Bilang ke dia: kuncinya diulek pakai sabar. Kayak ngadepin kamu.")],
+    [("Ibu", "Kapan Ibu dapat cucu? Hehe, bercanda. Kalian bahagia dulu saja."),
+     ("{N}", "Bu..."),
+     ("Ibu", "[senyum]Rumah tangga itu kerja sama, Nak. Jangan pernah pulang dengan marah.")],
+]
+
+
+def _bab2_topics(st):
+    """Topik obrolan Ibu yang cocok dengan keadaan cerita saat ini (id, baris)."""
+    f = st["flags"]
+    mq = st.get("mq", 0)
+    out = []
+    if st.get("job"):
+        out.append(("kantor", IBU_KERJA[0]))
+    out += [("capek", IBU_KERJA[2]), ("pasar_malam", IBU_KERJA[5])]
+    if not f.get("rumah_jadi"):
+        out.append(("rumah_kuning", IBU_KERJA[4]))
+    if st.get("debt", 0) > 0:
+        out += [("utang%d" % i, c) for i, c in enumerate(IBU_UTANG)]
+    elif mq >= 10:
+        out += [("lunas%d" % i, c) for i, c in enumerate(IBU_LUNAS)]
+    if mq in (9, 10) and not f.get("rani_putus"):
+        out += [("rani%d" % i, c) for i, c in enumerate(IBU_RANI)]
+    if f.get("rani_putus") and mq in (11, 12):
+        out += [("putus%d" % i, c) for i, c in enumerate(IBU_PUTUS)]
+    if mq >= 12 and not f.get("married") and f.get("laras_met"):
+        out += [("laras%d" % i, c) for i, c in enumerate(IBU_LARAS)]
+    if f.get("married"):
+        out += [("nikah%d" % i, c) for i, c in enumerate(IBU_NIKAH)]
+    return out
+
+
 def talk(st):
     """Obrolan berikutnya dengan Ibu sesuai tahap cerita (+10 energi, sekali sehari)."""
     f = st["flags"]
     import phone
     phone.bump(st, "ibu", 4, "ngobrol")
     mq = st.get("mq", 0)
-    if st.get("job"):
-        pool, key = IBU_KERJA, "ibu_k"
-    elif mq >= 3:
-        pool, key = IBU_RANTAU, "ibu_r"
+    if st.get("job") or f.get("bab2"):
+        topics = _bab2_topics(st)
+        seen = f.setdefault("ibu_seen", [])
+        fresh = [t for t in topics if t[0] not in seen]
+        # topik keadaan terbaru didahulukan (lunas, putus, Laras, nikah) baru obrolan umum
+        order = ("lunas", "putus", "laras", "nikah", "utang", "rani", "kantor", "capek", "rumah", "pasar")
+        fresh.sort(key=lambda t: next((i for i, p in enumerate(order) if t[0].startswith(p)), 99))
+        if fresh:
+            tid, conv = fresh[0]
+            seen.append(tid)
+        else:
+            tid, conv = random.choice(topics)
+        lines = list(conv)
     else:
-        pool, key = IBU_DESA, "ibu_d"
-    n = f.get(key, 0)
-    if n < len(pool):
-        f[key] = n + 1
-        lines = list(pool[n])
-    else:
-        lines = list(random.choice(pool))
+        if mq >= 3:
+            pool, key = IBU_RANTAU, "ibu_r"
+        else:
+            pool, key = IBU_DESA, "ibu_d"
+        n = f.get(key, 0)
+        if n < len(pool):
+            f[key] = n + 1
+            lines = list(pool[n])
+        else:
+            lines = list(random.choice(pool))
     day = str(st["day"])
     if f.get("ibu_talk_day") != day:
         f["ibu_talk_day"] = day

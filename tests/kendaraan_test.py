@@ -121,4 +121,20 @@ c = world.COMPANIES["admin"]
 G.scene.interview_done(c, True, 9)
 assert st["job"] == "admin" and st["mq"] == 12 and st["debt"] >= 900000, (st["job"], st["mq"], st["debt"])
 print("3 resign -> menganggur -> diterima kerja lagi: ok")
+
+# ---------------------------------------------------------------- 4. resign lewat hari ke-21 tidak berarti 'Pulang Kampung'
+st["job"] = None
+st["day"] = 24
+assert not G.scene.lose_day_check(), "resign di Bab 2 dianggap gagal 21 hari"
+for _ in range(5):
+    G.step([])
+assert type(G.scene).__name__ != "EndingScene"
+# profil lama yang telanjur kena bug dipulihkan saat dimuat
+st2 = engine.new_state("An", 1, 1)
+st2.update(profile=1, day=27, failed=True, job=None, mq=11, ending={"eid": "pulang", "title": "Pulang Kampung", "body": "x", "good": False})
+st2["flags"]["bab2"] = True
+engine.save_game(st2)
+back = engine.load_game(1)
+assert not back.get("failed") and not back.get("ending"), (back.get("failed"), back.get("ending"))
+print("4 resign hari ke-24 tetap lanjut, profil terdampak pulih: ok")
 print("kendaraan ok")

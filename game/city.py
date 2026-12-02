@@ -238,7 +238,7 @@ class StreetScene(Scene):
 
     def lose_day_check(self):
         st = self.st
-        if st["day"] > story.LAST_DAY and not st.get("job"):
+        if story.kalah_waktu(st):
             self.game.change(EndingScene(self.game, False, "Pulang Kampung",
                                          story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
                                                      "Desa Rejoso dengan banyak pengalaman. Coba lagi: kursus lebih "
@@ -1739,6 +1739,9 @@ class StreetScene(Scene):
                 c = world.COMPANIES[job]
                 text(scr, f"PEKERJAAN: {c['pos']} di {c['name']} ({world.CITIES[c['city']]['name']})",
                      info.x + 16, info.y + 10, 24, YELLOW)
+            elif st["flags"].get("bab2"):
+                text(scr, "Sedang menganggur. Lamar kerja baru di Pusat Karir (Pagi/Siang).", info.x + 16,
+                     info.y + 10, 24, YELLOW)
             else:
                 text(scr, f"Belum kerja tetap. Sisa waktu {max(0, story.LAST_DAY - st['day'])} hari.", info.x + 16,
                      info.y + 10, 24, YELLOW)

@@ -124,7 +124,7 @@ def draw(scr, scene):
             text(scr, sub, x + 50 + lw, y + 14, 20, (170, 170, 190), shadow=False)
         x += w + gap
 
-    day_sub = None if st.get("job") else f"/{_last_day()}"
+    day_sub = None if (st.get("job") or st["flags"].get("bab2")) else f"/{_last_day()}"
     lab = f"Hari {st['day']}"
     item(font(28).size(lab)[0] + (88 if day_sub else 62), (255, 206, 90),
          lambda cx, cy: ic_calendar(scr, cx, cy, (230, 80, 80)), lab, YELLOW, day_sub)

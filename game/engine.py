@@ -567,6 +567,10 @@ def load_game(n):
         with open(slot_path(n), "r", encoding="utf-8") as f:
             data = json.load(f)
         if isinstance(data, dict) and "day" in data:
+            end = data.get("ending") or {}
+            if data.get("failed") and end.get("eid") == "pulang" and (data.get("flags") or {}).get("bab2"):
+                data["failed"] = False                     # bug lama: resign di Bab 2 dianggap gagal 21 hari
+                data.pop("ending", None)
             base = new_state()
             base.update(data)
             base["profile"] = n

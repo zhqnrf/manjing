@@ -592,8 +592,20 @@ class IslandScene(citymod.StreetScene):
     def __init__(self, game, intro=False, arrived=False):
         self.isl = get_island()
         st = game.state
+        cid = st.get("city", "desa")
+        if st.get("pos"):                         # posisi tersimpan harus berada di kota yang sama
+            tx, ty = int(st["pos"][0] // T), int(st["pos"][1] // T)
+            here = self.isl.in_district(tx, ty, margin=2)
+            if (tx, ty) in getattr(self.isl, "wild", ()) or (here and here != cid) or \
+                    ISLAND_OF.get(here or cid) != ISLAND_OF.get(cid):
+                st["pos"] = None
         if not st.get("pos"):
-            st["pos"] = list(self.isl.spawn_for(st.get("city", "desa")))
+            # tiba sesuai kendaraan: kereta -> stasiun, bus -> terminal, kapal -> pelabuhan penumpang
+            prefer = None
+            if arrived:
+                prefer = {"Kereta": ("stasiun", "terminal"), "Bus": ("terminal", "stasiun"),
+                          "Kapal": ("kapal",)}.get(st.get("last_veh"))
+            st["pos"] = list(self.isl.spawn_for(cid, prefer))
         st["pos"] = list(self.isl.free_near(float(st["pos"][0]), float(st["pos"][1])))
         self.x, self.y = float(st["pos"][0]), float(st["pos"][1])
         self.phone = None     # HP terbuka (phone.Phone)
@@ -1180,21 +1192,41 @@ def target_info(scene):
     if wp:
         b = isl.building_by_id(wp[1])
         if b:
-            return b, "Tanda GPS: " + b["b"]["name"]
+            return route_step(isl, st["city"], b, "Tanda GPS: " + b["b"]["name"])
     t = story.target(st, open_world=True)
     if t and t[1]:
         b = isl.building_by_id(t[1])
         if b:
-            here = ISLAND_OF.get(st["city"])
-            if ISLAND_OF.get(b["city"]) != here:
-                port = next((p for p in isl.buildings if p["type"] == "kapal" and p["city"] == st["city"]), None)
-                if port is None:
-                    port = next((p for p in isl.buildings if p["type"] == "kapal"
-                                 and ISLAND_OF.get(p["city"]) == here), None)
-                if port:
-                    return port, f"Naik kapal ke {ISLAND_NAME[ISLAND_OF[b['city']]]}"
-            return b, t[2]
+            return route_step(isl, st["city"], b, t[2])
     return None, None
+
+
+def route_step(isl, here, b, label):
+    """Kalau tujuan di kota lain yang tidak bisa dijalani kaki, tunjuk langkah pertama (stasiun/pelabuhan)."""
+    there = b["city"]
+    if there == here:
+        return b, label
+    hop = story.first_hop(here, there)
+    if hop is None:
+        return b, label
+    mode, nxt = hop
+    via_city = here
+    while mode == "jalan" and nxt != there:            # jalan kaki ke kota tetangga dulu, lalu naik kendaraan
+        via_city = nxt
+        hop = story.first_hop(via_city, there)
+        if hop is None:
+            return b, label
+        mode, nxt = hop
+    if mode == "jalan":
+        return b, label
+    types = ("stasiun", "terminal") if mode == "kereta" else ("kapal",)
+    stn = next((p for t in types for p in isl.buildings if p["city"] == via_city and p["type"] == t), None)
+    if stn is None:
+        return b, label
+    nama = world.CITIES[nxt]["name"]
+    akhir = world.CITIES[there]["name"]
+    via = "" if nxt == there else f", lalu ke {akhir}"
+    return stn, (f"Naik kereta ke {nama}" if mode == "kereta" else f"Naik kapal ke {nama}") + via
 
 
 def door_px(b):

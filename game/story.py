@@ -7,6 +7,11 @@ import world
 LAST_DAY = 21
 
 
+def kalah_waktu(st):
+    """Batas 21 hari mencari kerja tetap hanya berlaku di Bab 1 (sebelum pernah diterima kerja)."""
+    return st["day"] > LAST_DAY and not st.get("job") and not st["flags"].get("bab2")
+
+
 def N(st, s):
     import gender
     return gender.tx(s.replace("{N}", st.get("name") or "Yudi"))
@@ -231,7 +236,7 @@ def new_day(st):
         import saga
         out += saga.new_day(st)
     else:
-        out.append(f"Sisa waktu: {LAST_DAY - st['day']} hari.")
+        out.append(f"Sisa waktu: {max(0, LAST_DAY - st['day'])} hari.")
     return out
 
 
@@ -281,6 +286,35 @@ def far_station(here, there):
     if not world.route(here, there):
         return None
     return _first(here, ("stasiun", "terminal"))
+
+
+def first_hop(here, there):
+    """Langkah pertama rute terpendek antar kota: ('jalan'|'kereta'|'kapal', kota_berikutnya) atau None."""
+    if here == there:
+        return None
+    from collections import deque
+    edges = {c: [] for c in world.CITIES}
+    for pair in NEAR:
+        a, b = tuple(pair)
+        edges[a].append(("jalan", b))
+        edges[b].append(("jalan", a))
+    for table, mode in ((world.ROUTES, "kereta"), (world.FERRY, "kapal")):
+        for pair in table:
+            a, b = tuple(pair)
+            edges[a].append((mode, b))
+            edges[b].append((mode, a))
+    first = {here: None}
+    q = deque([here])
+    while q:
+        c = q.popleft()
+        for mode, n in sorted(edges.get(c, []), key=lambda e: e[0] != "jalan"):
+            if n in first:
+                continue
+            first[n] = first[c] or (mode, n)
+            if n == there:
+                return first[n]
+            q.append(n)
+    return None
 
 
 def target(st, open_world=False):

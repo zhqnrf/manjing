@@ -161,4 +161,29 @@ for seed, tb in errors[:3]:
     print("SEED", seed, tb)
 assert not errors, f"{len(errors)} permainan acak gagal"
 print("6 uji acak 40 permainan: ok")
+
+# ---------------------------------------------------------------- 7. obrolan Ibu sesuai keadaan (utang lunas, putus)
+import ibu
+
+
+def ngobrol_ibu(n=30, **kw):
+    s = engine.new_state("Yudi", 1, 1)
+    s.update(job="barista", mq=11, debt=0)
+    s["flags"].update(bab2=True, rani_putus=True)
+    s.update(kw)
+    teks = []
+    for d in range(n):
+        s["day"] = 20 + d
+        teks += [m for _, m in ibu.talk(s)]
+    return " ".join(teks)
+
+
+lunas = ngobrol_ibu()
+assert "bukan utangmu" not in lunas and "nyicil" not in lunas, "Ibu masih bahas utang padahal lunas"
+assert "Pacarmu gimana" not in lunas, "Ibu tanya pacar padahal sudah putus"
+assert "lunas" in lunas
+masih = ngobrol_ibu(mq=9, debt=2000000, n=12)
+masih_flags = "bukan utangmu" in masih
+assert masih_flags, "topik utang hilang padahal masih berutang"
+print("7 obrolan Ibu sesuai keadaan utang & pacar: ok")
 print("alur ok")
