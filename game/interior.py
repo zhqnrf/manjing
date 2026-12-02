@@ -42,6 +42,36 @@ STYLE["stasiun"] = STYLE["terminal"]
 STYLE["kapal"] = STYLE["terminal"]
 
 _view = None
+_low = None
+
+
+def _L(name, **kw):
+    def draw(low, t, night):
+        import latar
+        getattr(latar, name)(low, t, **kw)
+    return draw
+
+
+def _Ln(name):
+    def draw(low, t, night):
+        import latar
+        getattr(latar, name)(low, t, night=night)
+    return draw
+
+
+# jenis bangunan -> latar detail (320x180, dibesarkan 2x)
+LATAR = {"rumah": _Ln("rumah"), "kos": _Ln("kos"), "kedai": _Ln("kedai"), "warung": _L("warung"),
+         "kursus": _L("lab"), "karir": _L("kantor"), "kantor": _L("kantor"), "kantorpos": _L("kantorpos"),
+         "masjid": _L("masjid", akad=False), "mall": _L("mal"), "pasar": _L("pasar"), "balai": _L("balai"),
+         "terminal": _L("loket", kind="terminal"), "stasiun": _L("loket", kind="stasiun"),
+         "kapal": _L("loket", kind="kapal"), "ojol": _L("ojol_base"), "ronda": _L("pos_ronda"),
+         "teman": _L("kontrakan"), "bengkel": _L("kerja_bengkel"), "klinik": _L("klinik")}
+OWN_NIGHT = ("rumah", "kos", "kedai", "ronda")
+# posisi kaki tuan rumah (koordinat tampilan 640x360)
+HOST_POS = {"kantor": (470, 256), "karir": (470, 256), "kedai": (520, 256), "warung": (420, 236),
+            "kantorpos": (420, 240), "terminal": (60 + 2 * 116, 236), "stasiun": (292, 236), "kapal": (292, 236),
+            "klinik": (440, 256), "masjid": (420, 240), "ojol": (480, 240), "ronda": (360, 254),
+            "pasar": (430, 250), "balai": (330, 256), "bengkel": (230, 262), "kursus": (420, 262)}
 
 
 def _rr(v, col, r, rad=10, out=True):
@@ -217,6 +247,21 @@ def draw(scr, scene, b, t, alpha=255):
     typ = b["type"]
     style = STYLE.get(typ, STYLE["warung"])
     wall, acc, floor, fl, props = style
+    night = scene.st.get("slot") == 3
+    fn = LATAR.get(typ)
+    if fn is not None:                       # latar pixel-art detail (sama gayanya dengan adegan dialog)
+        global _low
+        if _low is None:
+            _low = pygame.Surface((320, 180))
+        fn(_low, t, night)
+        pygame.transform.scale(_low, (VW, VH), v)
+        _people(v, scene, typ, b, t)
+        if night and typ not in OWN_NIGHT:
+            sh = pygame.Surface((VW, VH))
+            sh.fill((180, 176, 210))
+            v.blit(sh, (0, 0), special_flags=pygame.BLEND_MULT)
+        _present(scr, v, b, alpha)
+        return
     # dinding bergradasi + lis
     for y in range(FLOOR_Y):
         k = y / FLOOR_Y
@@ -235,25 +280,11 @@ def draw(scr, scene, b, t, alpha=255):
     for p in props:
         if p not in ("meja", "konter", "loket", "kasur", "motor"):
             _prop(v, p, t, style)
-    # tuan rumah di belakang konter
-    host = HOST.get(typ) or b.get("b", {}).get("owner")
-    if typ == "rumah" and scene.st.get("job") and scene.st.get("mq", 0) <= 13 and scene.st["slot"] < 3:
-        host = "Bapak"
-    if typ == "masjid":
-        host = "Ustadz Hasan" if scene.st["city"] == "desa" else None
-    import gender
-    host = gender.cast(host) if host else None
-    lk = world.LOOKS.get(host) if host else None
-    if lk:
-        img = hdpeople.person_view(lk, "bawah", (t // 30) % 2, False)
-        v.blit(img, (548 - 32, 250 - 102))
+    _host(v, scene, typ, b, t)
     for p in props:
         if p in ("meja", "konter", "loket", "kasur", "motor"):
             _prop(v, p, t, style)
-    # pemain di dekat pintu masuk (tampak belakang)
-    import data
-    pimg = hdpeople.person_view(data.PLAYER_LOOK, "atas", (t // 30) % 2, False)
-    v.blit(pimg, (92 - 32, VH - 102 + 10))
+    _player(v, scene, t)
     # cahaya hangat & sudut gelap
     glow = pygame.Surface((VW, VH))
     glow.fill((0, 0, 0))
@@ -265,6 +296,45 @@ def draw(scr, scene, b, t, alpha=255):
         sh = pygame.Surface((VW, VH))
         sh.fill((180, 176, 210))
         v.blit(sh, (0, 0), special_flags=pygame.BLEND_MULT)
+    _present(scr, v, b, alpha)
+
+
+def _host(v, scene, typ, b, t):
+    """Tuan rumah berdiri di dalam (di belakang konter)."""
+    import world
+    import gender
+    host = HOST.get(typ) or b.get("b", {}).get("owner")
+    if typ == "rumah" and scene.st.get("job") and scene.st.get("mq", 0) <= 13 and scene.st["slot"] < 3:
+        host = "Bapak"
+    if typ == "masjid":
+        host = "Ustadz Hasan" if scene.st["city"] == "desa" else None
+    host = gender.cast(host) if host else None
+    lk = world.LOOKS.get(host) if host else None
+    if lk:
+        x, y = HOST_POS.get(typ, (548, 250))
+        img = hdpeople.person_view(lk, "bawah", (t // 30) % 2, False)
+        v.blit(img, (x - 32, y - 102))
+
+
+def _player(v, scene, t):
+    """Pemain di dekat pintu masuk (tampak belakang); baju lusuh bila badan bau."""
+    import data
+    import aktivitas
+    pimg = hdpeople.person_view(data.PLAYER_LOOK, "atas", (t // 30) % 2, False)
+    bau = aktivitas.level_bau(scene.st)
+    if bau:
+        pimg = aktivitas.baju_lusuh(pimg, data.PLAYER_LOOK, bau)
+    v.blit(pimg, (92 - 32, VH - 102 + 10))
+    if bau:
+        aktivitas.draw_bau(v, 92, VH - 92, t, bau)
+
+
+def _people(v, scene, typ, b, t):
+    _host(v, scene, typ, b, t)
+    _player(v, scene, t)
+
+
+def _present(scr, v, b, alpha):
     out = pygame.transform.scale(v, (SW, SH))
     if alpha < 255:
         out.set_alpha(alpha)
