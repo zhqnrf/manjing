@@ -1390,11 +1390,11 @@ class StreetScene(Scene):
 
     def at_klinik(self, b):
         st = self.st
-        cost = 30000
+        cost = 15000
         key = "klinik_" + str(st["day"])
         import akhir
         hp = akhir.sehat(st)
-        inap = 120000
+        inap = 60000
         info = [f"Kesehatanmu {hp}%. Berobat: periksa dokter, obat & vitamin.",
                 f"Berobat {rupiah(cost)}: kesehatan +30%, energi +60 (1x sehari).  Rawat inap {rupiah(inap)}: "
                 "kesehatan +60%, energi penuh, habis 2 waktu."]

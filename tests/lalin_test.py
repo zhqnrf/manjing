@@ -49,15 +49,35 @@ for l in tr.lanes:
 # 4. pemain berdiri mendadak di depan kendaraan yang melaju -> tertabrak, terpental, energi berkurang
 sc = G.scene
 G.state["flags"]["copet"] = True
-c = next(c for c in tr.cars if sc.isl.in_district(int(c["x"] // 16), int(c["lane"]["y"] // 16), margin=0) == "bandung" and c["max"] > 1.2)
+di_bdg = [c for c in tr.cars if sc.isl.in_district(int(c["x"] // 16), int(c["lane"]["y"] // 16), margin=0) == "bandung"]
+# 4a. pengemudi biasa (mobil) selalu mengerem: tidak menabrak
+c = next(c for c in di_bdg if c["kind"] == "mobil")
 c["v"] = c["max"]
 sc.x, sc.y = c["x"] + c["lane"]["dir"] * 10, c["lane"]["y"]
 tr.hit_cd = 0
-e0 = G.state["energy"]
+e0, m0 = G.state["energy"], G.state["money"]
 G.step([])
-assert G.state["energy"] < e0, "tidak terjadi apa-apa saat tertabrak"
+assert G.state["energy"] == e0 and c["v"] == 0.0, "mobil biasa menabrak / tidak mengerem"
+# 4b. motor ugal-ugalan menyerempet: terpental, energi turun, kesehatan tidak di bawah 40%, uang tidak dipotong
+c = next(c for c in di_bdg if c["kind"] == "motor")
+c["nekat"] = True
+c["v"] = 2.4
+sc.x, sc.y = c["x"] + c["lane"]["dir"] * 10, c["lane"]["y"]
+tr.hit_cd = 0
+G.state["flags"]["lelah"] = 6
+e0, m0 = G.state["energy"], G.state["money"]
+G.step([])
+assert G.state["energy"] < e0, "tidak terjadi apa-apa saat diserempet"
 assert abs(sc.y - c["lane"]["y"]) > 12, "pemain tidak terpental dari jalan"
-G.state["flags"]["tabrak_n"] >= 1
+assert G.state["money"] >= m0, "uang berkurang padahal yang salah si pengebut"
+import akhir
+assert akhir.sehat(G.state) >= 40
+# 4c. jeda: tidak bisa diserempet lagi segera
+c["v"] = 2.4
+sc.x, sc.y = c["x"] + c["lane"]["dir"] * 10, c["lane"]["y"]
+e1 = G.state["energy"]
+G.step([])
+assert G.state["energy"] == e1, "tertabrak berulang tanpa jeda"
 
 # gambar
 for _ in range(40):

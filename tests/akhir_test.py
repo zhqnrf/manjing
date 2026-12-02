@@ -7,11 +7,11 @@ G = main.Game()
 out = os.path.join(HERE, "shots")
 G.state = engine.new_state("Yudi", 1, 1)
 G.state.update(city="jakarta", slot=3, mq=9, job="bank", debt=1500000, money=200000, energy=8)
-G.state["flags"]["lelah"] = 6
+G.state["flags"]["lelah"] = 7
 G.change(city.CityScene(G))
 for _ in range(20): G.step([])
 G.scene.talk = None
-G.scene.sleep(0, 100, "kos")                       # 6 + 2 = 8: peringatan berat
+G.scene.sleep(0, 100, "kos")                       # 7 + 1 = 8: peringatan berat
 for _ in range(5): G.step([])
 print("lelah:", G.state["flags"]["lelah"], type(G.scene).__name__)
 assert G.state["flags"]["lelah"] == 8
@@ -26,7 +26,8 @@ for _ in range(20): G.step([])
 pygame.image.save(G.screen, os.path.join(out, "hp_pojok.png"))
 G.scene.phone = None
 G.state.update(energy=5, slot=3)
-G.scene.sleep(0, 100, "kos")                       # 8 + 2 = 10 -> ending
+G.state["flags"]["lelah"] = 9                   # kelelahan kronis berhari-hari
+G.scene.sleep(0, 100, "kos")                       # 9 + 1 = 10 -> ending
 for _ in range(5): G.step([])
 print("scene:", type(G.scene).__name__)
 assert type(G.scene).__name__ == "DialogScene"

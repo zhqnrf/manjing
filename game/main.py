@@ -153,6 +153,13 @@ class Game:
             self.fade_surf.set_alpha(self.fade)
             self.screen.blit(self.fade_surf, (0, 0))
             self.fade = max(0, self.fade - 20)
+        if not self.input.focused:                 # jendela tidak fokus: keyboard tidak sampai ke game
+            from engine import text, YELLOW
+            band = pygame.Surface((SW, 70), pygame.SRCALPHA)
+            band.fill((0, 0, 0, 190))
+            self.screen.blit(band, (0, SH // 2 - 35))
+            text(self.screen, "Klik jendela game untuk melanjutkan (keyboard belum aktif)", SW // 2, SH // 2 - 18, 32,
+                 YELLOW, "center")
         self.frames += 1
 
     def run(self):

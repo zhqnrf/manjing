@@ -49,7 +49,7 @@ class Traffic:
                     "lane": lane, "x": lane["x0"] + (i + rng.random() * 0.6) * (lane["x1"] - lane["x0"]) / n,
                     "v": 0.0, "max": rng.uniform(1.4, 2.0) if car else rng.uniform(1.8, 2.6),
                     "kind": "mobil" if car else "motor", "col": rng.randrange(CAR_COLS),
-                    "nekat": (not car) and rng.random() < 0.25, "honk": 0,
+                    "nekat": (not car) and rng.random() < 0.12, "honk": 0,
                     "rider": None})
         for kind, sx, sy, d in self.signs:          # tiang rambu tidak bisa ditembus
             if 0 <= sy < I.MH and 0 <= sx < I.MW:
@@ -91,8 +91,13 @@ class Traffic:
                     dist = (px - c["x"]) * d
                     if 0 < dist < 70:
                         reach = 20 if c["kind"] == "mobil" else 14
-                        if dist < reach and abs(c["v"]) > 0.6 and not self.hit_cd:
-                            hit = c
+                        if dist < reach and c["nekat"] and abs(c["v"]) > 1.2 and not self.hit_cd:
+                            hit = c                         # hanya motor ugal-ugalan yang ngebut bisa menyerempet
+                        elif dist < reach:
+                            c["v"] = 0.0                    # pengemudi biasa: rem mendadak + klakson
+                            target = 0.0
+                            if c["honk"] <= 0:
+                                c["honk"] = 120
                         elif not c["nekat"] or dist > 40:
                             target = min(target, max(0.0, (dist - reach - 6) * 0.06))
                             if dist < 50 and c["honk"] <= 0 and c["v"] < 0.5:
@@ -106,7 +111,7 @@ class Traffic:
                 elif d < 0 and c["x"] < ln["x0"] - 12:
                     c["x"] = ln["x1"] + 12
         if hit is not None:
-            self.hit_cd = 150
+            self.hit_cd = 900                    # 15 detik sebelum bisa tertabrak lagi
             hit["v"] = 0.0
         return hit
 

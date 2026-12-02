@@ -36,7 +36,8 @@ assert akhir.sehat(st) == 100
 akhir.cedera(st, 3)
 assert akhir.sehat(st) == 70
 akhir.cedera(st, 20)
-assert akhir.sehat(st) == 10, "cedera saja tidak boleh langsung membunuh"
+assert akhir.sehat(st) == 40, "cedera saja tidak boleh menurunkan kesehatan di bawah 40%"
+st["flags"]["lelah"] = 9                         # kelelahan kronis (bukan cedera) yang membuat sakit parah
 G.change(city.CityScene(G))
 for _ in range(20):
     G.step([])
@@ -49,7 +50,7 @@ assert tb is not None and tb["type"] == "klinik", (tb and tb["type"], label)
 kl = next(b for b in world.CITIES["bandung"]["buildings"] if b["type"] == "klinik")
 G.scene.at_klinik(kl)
 pick("Rawat inap")
-assert akhir.sehat(st) == 70 and st["energy"] == 100, akhir.sehat(st)
+assert akhir.sehat(st) == 70 and st["energy"] == 100, akhir.sehat(st)      # 10% + 60%
 # berobat (besoknya)
 st["day"] += 1
 st["slot"] = 0

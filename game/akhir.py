@@ -19,12 +19,10 @@ def lelah(st, energy_before, hungry, where):
     f = st["flags"]
     n = f.get("lelah", 0)
     if energy_before <= 10:
-        n += 2
-    elif energy_before <= 20:
-        n += 1
-    elif energy_before >= 50:
-        n -= 1
-    if hungry:
+        n += 1                                   # memaksakan diri sampai energi habis
+    elif energy_before >= 40:
+        n -= 1                                   # tidur dengan tenaga cukup memulihkan
+    if hungry and energy_before <= 30:           # lapar DAN kecapekan
         n += 1
     if where == "rumah":
         n -= 2
@@ -48,7 +46,11 @@ def sehat(st):
 def cedera(st, n=1):
     """Cedera (tertabrak, kalah gelut) menurunkan kesehatan."""
     f = st["flags"]
-    f["lelah"] = min(HABIS - 1, f.get("lelah", 0) + n)          # cedera saja tidak langsung fatal
+    cur = f.get("lelah", 0)
+    f["lelah"] = max(cur, min(CEDERA_MAX, cur + n))     # cedera saja tidak bisa membuat kesehatan di bawah 40%
+
+
+CEDERA_MAX = 6
 
 
 def habis(st):

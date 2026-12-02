@@ -868,6 +868,15 @@ class IslandScene(citymod.StreetScene):
                 import fx
                 sx, sy = self.to_screen(self.x, self.y)
                 fx.dust(sx, sy + 4, 2, (210, 200, 180))
+        # pengaman: menekan arah tapi sama sekali tidak bisa bergerak ke mana pun -> pindah ke tempat terbuka
+        if dx or dy:
+            sol = self.isl.solid_px
+            terkurung = all(sol(self.x + ax, self.y + ay) for ax, ay in ((7, 0), (-7, 0), (0, 7), (0, -7)))
+            self._macet = getattr(self, "_macet", 0) + 1 if terkurung else 0
+            if self._macet > 45:
+                self._macet = 0
+                self.x, self.y = self.isl.spawn_for(st["city"])
+                self.toast("Posisimu tersangkut, dipindahkan ke tempat terbuka.")
         st["pos"] = [round(self.x, 1), round(self.y, 1)]
         self.update_district()
         self.update_traffic()
@@ -899,6 +908,13 @@ class IslandScene(citymod.StreetScene):
         hit = tr.update(self.t, self.x, self.y, player_ok=not busy)
         if hit is None:
             return
+        f = st["flags"]
+        if f.get("tabrak_day") != st["day"]:
+            f["tabrak_day"], f["tabrak_hari"] = st["day"], 0
+        if f["tabrak_hari"] >= 2:                             # batas 2 kejadian per hari: sisanya cuma nyaris
+            self.toast("Nyaris keserempet motor! Hati-hati menyeberang.")
+            return
+        f["tabrak_hari"] += 1
         import fx
         lane_y = hit["lane"]["y"]
         sx, sy = self.to_screen(self.x, self.y)
@@ -909,25 +925,21 @@ class IslandScene(citymod.StreetScene):
         ny = lane_y - 26 if self.y < lane_y else lane_y + 26
         self.x, self.y = self.isl.free_near(self.x + hit["lane"]["dir"] * 10, ny)
         st["pos"] = [round(self.x, 1), round(self.y, 1)]
-        f = st["flags"]
         f["tabrak_n"] = f.get("tabrak_n", 0) + 1
         ride = st.get("kendaraan") if st.get("naik") else None
-        if ride:
-            biaya = min(st["money"], 75000 if ride == "motor" else 150000)
-            st["money"] -= biaya
-            st["energy"] = max(0, st["energy"] - 8)
-            self.toast(f"Tabrakan dengan {'mobil' if hit['kind'] == 'mobil' else 'motor'}! "
-                       f"Ganti rugi {rupiah(biaya)}. Energi -8.")
+        if ride:                                              # kendaraanmu diserempet: yang salah si pengebut
+            st["energy"] = max(0, st["energy"] - 5)
+            self.toast("Motor ugal-ugalan menyerempet kendaraanmu! Untung cuma lecet. Energi -5.")
         else:
-            rugi = 20 if hit["kind"] == "mobil" else 12
-            st["energy"] = max(0, st["energy"] - rugi)
+            st["energy"] = max(0, st["energy"] - 10)
             import akhir
+            sebelum = akhir.sehat(st)
             akhir.cedera(st)
-            pesan = ("Kamu keserempet mobil! Badan memar." if hit["kind"] == "mobil" else
-                     "Motor ngebut menyerempetmu!" if hit["nekat"] else "Kamu tertabrak motor!")
-            self.toast(f"{pesan} Energi -{rugi}, kesehatan -10%. Lihat kiri-kanan sebelum menyeberang!")
-            if hit["nekat"] and random.random() < 0.5:
-                bonus = 30000
+            turun = sebelum - akhir.sehat(st)
+            self.toast("Motor ngebut menyerempetmu! Energi -10" + (f", kesehatan -{turun}%." if turun else ".")
+                       + " Lihat kiri-kanan sebelum menyeberang!")
+            if random.random() < 0.6:
+                bonus = 25000
                 st["money"] += bonus
                 self.toast(f"Pengendaranya minta maaf dan kasih uang berobat {rupiah(bonus)}.")
 

@@ -13,7 +13,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.23.1"
+APP_VERSION = "3.23.2"
 REPO = "zhqnrf/manjing"
 ASSET = "Manjing.exe"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
@@ -54,6 +54,8 @@ class Updater:
         threading.Thread(target=self._check, daemon=True).start()
 
     def _check(self):
+        if is_frozen():
+            self._cleanup()                       # sisa exe lama / unduhan dari update sebelumnya
         try:
             req = urllib.request.Request(API, headers=UA)
             with urllib.request.urlopen(req, timeout=10) as r:
@@ -104,7 +106,7 @@ class Updater:
                 continue
             for n in names:
                 p = os.path.join(d, n)
-                if n.lower().startswith("manjing.update") and n.lower().endswith(".exe") and p.lower() != me:
+                if n.lower().startswith(("manjing.update", "manjing.old")) and n.lower().endswith(".exe") and p.lower() != me:
                     try:
                         os.remove(p)
                     except OSError:
@@ -149,11 +151,45 @@ class Updater:
             self.error = self._nice(e)
             self.state = "error"
 
+    def _swap_in_place(self, exe):
+        """Ganti exe yang sedang berjalan: Windows mengizinkan exe yang berjalan diganti NAMA-nya.
+        exe lama -> Manjing.old-*.exe (dihapus saat game berikutnya jalan), versi baru -> nama asli, lalu
+        jalankan langsung dari proses ini supaya jendela baru mendapat fokus keyboard."""
+        import shutil
+        d = os.path.dirname(exe)
+        old = os.path.join(d, f"Manjing.old-{os.getpid()}.exe")
+        try:
+            os.replace(exe, old)
+        except OSError:
+            return False
+        try:
+            try:
+                os.replace(self.new_path, exe)               # satu drive: instan
+            except OSError:
+                shutil.copy2(self.new_path, exe)             # beda drive (unduhan di folder data pengguna)
+                try:
+                    os.remove(self.new_path)
+                except OSError:
+                    pass
+        except OSError:
+            try:
+                os.replace(old, exe)                         # gagal: kembalikan exe lama
+            except OSError:
+                pass
+            return False
+        try:
+            subprocess.Popen([exe], cwd=d, close_fds=True, creationflags=0x00000008 | 0x00000200)
+        except OSError:
+            return False
+        return True
+
     def install_and_restart(self):
         """Hanya untuk .exe: ganti file lalu buka ulang. Mengembalikan True kalau game harus keluar."""
         if self.state != "ready" or not is_frozen():
             return False
         exe = os.path.abspath(sys.executable)
+        if self._swap_in_place(exe):
+            return True
         bat = os.path.join(tempfile.gettempdir(), "merantau_update.bat")
         pid = os.getpid()
         script = (

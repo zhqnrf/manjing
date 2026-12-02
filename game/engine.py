@@ -200,12 +200,20 @@ def bar(surf, x, y, w, h, frac, color, back=(40, 40, 50)):
 
 
 # ---------------------------------------------------------------- input
+# di layar sungguhan, tombol yang ditahan juga dicatat dari event (cadangan bila get_pressed() kosong,
+# mis. jendela dibuka ulang updater tanpa fokus). Di mode uji (video dummy) tidak dipakai karena uji
+# mengirim KEYDOWN tanpa KEYUP.
+HELD_FALLBACK = os.environ.get("SDL_VIDEODRIVER") != "dummy"
+
+
 class Input:
     def __init__(self):
         self.pressed = set()
         self.chars = []
         self.clicks = []          # posisi klik kiri mouse frame ini
         self.held = None
+        self.down = set()         # cadangan: tombol yang sedang ditahan menurut event KEYDOWN/KEYUP
+        self.focused = True
 
     def begin(self):
         self.pressed.clear()
@@ -217,11 +225,26 @@ class Input:
             self.clicks.append(e.pos)
         if e.type == pygame.KEYDOWN:
             self.pressed.add(e.key)
+            self.down.add(e.key)
             if getattr(e, "unicode", ""):
                 self.chars.append(e.unicode)
+        elif e.type == pygame.KEYUP:
+            self.down.discard(e.key)
+        elif e.type in (getattr(pygame, "WINDOWFOCUSLOST", -1), getattr(pygame, "WINDOWMINIMIZED", -1)):
+            self.down.clear()             # jangan sampai tombol 'tersangkut' saat pindah jendela
+            self.focused = False
+        elif e.type in (getattr(pygame, "WINDOWFOCUSGAINED", -1), getattr(pygame, "WINDOWRESTORED", -1)):
+            self.focused = True
 
     def update_held(self):
-        self.held = pygame.key.get_pressed()
+        try:
+            self.held = pygame.key.get_pressed()
+            if HELD_FALLBACK:
+                self.focused = bool(pygame.key.get_focused())
+                if not self.focused:
+                    self.down.clear()
+        except pygame.error:
+            self.held = None
 
     def p(self, *keys):
         if len(keys) == 1 and isinstance(keys[0], tuple):
@@ -231,6 +254,8 @@ class Input:
     def h(self, *keys):
         if len(keys) == 1 and isinstance(keys[0], tuple):
             keys = keys[0]
+        if HELD_FALLBACK and any(k in self.down for k in keys):
+            return True
         if self.held is None:
             return False
         return any(self.held[k] for k in keys)
