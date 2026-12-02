@@ -7,3 +7,4 @@ __pycache__/
 tests/shots/
 dist_new/
 dist_rel/
+tests/main_sendiri.py

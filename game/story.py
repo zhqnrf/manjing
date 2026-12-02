@@ -5,6 +5,7 @@ from engine import rupiah
 import world
 
 LAST_DAY = 21
+ONGKOS = 200000                     # tiket kapal pertama (150.000) + bekal makan (50.000)
 
 
 def kalah_waktu(st):
@@ -115,6 +116,9 @@ def objective(st):
         return (f"Kumpulkan ongkos merantau Rp 200.000 (tiket kapal + bekal). Uangmu {rupiah(st['money'])}. "
                 "Kerja di sawah, warung, atau bantu Ibu.")
     if mq == 2:
+        if city == "desa" and not st["flags"].get("merantau") and st["money"] < ONGKOS:
+            return (f"Uangmu tinggal {rupiah(st['money'])}, kurang {rupiah(ONGKOS - st['money'])} untuk tiket kapal "
+                    "+ bekal. Kumpulkan lagi di sawah, warung, atau bantu Ibu.")
         return "Uang cukup! Naik kapal ke Pulau Jawa di Pelabuhan Rejoso."
     if mq == 3:
         return "Temui Dimas di Alun-Alun Bandung." if city == "bandung" else "Pergi ke Bandung, temui Dimas."
@@ -364,7 +368,7 @@ def target(st, open_world=False):
             return (city, bid, label)
         stn = far_station(city, c)
         return (city, stn, f"Naik bus/kereta ke {world.CITIES[c]['name']}")
-    if st["slot"] >= 3 and mq >= 3:
+    if st["slot"] >= 3:                     # malam: semua tempat tutup, pulang tidur
         bid = _first(city, ("rumah", "kos", "masjid"))
         return (city, bid, "Tempat tidur") if bid else None
     if mq == 0:
@@ -372,6 +376,8 @@ def target(st, open_world=False):
     if mq == 1:
         return go("desa", "sawah", "Bantu panen")
     if mq == 2:
+        if city == "desa" and not st["flags"].get("merantau") and st["money"] < ONGKOS:
+            return go("desa", "sawah", "Uang kurang: bantu panen dulu")
         if city == "desa":
             return ("desa", "terminal_desa", "Naik kapal ke Pulau Jawa")
         return ("bandung", "alun", "Temui Dimas di Bandung")
@@ -389,11 +395,27 @@ def target(st, open_world=False):
     if mq == 7 and st["day"] <= 12:
         if st["day"] >= 10:
             return go("jakarta", "mal", "Job Fair")
-        bid = _first(city, ("kursus",))
-        return (city, bid, "Naikkan Skill") if bid else None
+        bid = _first(city, ("kursus",)) if st.get("skill", 0) < 10 else None
+        if bid:
+            return (city, bid, "Naikkan Skill")
+        kerja = _first(city, ("warung", "ojol", "pelabuhan", "sawah"))
+        return (city, kerja, "Sambil menunggu Job Fair (hari 10): cari uang") if kerja else None
     ok = eligible(st)
     if ok:
-        c = max(ok, key=lambda c: c["tier"])
+        import island
+        here = island.ISLAND_OF.get(city)
+
+        def reachable(c):                     # sepulau, atau tiket kapalnya terjangkau
+            if island.ISLAND_OF.get(c["city"]) == here:
+                return True
+            hop = first_hop(city, c["city"])
+            r = world.route(city, hop[1], hop[0] == "kapal") if hop else None
+            return bool(r) and st["money"] >= r[0] + 100000
+        near = [c for c in ok if reachable(c)] or ok
+        c = max(near, key=lambda c: c["tier"])
         return go(c["city"], _first(c["city"], ("karir",)), f"Lamar {c['pos']}")
-    bid = _first(city, ("kursus",))
-    return (city, bid, "Naikkan Skill") if bid else None
+    bid = _first(city, ("kursus",)) if st.get("skill", 0) < 10 else None
+    if bid:
+        return (city, bid, "Naikkan Skill")
+    kerja = _first(city, ("warung", "ojol", "pelabuhan", "sawah"))
+    return (city, kerja, "Naikkan Reputasi: kerja yang rajin") if kerja else None

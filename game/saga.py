@@ -151,25 +151,49 @@ def target(st):
     if f.get("cincin_janji") and not f.get("cincin_tebus") and st["money"] >= CINCIN and mq >= 10:
         return ("desa", "pasar", "Tebus cincin Ibu")
     working = st.get("job") and not f.get("resign")
+    here = st["city"]
+    day = str(st["day"])
+    buka = st["slot"] < 3
+    siap_lamar = st.get("debt", 0) <= 0 and st["money"] >= NIKAH
+    # sudah di Bandung & kedai buka: urusan hati didahulukan (kereta ke kantor makan 2 waktu, kerja hari ini
+    # sudah pasti terlewat; dulu GPS bolak-balik Bandung-kota kerja tanpa pernah sampai ke kedai)
+    if here == "bandung" and buka and (mq == 11 or (mq == 12 and not f.get("laras_talk_" + day))
+                                       or (mq == 13 and siap_lamar)):
+        return ("bandung", "kedai", "Kedai Kue Laras")
+    if mq == 14 and here == "desa" and st["money"] >= RUMAH:      # sudah di desa: bangun dulu, jangan balik kerja
+        return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
     if working and st["slot"] < 2 and f.get("work_day") != st["day"]:
         city, bid = job_building(st)
         pos = world.COMPANIES[st["job"]]["pos"]
-        if city != st["city"]:
-            import story
-            stn = story.far_station(st["city"], city)
-            if stn:
-                return (st["city"], stn, f"Ke {world.CITIES[city]['name']}: kerja jadi {pos}")
-        return (city, bid, f"Masuk kerja ({pos})")
+        lab = f"Masuk kerja ({pos})" if city == here else f"Ke {world.CITIES[city]['name']}: kerja jadi {pos}"
+        return (city, bid, lab)
     if mq == 10 and not f.get("rani_met_10"):
         return ("bandung", "alun", "Temui Rani")
-    if mq in (11, 12, 13):
+    jauh = working and job_building(st)[0] != "bandung"
+    # kantor di luar Bandung: ke kedai hanya sesudah kerja hari ini (tiba besok pagi, ngobrol, lalu balik kerja);
+    # tanpa syarat ini pemain yang baru pulang dari kedai disuruh balik lagi dan tidak pernah masuk kerja
+    sudah_kerja = f.get("work_day") == st["day"]
+    if here == "bandung":
+        ke_kedai = mq == 11 or (mq in (12, 13) and not jauh)
+    else:
+        ke_kedai = mq == 11 or (mq == 12 and (not jauh or sudah_kerja)) or (mq == 13 and (siap_lamar or not jauh))
+    if ke_kedai:
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14:
-        return ("desa", "kavling", "Tanah Kavling")
-    if working:                       # sore/malam: istirahat supaya besok bisa masuk kerja
+        if st["money"] >= RUMAH:
+            return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
+        if f.get("resign"):                        # pengusaha kue: tabungan dari kedai
+            return ("bandung", "kedai", "Kelola kedai, tabung untuk rumah")
+        if not working:
+            return ("desa", "kavling", "Tanah Kavling")
+        # masih menabung: jangan bolak-balik ke desa tiap sore (perjalanan menghabiskan hari kerja)
+    if working:                     # sore/malam: istirahat supaya besok bisa masuk kerja
         city = st["city"]
-        bid = next((b["id"] for t in ("rumah", "kos", "masjid") for b in world.CITIES[city]["buildings"]
-                    if b["type"] == t), None)
+        lodging = world.CITIES[city].get("lodging", 30000)
+        urut = ("rumah", "kos", "masjid") if st["money"] >= lodging * 2 else ("rumah", "masjid", "kos")
+        bid = next((b["id"] for t in urut for b in world.CITIES[city]["buildings"]
+                    if b["type"] == t and not (t == "kos" and b.get("owner") == "Paman Darto"
+                                               and not st["flags"].get("paman"))), None)
         if bid:
             return (city, bid, "Istirahat, besok kerja")
     return None

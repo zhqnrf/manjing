@@ -98,7 +98,10 @@ for _ in range(4):
 pygame.image.save(G.screen, os.path.join(out, "naik_motor.png"))
 money = G.state["money"]
 G.state["flags"]["naik_hari"] = True
+_pool = story.morning_pool
+story.morning_pool = lambda st: [("Pagi biasa.", {})]      # kejadian pagi acak jangan ikut mengubah uang
 story.new_day(G.state)
+story.morning_pool = _pool
 assert G.state["money"] == money - world.KENDARAAN["motor"]["bensin"], (money, G.state["money"])
 print("2 beli motor/mobil, naik V, bensin harian: ok")
 

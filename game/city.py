@@ -1137,8 +1137,8 @@ class StreetScene(Scene):
         opts = []
         if st["slot"] < 3:
             opts.append(("Istirahat & sholat (+25 energi, 1x sehari)", "rest", not st["flags"].get(key)))
-        else:
-            opts.append(("Tidur di serambi (gratis, energi 60)", "sleep"))
+        if st["slot"] >= 2:                       # sejak sore boleh langsung tidur sampai besok
+            opts.append(("Tidur di serambi sampai besok (gratis, energi 60)", "sleep"))
         if st["city"] == "desa":
             opts.append(("Ngobrol dengan Ustadz Hasan", "talk"))
         opts.append(("Mandi & wudhu di kamar mandi masjid", "mandi"))
@@ -1401,9 +1401,22 @@ class StreetScene(Scene):
         opts = [("Berobat (periksa & obat)", "cek", st["money"] >= cost and not st["flags"].get(key))]
         if hp < 70:
             opts.append(("Rawat inap semalam", "inap", st["money"] >= inap and not st["flags"].get(key)))
+        if hp < 100:                              # selalu ada jalan untuk yang tidak punya uang
+            opts.append(("Berobat pakai BPJS (gratis, antre lama)", "bpjs",
+                         not st["flags"].get(key) and st["slot"] < 3))
+        info.append("BPJS: gratis, kesehatan +20%, energi +30, tapi antre menghabiskan 1 waktu.")
         opts += [("Ngobrol dengan dokter", "talk"), ("Batal", "no")]
 
         def pick(v):
+            if v == "bpjs":
+                st["flags"][key] = True
+                st["energy"] = min(100, st["energy"] + 30)
+                akhir.rest(st, 2)
+                self.next_slot()
+                self.say([("", "Kamu mengambil nomor antrean BPJS. Antreannya panjang, kamu menunggu berjam-jam."),
+                          ("Dokter Rina", "Ini obatnya, ditebus gratis di apotek depan. Jangan lupa istirahat, ya."),
+                          ("", f"Kesehatan sekarang {akhir.sehat(st)}%. Energi +30.")])
+                return
             if v == "inap":
                 st["money"] -= inap
                 st["flags"][key] = True

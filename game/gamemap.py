@@ -68,6 +68,9 @@ def current_target(scene):
         if b:
             return b, "Tanda GPS: " + b["name"]
     t = story.target(st)
+    if t and t[0] != st["city"] and t[1]:              # tujuan di kota jauh: tunjuk stasiun/terminal dulu
+        stn = story.far_station(st["city"], t[0])
+        t = (st["city"], stn, f"Naik kereta ke {world.CITIES[t[0]]['name']}: {t[2]}") if stn else None
     if t and t[0] == st["city"] and t[1]:
         b = next((b for b in scene.city["buildings"] if b["id"] == t[1]), None)
         if b:

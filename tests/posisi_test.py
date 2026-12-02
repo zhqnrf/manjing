@@ -138,6 +138,7 @@ for cid in world.CITIES:
                 st.update(city=cid, mq=mq, slot=slot, day=11, job=job)
                 st["flags"]["bab2"] = mq >= 9
                 sc = Fake(); sc.st = st; sc.isl = isl
+                sc.x, sc.y = isl.spawn_for(cid)              # GPS memilih tempat terdekat dari posisi pemain
                 try:
                     tb, label = island.target_info(sc)
                 except Exception as e:

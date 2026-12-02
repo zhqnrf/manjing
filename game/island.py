@@ -1262,12 +1262,103 @@ def target_info(scene):
             near = min(kl, key=lambda b: (b["city"] != st["city"], math.hypot(door_px(b)[0] - scene.x,
                                                                               door_px(b)[1] - scene.y)))
             return route_step(isl, st["city"], near, "Berobat ke " + near["b"]["name"])
+    if st["slot"] >= 3 or st["energy"] < 20:             # malam / energi habis: tempat kerja menolak, tidur dulu
+        beds = [b for b in isl.buildings if b["city"] == st["city"] and b["type"] in ("rumah", "masjid")]
+        if not beds or (st["money"] >= 60000 and st["slot"] >= 3):
+            beds += [b for b in isl.buildings if b["city"] == st["city"] and b["type"] == "kos"]
+        if beds:
+            near = min(beds, key=lambda b: math.hypot(door_px(b)[0] - scene.x, door_px(b)[1] - scene.y))
+            lab = "Sudah malam: tidur di " if st["slot"] >= 3 else f"Energi tinggal {st['energy']}: istirahat di "
+            return near, lab + near["b"]["name"]
     t = story.target(st, open_world=True)
     if t and t[1]:
         b = isl.building_by_id(t[1])
         if b:
-            return route_step(isl, st["city"], b, t[2])
+            stn, lab = route_step(isl, st["city"], b, t[2])
+            stn, lab = need_fare(scene, stn, lab, b)
+            stn, lab = need_course_money(scene, stn, lab)
+            stn, lab = while_closed(scene, stn, lab)
+            return need_energy(scene, stn, lab)
     return None, None
+
+
+# energi minimum untuk kegiatan utama di tiap jenis tempat
+ENERGY_NEED = {"ojol": 25, "warung": 20, "sawah": 20, "pelabuhan": 20, "kantorpos": 15, "mall": 15,
+               "kursus": 15, "karir": 10, "kantor": 35, "kedai": 20, "tambang": 25, "sawit": 25}
+
+
+def need_energy(scene, b, label):
+    """Energi tidak cukup untuk kegiatan di tujuan: istirahat dulu (masjid gratis, lalu rumah/kos)."""
+    st = scene.st
+    if b is None or b["city"] != st["city"]:
+        return b, label
+    need = ENERGY_NEED.get(b["type"])
+    if need is None or st["energy"] >= need:
+        return b, label
+    rest = [r for r in scene.isl.buildings if r["city"] == st["city"] and r["type"] in ("masjid", "rumah")] or \
+        [r for r in scene.isl.buildings if r["city"] == st["city"] and r["type"] == "kos"]
+    if not rest:
+        return b, label
+    near = min(rest, key=lambda r: math.hypot(door_px(r)[0] - scene.x, door_px(r)[1] - scene.y))
+    return near, f"Energi kurang ({st['energy']}/{need}): istirahat dulu di {near['b']['name']}"
+
+
+def need_course_money(scene, b, label):
+    """Tujuan kursus tapi uang tidak cukup untuk CV/kursus: kerja dulu."""
+    st = scene.st
+    if b is None or b["type"] != "kursus" or b["city"] != st["city"]:
+        return b, label
+    cost = b["b"].get("cost", 25000)
+    butuh = 10000 if not st.get("cv") else cost
+    if st["money"] >= butuh or st.get("skill", 0) >= 10:
+        return b, label
+    jobs = [j for j in scene.isl.buildings if j["city"] == st["city"] and j["type"] in WORK_TYPES]
+    if not jobs:
+        return b, label
+    near = min(jobs, key=lambda j: math.hypot(door_px(j)[0] - scene.x, door_px(j)[1] - scene.y))
+    apa = "cetak CV" if not st.get("cv") else "kursus"
+    return near, f"Uang kurang {rupiah(butuh - st['money'])} untuk {apa}: kerja dulu di {near['b']['name']}"
+
+
+def while_closed(scene, b, label):
+    """Tujuan sedang tutup (Pusat Karir & Job Fair hanya Pagi/Siang): arahkan ke kerja sampingan dulu."""
+    st = scene.st
+    if b is None or b["city"] != st["city"] or st["slot"] < 2:
+        return b, label
+    tutup = b["type"] == "karir" or (b["type"] == "mall" and "job fair" in label.lower())
+    if not tutup:
+        return b, label
+    jobs = [j for j in scene.isl.buildings if j["city"] == st["city"] and j["type"] in WORK_TYPES]
+    nama = "Job Fair" if b["type"] == "mall" else b["b"]["name"]
+    if not jobs:
+        return b, label
+    near = min(jobs, key=lambda j: math.hypot(door_px(j)[0] - scene.x, door_px(j)[1] - scene.y))
+    return near, f"{nama} tutup (buka Pagi/Siang). Sambil menunggu: kerja di {near['b']['name']}"
+
+
+WORK_TYPES = ("warung", "ojol", "pelabuhan", "sawah", "kantorpos", "mall")
+
+
+def need_fare(scene, stn, label, goal):
+    """Tiket ke langkah berikutnya tidak terbeli -> arahkan ke tempat kerja terdekat dulu."""
+    st = scene.st
+    here = st["city"]
+    if stn is None or stn["city"] != here or stn["type"] not in ("stasiun", "terminal", "kapal") or goal["city"] == here:
+        return stn, label
+    hop = story.first_hop(here, goal["city"])
+    if hop is None or hop[0] == "jalan":
+        return stn, label
+    r = world.route(here, hop[1], hop[0] == "kapal")
+    if not r:
+        return stn, label
+    fare = r[0] + (world.BEKAL if (here == "desa" and not st["flags"].get("merantau")) else 0)
+    if st["money"] >= fare:
+        return stn, label
+    jobs = [b for b in scene.isl.buildings if b["city"] == here and b["type"] in WORK_TYPES]
+    if not jobs:
+        return stn, label
+    near = min(jobs, key=lambda b: math.hypot(door_px(b)[0] - scene.x, door_px(b)[1] - scene.y))
+    return near, f"Uang kurang {rupiah(fare - st['money'])} untuk tiket: kerja dulu di {near['b']['name']}"
 
 
 def route_step(isl, here, b, label):
