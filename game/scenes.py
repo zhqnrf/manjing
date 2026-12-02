@@ -309,6 +309,10 @@ class DialogScene(Scene):
             me = data.PLAYER_LOOK | sad | ({"mood": mood} if who == self.name and mood else {})
             face = 1 if (ox is None or ox > px) else -1
             sp.draw_person(low, me, px, y, "idle", fr, face)
+            import aktivitas
+            bau = aktivitas.level_bau(self.game.state) if self.game.state else 0
+            if bau:
+                aktivitas.draw_bau(low, px, y - 50, self.t, bau, 0.45)
 
     def enter_line(self):
         """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""

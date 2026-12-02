@@ -137,17 +137,11 @@ class CoffeeScene(Scene):
 
     # ------------------------------------------------------------ gambar
     def draw(self, low):
-        low.fill((92, 64, 46))
-        pygame.draw.rect(low, (120, 86, 60), (0, 0, W, 70))
-        for x in range(0, W, 26):                                   # papan kayu dinding
-            pygame.draw.line(low, (104, 74, 52), (x, 0), (x, 70))
-        pygame.draw.rect(low, (40, 30, 26), (190, 10, 110, 44))     # papan menu kapur
-        for k in range(4):
-            pygame.draw.line(low, (220, 220, 210), (198, 18 + k * 9), (260 - (k % 2) * 14, 18 + k * 9))
+        import latar
+        latar.kafe(low, self.t)
         # pelanggan di balik meja
         sp.draw_person(low, self.cust, 250, 128, "idle", (self.t // 30) % 2, -1)
-        pygame.draw.rect(low, (60, 40, 30), (0, 110, W, 70))         # meja bar
-        pygame.draw.rect(low, (150, 106, 70), (0, 108, W, 6))
+        latar.kafe_meja(low)
         # mesin espresso
         mx = 110
         pygame.draw.rect(low, (30, 30, 34), (mx - 2, 54, 84, 58), border_radius=4)
@@ -271,15 +265,8 @@ class MandiScene(Scene):
                 then()
 
     def draw(self, low):
-        low.fill((170, 206, 214))
-        for y in range(0, H, 12):                                       # keramik dinding
-            pygame.draw.line(low, (150, 190, 200), (0, y), (W, y))
-        for x in range(0, W, 12):
-            pygame.draw.line(low, (150, 190, 200), (x, 0), (x, 120))
-        pygame.draw.rect(low, (110, 140, 150), (0, 120, W, 60))
-        pygame.draw.rect(low, (70, 140, 180), (210, 92, 80, 40))        # bak mandi
-        pygame.draw.rect(low, (120, 190, 220), (214, 96, 72, 10))
-        pygame.draw.rect(low, (40, 90, 120), (210, 92, 80, 40), 2)
+        import latar
+        latar.kamar_mandi(low, self.t)
         sp.draw_person(low, data.PLAYER_LOOK | {"shirt": (236, 236, 236), "top": "kaos"}, 168, 160, "idle",
                        (self.t // 20) % 2, 1)
         # gayung di atas kepala

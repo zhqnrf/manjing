@@ -169,3 +169,78 @@ def update_dirt():
 def draw_dirt(view, cx, cy):
     for x, y, vx, vy, life, col in _dirt:
         pygame.draw.circle(view, col, (int(x - cx), int(y - cy)), 3 if life > 10 else 2)
+
+
+# ------------------------------------------------------------------ badan bau: baju lusuh + lalat
+_kotor = {}
+
+
+def level_bau(st):
+    """0 = bersih, 1 = mulai bau (baju lusuh), 2 = bau sekali (lalat banyak)."""
+    b = st.get("bersih", 100)
+    return 0 if b >= 35 else (1 if b >= 15 else 2)
+
+
+def baju_lusuh(img, lk, level):
+    """Salinan sprite dengan noda keringat/tanah dan kerutan di baju (hanya piksel warna baju)."""
+    key = (id(img), level)
+    out = _kotor.get(key)
+    if out is not None:
+        return out
+    out = img.copy()
+    w, h = out.get_size()
+    sh = lk.get("shirt", (236, 236, 232))
+    rng = random.Random(7 + level)
+    shirt = set()
+    for y in range(h // 2 - 8, h):
+        for x in range(w):
+            c = out.get_at((x, y))
+            if c.a and sum(abs(c[i] - sh[i]) for i in range(3)) < 110:
+                shirt.add((x, y))
+    if shirt:
+        xs = [p[0] for p in shirt]
+        ys = [p[1] for p in shirt]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        spots = [(rng.randint(x0, x1), rng.randint(y0, y1), rng.randint(2, 4 + level)) for _ in range(4 + level * 4)]
+        spots += [(x0 + 3, y0 + 4, 4), (x1 - 3, y0 + 4, 4)]                     # bekas keringat di ketiak
+        for (x, y) in shirt:
+            c = out.get_at((x, y))
+            k = 0.0
+            for sx, sy, r in spots:
+                d = (x - sx) ** 2 + (y - sy) ** 2
+                if d <= r * r:
+                    k = max(k, 0.55 - d / (r * r) * 0.3)
+            if (x + y * 3) % 7 == 0 and (x * 5 + y) % 3 == 0:                   # kerutan
+                k = max(k, 0.35)
+            if k:
+                tint = (150, 120, 70)
+                out.set_at((x, y), (int(c.r * (1 - k) + tint[0] * k * 0.8), int(c.g * (1 - k) + tint[1] * k * 0.8),
+                                    int(c.b * (1 - k) + tint[2] * k * 0.7), c.a))
+    if len(_kotor) > 200:
+        _kotor.clear()
+    _kotor[key] = out
+    return out
+
+
+def draw_bau(view, x, y, t, level, scale=1.0):
+    """Garis bau melayang + lalat berputar di sekitar tokoh. x,y = titik tengah atas kepala."""
+    if not level:
+        return
+    for k in range(2 + level):                                            # uap bau hijau
+        ph = (t * 0.6 + k * 23) % 40
+        bx = x + (-14 + k * 12) * scale
+        by = y + 30 * scale - ph * scale
+        a = max(0, 220 - int(ph * 5))
+        s = pygame.Surface((int(10 * scale) + 4, int(12 * scale) + 4), pygame.SRCALPHA)
+        pts = [(2 + int((3 + math.sin(ph / 4 + j) * 3) * scale), 2 + int(j * 3 * scale)) for j in range(5)]
+        pygame.draw.lines(s, (130, 180, 60, a), False, pts, max(1, int(3 * scale)))
+        view.blit(s, (int(bx), int(by)))
+    for k in range(2 + level * 2):                                        # lalat
+        a = t / (9 + k * 2) + k * 1.9
+        r = (24 + k * 5) * scale
+        fx = x + math.cos(a) * r
+        fy = y + 16 * scale + math.sin(a * 1.6) * r * 0.45
+        pygame.draw.circle(view, (20, 20, 24), (int(fx), int(fy)), max(1, int(3 * scale)))
+        wing = (200, 210, 230) if (t // 2 + k) % 2 else (150, 160, 180)
+        pygame.draw.line(view, wing, (int(fx) - int(2 * scale), int(fy) - int(2 * scale)), (int(fx), int(fy) - 1))
+        pygame.draw.line(view, wing, (int(fx) + int(2 * scale), int(fy) - int(2 * scale)), (int(fx), int(fy) - 1))

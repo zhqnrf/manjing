@@ -100,12 +100,8 @@ class SortirScene(Scene):
                 break
 
     def draw(self, low):
-        low.fill((200, 196, 184))
-        pygame.draw.rect(low, (176, 170, 158), (0, 0, W, 40))
-        for x in range(0, W, 40):                               # rak paket di dinding
-            pygame.draw.rect(low, (140, 100, 60), (x + 4, 8, 32, 26))
-            for k in range(3):
-                pygame.draw.rect(low, (210, 170, 110), (x + 7 + k * 10, 12 + (k % 2) * 8, 8, 8))
+        import latar
+        latar.gudang(low, self.t)
         # ban berjalan
         pygame.draw.rect(low, (40, 40, 46), (0, 78, 252, 12))
         for x in range(-12, 252, 12):
@@ -251,11 +247,8 @@ class ParkirScene(Scene):
         self.wait = 80
 
     def draw(self, low):
-        low.fill((70, 72, 80))
-        pygame.draw.rect(low, (150, 140, 130), (0, 0, W, self.LINE - 10))                 # tembok mal
-        for x in range(0, W, 24):
-            pygame.draw.rect(low, (130, 120, 110), (x, 0, 22, self.LINE - 12))
-        pygame.draw.rect(low, (240, 200, 60), (0, self.LINE - 12, W, 3))
+        import latar
+        latar.parkiran(low, self.t, self.LINE)
         for sx in (100, 160, 220):                                                         # petak parkir
             col = (250, 250, 250) if sx == self.slot_x else (160, 160, 168)
             pygame.draw.line(low, col, (sx - 22, self.LINE - 8), (sx - 22, self.LINE + 48), 2)

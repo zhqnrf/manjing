@@ -56,6 +56,15 @@ class SkyScene(Scene):
         self.mode = mode
         st = self.st
         self.city = world.CITIES.get(st.get("city"), {}).get("name", "")
+        self.cid = st.get("city") or "desa"
+        crng = random.Random(sum(map(ord, self.cid)))
+        self.blocks = []                       # gedung kota: (x, w, h, lapis, acak)
+        for lay, base_h in enumerate((60, 34)):
+            x = -10
+            while x < W + 10:
+                w = crng.randint(16, 30) if lay == 0 else crng.randint(20, 38)
+                self.blocks.append((x, w, crng.randint(base_h - 18, base_h + 14), lay, crng.random()))
+                x += w + crng.randint(0, 4)
         self.day = st.get("day", 1)
         slot = st.get("slot", 0)
         if mode == "buka":
@@ -178,6 +187,9 @@ class SkyScene(Scene):
                 pygame.draw.ellipse(m, (240, 236, 246, int(70 * mist)),
                                     ((k * 64 + self.t * 0.2) % (W + 80) - 80, 6 + (k % 2) * 6, 120, 16))
             low.blit(m, (0, 118))
+        if self.cid != "desa":
+            self.draw_city(low, ph, night)
+            return
         # sawah & pematang
         pygame.draw.rect(low, field, (0, 140, W, 40))
         for y in range(144, H, 7):
@@ -215,6 +227,44 @@ class SkyScene(Scene):
             for x, y, s in self.flies:
                 if (self.t + int(s * 30)) % 50 < 34:
                     low.set_at((int(x), int(y)), (220, 255, 120))
+
+    def draw_city(self, low, ph, night):
+        """Kota: siluet gedung, jendela menyala saat gelap, jalan & lampu jalan."""
+        far, mid, near, field = blend(MTN, ph)
+        lit = 1.2 < ph < 3.5
+        for x, w, h, lay, r in self.blocks:
+            base = 150 if lay == 0 else 156
+            col = mixc(mid if lay == 0 else near, (12, 12, 22), 0.25 + 0.15 * lay)
+            pygame.draw.rect(low, col, (x, base - h, w, h))
+            pygame.draw.rect(low, mixc(col, (255, 255, 255), 0.08), (x, base - h, w, 2))
+            if r > 0.6:
+                pygame.draw.rect(low, col, (x + w // 2 - 1, base - h - 8, 2, 8))
+                if lit and (self.t // 20) % 2:
+                    low.set_at((x + w // 2, base - h - 9), (255, 60, 60))
+            for wy in range(base - h + 5, base - 4, 6):
+                for wx in range(x + 3, x + w - 3, 5):
+                    on = ((wx * 7 + wy * 13 + int(r * 100)) % 5) < (3 if lit else 0)
+                    c = (255, 214, 120) if on else mixc(col, (150, 180, 210), 0.25 * (1 - night))
+                    pygame.draw.rect(low, c, (wx, wy, 2, 3))
+        road = mixc((70, 70, 76), (20, 20, 28), night)
+        pygame.draw.rect(low, mixc((160, 156, 150), (40, 40, 50), night), (0, 156, W, 4))
+        pygame.draw.rect(low, road, (0, 160, W, 20))
+        for x in range(-(self.t // 2) % 30, W, 30):
+            pygame.draw.rect(low, mixc((230, 230, 210), (90, 90, 90), night), (x, 169, 14, 2))
+        for lx in range(20, W, 90):
+            pygame.draw.rect(low, (40, 40, 46), (lx, 132, 2, 26))
+            pygame.draw.rect(low, (40, 40, 46), (lx, 132, 8, 2))
+            if lit:
+                g = pygame.Surface((30, 30), pygame.SRCALPHA)
+                for r_, al in ((14, 20), (9, 34), (5, 60)):
+                    pygame.draw.circle(g, (255, 220, 140, al), (15, 15), r_)
+                low.blit(g, (lx - 8, 120))
+                pygame.draw.rect(low, (255, 236, 170), (lx + 5, 133, 3, 2))
+        cx = (self.t * 1.3) % (W + 60) - 30                                # mobil lewat
+        pygame.draw.rect(low, mixc((60, 120, 200), (20, 30, 50), night), (int(cx), 162, 22, 7), border_radius=2)
+        if lit:
+            pygame.draw.rect(low, (255, 250, 200), (int(cx) + 21, 164, 2, 2))
+            pygame.draw.rect(low, (240, 60, 60), (int(cx), 164, 1, 2))
 
     def draw_ui(self, scr):
         ph = self.phase()

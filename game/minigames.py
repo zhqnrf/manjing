@@ -144,9 +144,8 @@ class OjolScene(Scene):
         bg_sky(low, (120, 190, 250), (220, 240, 255))
         skyline(low, self.scroll * 0.15, (130, 150, 180), 21, 108, 30, 80)
         skyline(low, self.scroll * 0.4, (100, 120, 150), 8, 108, 20, 55)
-        pygame.draw.rect(low, (150, 150, 150), (0, 104, W, 8))
-        for x in range(-int(self.scroll) % 16, W, 16):
-            pygame.draw.line(low, (125, 125, 125), (x, 104), (x, 111))
+        import latar
+        latar.ojol_strip(low, self.scroll, self.t)
         pygame.draw.rect(low, (60, 60, 65), (0, 112, W, 60))
         pygame.draw.rect(low, (150, 150, 150), (0, 172, W, 8))
         for ly in (132, 152):
@@ -640,18 +639,8 @@ class InterviewScene(Scene):
             self.react_t = 90
 
     def draw(self, low):
-        low.fill((200, 195, 180))
-        pygame.draw.rect(low, (170, 165, 150), (0, 0, W, 12))
-        pygame.draw.rect(low, (120, 170, 210), (120, 16, 80, 30))
-        for k in range(4):
-            pygame.draw.rect(low, (90, 120, 160), (126 + k * 18, 30 - (k * 7) % 12, 12, 16 + (k * 7) % 12))
-        pygame.draw.rect(low, (240, 240, 240), (120, 16, 80, 30), 2)
-        pygame.draw.rect(low, (140, 110, 80), (0, 102, W, 78))
-        pygame.draw.rect(low, (230, 230, 220), (250, 18, 40, 30))
-        for y in (24, 30, 36):
-            pygame.draw.line(low, (150, 150, 150), (255, y), (283, y))
-        pygame.draw.rect(low, (60, 120, 70), (30, 60, 14, 42))
-        pygame.draw.circle(low, (70, 150, 80), (37, 56), 10)
+        import latar
+        latar.wawancara(low, self.t)
         low.set_clip((0, 0, W, 76))
         sp.draw_big(low, data.LOOK_HRD, 218, 112, "idle", (self.t // 40) % 2, -1)
         sp.draw_big(low, data.PLAYER_LOOK, 102, 112, "idle", (self.t // 35) % 2, 1)
@@ -780,11 +769,9 @@ class TimingScene(Scene):
             self.new_zone()
 
     def draw(self, low):
+        import latar
         if self.kind == "sawah":
-            bg_sky(low, (140, 200, 250), (235, 245, 255))
-            pygame.draw.polygon(low, (90, 140, 110), [(0, 100), (80, 50), (170, 100)])
-            pygame.draw.polygon(low, (70, 120, 95), [(120, 100), (220, 40), (320, 100)])
-            pygame.draw.rect(low, (110, 170, 70), (0, 100, W, 80))
+            latar.kerja_sawah(low, self.t)
             for row in range(6):
                 for x in range(-10 + row * 3, W, 12):
                     cut = x < 140 and row >= 2 and (x // 12) < self.perfect + self.good
@@ -793,11 +780,7 @@ class TimingScene(Scene):
             pose = "punch" if self.anim > 10 else "idle"
             sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (210, 190, 120)}, 90, 172, pose, 0, 1)
         elif self.kind == "tambang":
-            bg_sky(low, (200, 170, 130), (240, 220, 190))
-            pygame.draw.polygon(low, (150, 110, 74), [(0, 80), (90, 60), (200, 76), (320, 58), (320, 180), (0, 180)])
-            for k in range(3):
-                pygame.draw.ellipse(low, (120 - k * 25, 88 - k * 20, 60 - k * 12), (130 + k * 14, 96 + k * 12, 190 - k * 28, 70 - k * 18))
-            pygame.draw.rect(low, (110, 80, 54), (0, 150, W, 30))
+            latar.kerja_tambang(low, self.t)
             pygame.draw.rect(low, (40, 40, 46), (40, 150, 56, 4))       # truk
             pygame.draw.rect(low, (220, 80, 50), (36, 128, 50, 22))
             pygame.draw.rect(low, (240, 240, 236), (86, 134, 18, 16))
@@ -813,8 +796,7 @@ class TimingScene(Scene):
                 for k in range(4):
                     pygame.draw.circle(low, (40, 40, 46), (124 - k * 8 + self.anim, 118 - (k % 2) * 5), 2)
         elif self.kind == "sawit":
-            bg_sky(low, (130, 200, 240), (230, 245, 250))
-            pygame.draw.rect(low, (80, 150, 70), (0, 120, W, 60))
+            latar.kerja_sawit(low, self.t)
             for k, x in enumerate(range(10, W, 60)):
                 pygame.draw.rect(low, (110, 84, 56), (x + 18, 50, 7, 80))
                 for a in range(7):
@@ -831,13 +813,7 @@ class TimingScene(Scene):
             sp.draw_big(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (200, 180, 120)}, 120, 172, pose, 0, 1)
             pygame.draw.line(low, (200, 200, 210), (132, 120), (150, 40 + (10 if self.anim > 10 else 0)), 2)
         elif self.kind == "bengkel":
-            low.fill((150, 156, 166))
-            pygame.draw.rect(low, (120, 124, 134), (0, 0, W, 20))
-            for k in range(4):
-                pygame.draw.rect(low, (90, 94, 104), (20 + k * 80, 30, 56, 40), border_radius=3)
-                for j in range(3):
-                    pygame.draw.circle(low, (60, 60, 66), (32 + k * 80 + j * 16, 50), 6, 2)
-            pygame.draw.rect(low, (100, 100, 106), (0, 140, W, 40))
+            latar.kerja_bengkel(low, self.t)
             mx, my = 190, 146                                        # motor
             pygame.draw.circle(low, (30, 30, 34), (mx - 30, my), 14)
             pygame.draw.circle(low, (30, 30, 34), (mx + 32, my), 14)
@@ -853,12 +829,7 @@ class TimingScene(Scene):
             if self.anim > 10:
                 pygame.draw.line(low, (220, 220, 226), (140, 128), (160, 136), 3)
         elif self.kind == "kantor":
-            low.fill((214, 208, 196))
-            pygame.draw.rect(low, (190, 184, 172), (0, 0, W, 14))
-            for k in range(3):
-                pygame.draw.rect(low, (150, 196, 226), (30 + k * 100, 26, 70, 44), border_radius=4)
-                pygame.draw.rect(low, (240, 240, 240), (30 + k * 100, 26, 70, 44), 2, border_radius=4)
-            pygame.draw.rect(low, (150, 120, 90), (0, 132, W, 48))
+            latar.kerja_kantor(low, self.t)
             pygame.draw.rect(low, (120, 86, 60), (110, 112, 160, 10), border_radius=3)
             pygame.draw.rect(low, (100, 70, 50), (116, 122, 148, 30))
             pygame.draw.rect(low, (40, 40, 48), (170, 80, 56, 34), border_radius=3)
@@ -867,11 +838,7 @@ class TimingScene(Scene):
                 pygame.draw.rect(low, (250, 250, 250), (232 + (k % 4) * 8, 104 - (k // 4) * 3, 7, 3))
             sp.draw_big(low, data.PLAYER_LOOK, 90, 172, "punch" if self.anim > 10 else "idle", 0, 1)
         else:
-            bg_sky(low, (120, 180, 230), (220, 235, 250))
-            pygame.draw.rect(low, (60, 110, 160), (0, 110, W, 70))
-            pygame.draw.polygon(low, (180, 50, 50), [(150, 120), (320, 120), (320, 150), (165, 150)])
-            pygame.draw.rect(low, (240, 240, 240), (230, 92, 60, 28))
-            pygame.draw.rect(low, (130, 110, 90), (0, 150, 200, 30))
+            latar.kerja_pelabuhan(low, self.t)
             stack = self.perfect + self.good
             for i in range(stack):
                 pygame.draw.rect(low, (210, 190, 140), (175 + (i % 6) * 12, 112 - (i // 6) * 7, 11, 7))

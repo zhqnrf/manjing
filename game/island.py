@@ -954,8 +954,13 @@ class IslandScene(citymod.StreetScene):
             if kind == "person":
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
+                bau = aktivitas.level_bau(st)
+                if bau:                                       # badan bau: baju lusuh bernoda
+                    img = aktivitas.baju_lusuh(img, lk, bau)
                 view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
+                if bau:                                       # ...dan lalat + uap bau
+                    aktivitas.draw_bau(view, wx - cx, wy - cy - 100, self.t, bau)
             elif kind == "extra":
                 lk, wx, wy, d, fr, mv, wav = obj
                 img = hdpeople.person_view(lk, d, fr, mv)

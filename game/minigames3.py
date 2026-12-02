@@ -150,16 +150,8 @@ class FishingScene(Scene):
                     self.new_cast()
 
     def draw(self, low):
-        for y in range(0, 70):
-            k = y / 70
-            pygame.draw.line(low, (int(150 + 60 * k), int(200 + 30 * k), 240), (0, y), (W, y))
-        pygame.draw.polygon(low, (90, 140, 100), [(0, 70), (60, 50), (130, 66), (210, 48), (320, 64), (320, 74), (0, 74)])
-        pygame.draw.rect(low, (60, 130, 160), (0, 74, W, H - 74))
-        for k in range(14):
-            x = (k * 37 + self.t // 2) % (W + 20) - 10
-            pygame.draw.line(low, (110, 180, 200), (x, 90 + (k * 13) % 70), (x + 8, 90 + (k * 13) % 70))
-        pygame.draw.polygon(low, (120, 90, 60), [(0, 120), (70, 128), (90, 180), (0, 180)])          # tepian
-        pygame.draw.polygon(low, (80, 150, 70), [(0, 116), (72, 124), (60, 130), (0, 124)])
+        import latar
+        latar.sungai(low, self.t)
         if self.buddy:
             sp.draw_person(low, self.buddy, 24, 150, "idle", (self.t // 30) % 2, 1)
         sp.draw_person(low, data.PLAYER_LOOK | {"hat": "topi", "hatc": (200, 180, 120)}, 50, 152,
@@ -302,12 +294,8 @@ class SambalScene(Scene):
         return round((mem * 0.5 + self.ulek * 0.5) * 100)
 
     def draw(self, low):
-        low.fill((150, 110, 76))
-        pygame.draw.rect(low, (120, 86, 58), (0, 0, W, 70))
-        for x in range(0, W, 40):
-            pygame.draw.line(low, (106, 76, 52), (x, 0), (x, 70))
-        pygame.draw.rect(low, (176, 130, 90), (0, 110, W, 70))                # meja dapur
-        pygame.draw.rect(low, (140, 100, 70), (0, 110, W, 4))
+        import latar
+        latar.dapur(low, self.t)
         # cobek & ulekan
         cx, cy = 160, 128
         pygame.draw.ellipse(low, (40, 40, 44), (cx - 46, cy - 8, 92, 30))
@@ -434,9 +422,8 @@ class TypingScene(Scene):
                 self.sfx.play("bad")
 
     def draw(self, low):
-        low.fill((214, 220, 228))
-        pygame.draw.rect(low, (190, 198, 210), (0, 0, W, 30))
-        pygame.draw.rect(low, (160, 120, 86), (0, 132, W, 48))                       # meja
+        import latar
+        latar.lab(low, self.t)
         pygame.draw.rect(low, (30, 32, 40), (80, 30, 160, 96), border_radius=4)       # monitor
         pygame.draw.rect(low, (240, 244, 250) if not self.flash else (255, 200, 200), (86, 36, 148, 80))
         pygame.draw.rect(low, (30, 32, 40), (150, 126, 20, 8))
