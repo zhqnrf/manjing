@@ -223,37 +223,37 @@ HAMIL_P = [("Bagas", "[sedih]Sayang, kamu pucat banget seminggu ini. Kita ke bid
 
 def propose_lines_p(bapak):
     lines = [
-        ("kota", "", "Malam itu, kedai sudah tutup. Lampu gantung masih menyala."),
-        ("kota", "Bagas", "[senyum]{N}. Aku cuma tukang roti. Tanganku bau mentega, tabunganku nggak banyak."),
-        ("kota", "Bagas", "[senyum]Tapi aku nggak akan pernah minta kamu berhenti kirim uang ke Ibumu. Keluargamu keluargaku juga."),
-        ("kota", "Bagas", "Maukah kamu menikah denganku?"),
-        ("kota", "{N}", "[senyum]...Kamu tahu itu satu-satunya kalimat yang aku butuhin? Iya. Aku mau."),
+        ("kedai", "", "Malam itu, kedai sudah tutup. Lampu gantung masih menyala."),
+        ("kedai", "Bagas", "[senyum]{N}. Aku cuma tukang roti. Tanganku bau mentega, tabunganku nggak banyak."),
+        ("kedai", "Bagas", "[senyum]Tapi aku nggak akan pernah minta kamu berhenti kirim uang ke Ibumu. Keluargamu keluargaku juga."),
+        ("kedai", "Bagas", "Maukah kamu menikah denganku?"),
+        ("kedai", "{N}", "[senyum]...Kamu tahu itu satu-satunya kalimat yang aku butuhin? Iya. Aku mau."),
         ("kota", "", "Seminggu kemudian, Bagas dan ibunya, Bu Wati, datang melamar ke Desa Rejoso."),
         ("desa", "Bu Wati", "[senyum]Bu, kami datang dengan niat baik. Anak saya tidak punya banyak, tapi hatinya lurus."),
         ("desa", "Ibu", "[sedih]Bu Wati... buat saya itu sudah lebih dari cukup."),
-        ("desa", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Rejoso. Sederhana, tapi penuh."),
-        ("desa", "", "\"Saya terima nikahnya {N}...\" Suara Bagas bergetar. \"SAH!\" seru para saksi."),
-        ("desa", "", "Ibu duduk di sebelahmu, memegangi tanganmu erat-erat. Lalu bahunya mulai berguncang."),
-        ("desa", "Ibu", "(menangis tersedu-sedu) Anak perempuan Ibu... sudah jadi istri orang..."),
-        ("desa", "Ibu", "Dulu kamu Ibu gendong ke pasar subuh-subuh... sekarang..."),
-        ("desa", "", "Ibu tidak sanggup melanjutkan. Kamu memeluknya lama sekali, riasanmu luntur, kamu tidak peduli."),
-        ("desa", "{N}", "Bu, semua ini karena Ibu. Ibu yang dulu bilang aku bukan barang dagangan."),
-        ("desa", "Ibu", "(sambil terisak) Bagas... titip anak Ibu, ya. Dia keras kepala, tapi hatinya baik sekali."),
-        ("desa", "Bagas", "(ikut menangis) Iya, Bu. Mulai hari ini, Bagas juga anak Ibu."),
-        ("desa", "Dinda", "[ketawa]Kak Bagas! Selamat datang di keluarga kami! ...Aduh, Dinda jadi ikut nangis."),
+        ("masjid", "", "Sebulan kemudian. Akad nikah di Masjid Al-Ikhlas, Desa Rejoso. Sederhana, tapi penuh."),
+        ("masjid", "", "\"Saya terima nikahnya {N}...\" Suara Bagas bergetar. \"SAH!\" seru para saksi."),
+        ("masjid", "", "Ibu duduk di sebelahmu, memegangi tanganmu erat-erat. Lalu bahunya mulai berguncang."),
+        ("masjid", "Ibu", "(menangis tersedu-sedu) Anak perempuan Ibu... sudah jadi istri orang..."),
+        ("masjid", "Ibu", "Dulu kamu Ibu gendong ke pasar subuh-subuh... sekarang..."),
+        ("masjid", "", "Ibu tidak sanggup melanjutkan. Kamu memeluknya lama sekali, riasanmu luntur, kamu tidak peduli."),
+        ("masjid", "{N}", "Bu, semua ini karena Ibu. Ibu yang dulu bilang aku bukan barang dagangan."),
+        ("masjid", "Ibu", "(sambil terisak) Bagas... titip anak Ibu, ya. Dia keras kepala, tapi hatinya baik sekali."),
+        ("masjid", "Bagas", "(ikut menangis) Iya, Bu. Mulai hari ini, Bagas juga anak Ibu."),
+        ("masjid", "Dinda", "[ketawa]Kak Bagas! Selamat datang di keluarga kami! ...Aduh, Dinda jadi ikut nangis."),
     ]
     if bapak:
-        lines += [("desa", "", "Yang menjadi wali nikahmu... Bapak. Berkemeja bersih, suaranya parau."),
-                  ("desa", "Bapak", "[sedih](memelukmu) Maafkan Bapak, Nak. Bapak pernah mau menjualmu. Bapak malu seumur hidup."),
-                  ("desa", "", "Untuk pertama kalinya dalam hidupmu, kamu melihat Bapak menangis.")]
+        lines += [("masjid", "", "Yang menjadi wali nikahmu... Bapak. Berkemeja bersih, suaranya parau."),
+                  ("masjid", "Bapak", "[sedih](memelukmu) Maafkan Bapak, Nak. Bapak pernah mau menjualmu. Bapak malu seumur hidup."),
+                  ("masjid", "", "Untuk pertama kalinya dalam hidupmu, kamu melihat Bapak menangis.")]
     else:
-        lines += [("desa", "", "Bapak tidak datang. Pak Kades yang menjadi wali hakim."),
-                  ("desa", "{N}", "(Tidak apa-apa, Pak. Aku tetap memaafkanmu. Tapi aku tidak akan menunggumu lagi.)")]
-    lines.append(("desa", "", "BAB 5: RUMAH IMPIAN. Kalian masih mengontrak kamar kecil. Saatnya menabung untuk rumah sendiri."))
+        lines += [("masjid", "", "Bapak tidak datang. Pak Kades yang menjadi wali hakim."),
+                  ("masjid", "{N}", "(Tidak apa-apa, Pak. Aku tetap memaafkanmu. Tapi aku tidak akan menunggumu lagi.)")]
+    lines.append(("kontrakan", "", "BAB 5: RUMAH IMPIAN. Kalian masih mengontrak kamar kecil. Saatnya menabung untuk rumah sendiri."))
     return lines
 
 
-JODOH_END = [("desa", "", "Pesta di rumah Juragan Harto berlangsung tiga hari tiga malam. Utang Bapak lunas."),
-             ("desa", "", "Kamu tinggal di rumah besar. Tidak boleh keluar tanpa izin. Tidak boleh bekerja."),
-             ("desa", "Dinda", "[sedih](berbisik di dapur) Kak... Kakak bahagia?"),
-             ("desa", "{N}", "[sedih](Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)")]
+JODOH_END = [("juragan", "", "Pesta di rumah Juragan Harto berlangsung tiga hari tiga malam. Utang Bapak lunas."),
+             ("juragan", "", "Kamu tinggal di rumah besar. Tidak boleh keluar tanpa izin. Tidak boleh bekerja."),
+             ("juragan", "Dinda", "[sedih](berbisik di dapur) Kak... Kakak bahagia?"),
+             ("juragan", "{N}", "[sedih](Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)")]

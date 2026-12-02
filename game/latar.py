@@ -590,3 +590,1223 @@ def laron(low, t, lx, ly):
         low.set_at((int(x), int(y)), (255, 250, 220))
         if (t // 3 + i) % 2:
             low.set_at((int(x) + 1, int(y)), (220, 210, 180))
+
+
+# ================================================================== alat bantu tempat
+def _get(key, fn):
+    s = _cache.get(key)
+    if s is None:
+        s = _cache[key] = fn()
+    return s
+
+
+def _glow(low, x, y, r, col, power=0.55):
+    """Cahaya hangat (BLEND_ADD) berbentuk lingkaran."""
+    g = pygame.Surface((r * 2, r * 2))
+    g.fill((0, 0, 0))
+    step = max(1, r // 7)
+    for k in range(r, 0, -step):
+        f = (1 - k / r) * power
+        pygame.draw.circle(g, tuple(int(c * f) for c in col), (r, r), k)
+    low.blit(g, (int(x) - r, int(y) - r), special_flags=pygame.BLEND_ADD)
+
+
+def _tint(low, col):
+    sh = pygame.Surface((W, H))
+    sh.fill(col)
+    low.blit(sh, (0, 0), special_flags=pygame.BLEND_MULT)
+
+
+def _tiles(s, y0, y1, a, b, w=10, h=8, line=None):
+    for k, y in enumerate(range(y0, y1, h)):
+        for x in range(-(k % 2) * (w // 2), W, w):
+            s.fill(a if ((x // w) + k) % 2 else b, (x, y, w, h))
+    if line:
+        for y in range(y0, y1, h):
+            s.fill(line, (0, y, W, 1))
+
+
+def _plank_floor(s, y0, c1, c2, seam, rng):
+    for k, y in enumerate(range(y0, H, 7)):
+        c = c1 if k % 2 else c2
+        s.fill(c, (0, y, W, 7))
+        s.fill(seam, (0, y, W, 1))
+        for x in range((k * 37) % 64, W, 64):
+            s.fill(seam, (x, y, 1, 7))
+        for _ in range(8):
+            s.fill(_shade(c, -9), (rng.randint(0, W - 10), y + rng.randint(2, 5), rng.randint(4, 10), 1))
+
+
+def _window_night(s, x, y, w, h, frame, rng, lights=True):
+    s.fill(frame, (x - 3, y - 3, w + 6, h + 6))
+    _grad_box(s, x, y, w, h, (14, 18, 44), (40, 44, 86))
+    if lights:
+        for bx in range(x, x + w, 12):
+            bh = rng.randint(h // 4, h // 2)
+            s.fill((26, 28, 46), (bx, y + h - bh, 10, bh))
+            for wy in range(y + h - bh + 3, y + h - 2, 5):
+                if rng.random() < 0.5:
+                    s.fill((250, 214, 120), (bx + 2 + rng.randint(0, 5), wy, 2, 2))
+    for _ in range(4):
+        s.set_at((x + rng.randint(1, w - 2), y + rng.randint(1, h // 3)), (230, 230, 250))
+
+
+def _grad_box(s, x, y, w, h, top, bot):
+    for i in range(h):
+        k = i / max(1, h - 1)
+        s.fill(tuple(int(a + (b - a) * k) for a, b in zip(top, bot)), (x, y + i, w, 1))
+
+
+def _pendant(low, x, top, length, t, shade=(60, 96, 84), sway=1.0):
+    a = math.sin(t / 40 + x) * 0.06 * sway
+    bx, by = x + int(math.sin(a) * length), top + int(math.cos(a) * length)
+    pygame.draw.line(low, (40, 34, 30), (x, top), (bx, by))
+    pygame.draw.polygon(low, shade, [(bx - 7, by + 6), (bx + 7, by + 6), (bx + 3, by), (bx - 3, by)])
+    pygame.draw.line(low, _shade(shade, 40), (bx - 6, by + 6), (bx + 6, by + 6))
+    pygame.draw.circle(low, (255, 240, 180), (bx, by + 7), 2)
+    return bx, by + 8
+
+
+def _rain(low, t, n=60, col=(190, 200, 214), x0=0, x1=W, y0=0, y1=H):
+    for k in range(n):
+        x = x0 + (k * 23 + t * 3) % max(1, x1 - x0 + 20) - 10
+        y = y0 + (k * 41 + t * 7) % max(1, y1 - y0)
+        pygame.draw.line(low, col, (x, y), (x - 2, y + 6))
+
+
+def _person_dark(s, x, y, col=(30, 26, 36), h=22):
+    """Siluet tamu/warga di kejauhan."""
+    pygame.draw.circle(s, col, (x, y - h + 3), 3)
+    s.fill(col, (x - 4, y - h + 6, 8, h - 6))
+
+
+# ================================================================== KEDAI KUE LARAS (malam, sudah tutup)
+def _kedai_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(3)
+    s.fill((238, 216, 196), (0, 0, W, 100))
+    for y in range(36, 98, 8):
+        for x in range((y // 8) % 2 * 8, W, 16):
+            s.fill((226, 196, 176), (x, y, 2, 2))
+            s.fill((232, 206, 186), (x + 1, y + 3, 1, 1))
+    s.fill((150, 96, 70), (0, 26, W, 6))
+    s.fill((178, 122, 90), (0, 26, W, 1))
+    s.fill((120, 176, 160), (0, 100, W, 22))
+    for k, y in enumerate(range(100, 122, 5)):
+        for x in range((k % 2) * 5, W, 10):
+            s.fill((156, 208, 192), (x, y, 9, 4))
+    s.fill((110, 72, 52), (0, 99, W, 2))
+    _tiles(s, 122, H, (222, 206, 184), (196, 120, 92), 12, 7)
+    # papan nama dengan ikon cupcake
+    s.fill((96, 54, 42), (22, 33, 100, 13))
+    s.fill((130, 80, 60), (22, 33, 100, 1))
+    pygame.draw.polygon(s, (240, 150, 170), [(28, 39), (36, 39), (35, 44), (29, 44)])
+    pygame.draw.circle(s, (250, 236, 220), (32, 38), 4)
+    s.set_at((32, 34), (220, 40, 60))
+    for i in range(11):
+        if i != 4:
+            s.fill((250, 226, 170), (42 + i * 7, 37, 5, 5))
+            s.fill((96, 54, 42), (43 + i * 7, 39, 3 if i % 3 else 1, 1))
+    # bendera segitiga
+    for k in range(10):
+        x = 130 + k * 7
+        yy = 34 + int(math.sin(k / 9 * math.pi) * 3)
+        pygame.draw.polygon(s, [(240, 120, 140), (250, 210, 110), (120, 190, 200)][k % 3], [(x, yy), (x + 6, yy), (x + 3, yy + 6)])
+    pygame.draw.line(s, (120, 90, 70), (130, 34), (200, 34))
+    # etalase kue
+    s.fill((150, 96, 70), (16, 104, 108, 22))
+    for x in range(20, 124, 12):
+        s.fill((130, 82, 60), (x, 106, 1, 18))
+    s.fill((120, 76, 56), (16, 124, 108, 2))
+    s.fill((196, 228, 236), (18, 82, 104, 22))
+    s.fill((160, 120, 90), (16, 80, 108, 3))
+    s.fill((170, 200, 210), (18, 93, 104, 1))
+    cakes = [(130, 180, 90), (110, 60, 40), (240, 220, 140), (240, 160, 180), (150, 200, 120), (200, 140, 80), (250, 240, 230)]
+    for row, yy in enumerate((87, 98)):
+        for i in range(7):
+            c = cakes[(i + row * 3) % 7]
+            x = 22 + i * 14
+            if (i + row) % 3 == 0:
+                pygame.draw.circle(s, c, (x + 5, yy + 1), 4)
+                pygame.draw.circle(s, (196, 228, 236), (x + 5, yy + 1), 1)
+            else:
+                s.fill(c, (x, yy - 2, 10, 5))
+                s.fill(_shade(c, 30), (x, yy - 2, 10, 1))
+                if i % 2:
+                    s.fill(_shade(c, -40), (x, yy, 10, 1))
+    for k in range(6):
+        pygame.draw.line(s, (236, 248, 252), (24 + k * 18, 83), (30 + k * 18, 91))
+    s.fill((60, 60, 70), (100, 70, 18, 10))
+    s.fill((90, 200, 140), (103, 72, 8, 3))
+    s.fill((200, 200, 200), (100, 78, 18, 2))
+    pygame.draw.ellipse(s, (220, 236, 240), (24, 68, 12, 12))
+    s.fill((200, 140, 80), (26, 73, 8, 5))
+    s.fill((200, 60, 70), (26, 67, 8, 2))
+    # papan tulis menu
+    s.fill((150, 96, 70), (134, 44, 46, 36))
+    s.fill((38, 56, 48), (136, 46, 42, 32))
+    s.fill((240, 240, 230), (146, 49, 22, 3))
+    for k in range(5):
+        s.fill((220, 220, 210), (140, 56 + k * 4, rng.randint(14, 24), 1))
+        s.fill((250, 214, 120), (170, 56 + k * 4, 5, 1))
+    pygame.draw.polygon(s, (240, 160, 180), [(160, 74), (172, 74), (170, 70), (162, 70)])
+    # jendela depan: malam, tanda TUTUP
+    _window_night(s, 196, 42, 106, 52, (150, 96, 70), rng)
+    for x in (231, 266):
+        s.fill((150, 96, 70), (x, 42, 3, 52))
+    s.fill((150, 96, 70), (196, 66, 106, 2))
+    for k in range(13):
+        x = 196 + k * 8
+        pygame.draw.circle(s, (240, 140, 150) if k % 2 else (250, 240, 236), (x + 4, 42), 4)
+    s.fill((238, 216, 196), (192, 34, 114, 8))
+    s.fill((150, 96, 70), (190, 96, 118, 3))
+    pygame.draw.line(s, (90, 80, 70), (240, 46), (246, 54))
+    pygame.draw.line(s, (90, 80, 70), (258, 46), (252, 54))
+    s.fill((200, 40, 50), (238, 54, 22, 10))
+    for i in range(5):
+        s.fill((250, 250, 250), (240 + i * 4, 57, 3, 4))
+    # rak roti di bawah jendela
+    s.fill((150, 96, 70), (204, 110, 92, 3))
+    for i in range(8):
+        pygame.draw.ellipse(s, (206, 150, 80) if i % 2 else (176, 116, 60), (206 + i * 11, 104, 10, 7))
+        s.fill((236, 196, 130), (209 + i * 11, 105, 4, 1))
+    # meja bundar & dua kursi
+    for cx in (132, 202):
+        s.fill((120, 76, 56), (cx - 6, 116, 12, 2))
+        pygame.draw.arc(s, (120, 76, 56), (cx - 6, 100, 12, 18), 0, math.pi, 2)
+        s.fill((120, 76, 56), (cx - 6, 124, 12, 3))
+        for lx in (-5, 4):
+            s.fill((110, 70, 50), (cx + lx, 127, 2, 22))
+    pygame.draw.ellipse(s, (150, 100, 80), (146, 146, 40, 6))
+    s.fill((130, 84, 60), (164, 128, 4, 20))
+    s.fill((120, 76, 56), (156, 146, 20, 3))
+    pygame.draw.ellipse(s, (240, 170, 186), (144, 120, 44, 11))
+    pygame.draw.ellipse(s, (250, 220, 226), (145, 120, 42, 8))
+    for k in range(8):
+        s.fill((255, 255, 255), (148 + k * 5, 128 + (k % 2), 2, 2))
+    for cx in (152, 180):
+        s.fill((250, 250, 246), (cx - 3, 117, 6, 5))
+        s.fill((150, 90, 50), (cx - 2, 117, 4, 1))
+        s.set_at((cx + 3, 119), (250, 250, 246))
+        pygame.draw.ellipse(s, (240, 240, 236), (cx - 5, 121, 10, 3))
+    s.fill((250, 250, 246), (163, 120, 8, 2))
+    pygame.draw.polygon(s, (130, 190, 110), [(164, 120), (170, 120), (167, 116)])
+    s.fill((200, 220, 240), (166, 108, 3, 9))
+    pygame.draw.circle(s, (240, 90, 110), (167, 107), 2)
+    s.set_at((168, 105), (140, 200, 100))
+    return s
+
+
+def kedai(low, t):
+    low.blit(_get("kedai", _kedai_static), (0, 0))
+    for i in range(13):                                                   # lampu senar di luar
+        x = 200 + i * 8
+        if (t // 15 + i) % 3:
+            low.set_at((x, 48 + (i % 2)), (255, 220, 120))
+    for cx in (152, 180):                                                 # uap teh
+        for k in range(3):
+            ph = (t / 8 + k * 2 + cx) % 8
+            low.set_at((cx + int(math.sin(t / 10 + k + cx) * 1.5), 115 - int(ph)), (250, 250, 250))
+    _tint(low, (210, 196, 220))
+    for x, l in ((70, 18), (166, 34), (262, 14)):
+        bx, by = _pendant(low, x, 26, l, t, (70, 110, 96))
+        _glow(low, bx, by + 14, 46, (255, 200, 120))
+
+
+# ================================================================== MASJID AL-IKHLAS (akad nikah)
+def _masjid_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(5)
+    s.fill((246, 242, 230), (0, 0, W, 112))
+    s.fill((40, 110, 80), (0, 28, W, 12))
+    s.fill((210, 176, 90), (0, 28, W, 1))
+    s.fill((210, 176, 90), (0, 39, W, 1))
+    for x in range(4, W, 9):
+        pygame.draw.arc(s, (236, 206, 120), (x, 30, 7, 8), 0, math.pi, 1)
+        s.set_at((x + 3, 36), (236, 206, 120))
+    # jendela lengkung berkaca hijau
+    for x in (26, 262):
+        pygame.draw.rect(s, (220, 210, 186), (x - 2, 50, 36, 50))
+        pygame.draw.ellipse(s, (220, 210, 186), (x - 2, 40, 36, 24))
+        pygame.draw.rect(s, (90, 160, 140), (x + 2, 54, 28, 44))
+        pygame.draw.ellipse(s, (90, 160, 140), (x + 2, 44, 28, 22))
+        for k in range(3):
+            pygame.draw.line(s, (220, 210, 186), (x + 2 + k * 9 + 5, 46), (x + 2 + k * 9 + 5, 97))
+        pygame.draw.line(s, (220, 210, 186), (x + 2, 72), (x + 30, 72))
+        for k in range(4):
+            s.set_at((x + 6 + k * 7, 60 + (k % 2) * 20), (200, 236, 220))
+    # mihrab
+    s.fill((214, 196, 150), (124, 46, 72, 66))
+    pygame.draw.ellipse(s, (214, 196, 150), (124, 26, 72, 48))
+    s.fill((60, 120, 90), (132, 54, 56, 58))
+    pygame.draw.ellipse(s, (60, 120, 90), (132, 34, 56, 40))
+    pygame.draw.ellipse(s, (210, 176, 90), (132, 34, 56, 40), 1)
+    for k in range(5):
+        pygame.draw.arc(s, (230, 200, 110), (140 + k * 8, 50, 8, 8), 0, math.pi, 1)
+    s.fill((40, 96, 70), (136, 70, 48, 42))
+    for y in range(74, 110, 8):
+        for x in range(140, 182, 8):
+            pygame.draw.rect(s, (52, 112, 84), (x, y, 6, 6), 1)
+    # mimbar kayu
+    s.fill((130, 84, 50), (200, 76, 26, 36))
+    for k in range(4):
+        s.fill((150, 100, 60), (202 + k * 6, 84 + k * 6, 6, 2))
+    s.fill((110, 70, 40), (200, 70, 6, 42))
+    pygame.draw.ellipse(s, (130, 84, 50), (198, 62, 10, 10))
+    # tiang
+    for x in (100, 236):
+        s.fill((236, 230, 214), (x, 40, 10, 72))
+        s.fill((250, 248, 240), (x + 2, 40, 2, 72))
+        s.fill((210, 176, 90), (x - 2, 40, 14, 4))
+        s.fill((210, 176, 90), (x - 2, 108, 14, 4))
+    # karpet saf
+    s.fill((40, 120, 90), (0, 112, W, H - 112))
+    for k, y in enumerate(range(116, H, 11)):
+        s.fill((150, 40, 50), (0, y, W, 2))
+        s.fill((210, 176, 90), (0, y + 2, W, 1))
+        for x in range((k % 2) * 10, W, 20):
+            pygame.draw.arc(s, (60, 140, 106), (x, y + 3, 16, 14), 0, math.pi, 1)
+    # meja akad berkain putih + mahar
+    s.fill((250, 250, 246), (130, 122, 60, 12))
+    s.fill((210, 176, 90), (130, 133, 60, 2))
+    for x in range(132, 190, 6):
+        pygame.draw.arc(s, (230, 230, 226), (x, 130, 6, 6), math.pi, 2 * math.pi, 1)
+    s.fill((200, 196, 186), (130, 122, 60, 1))
+    s.fill((60, 60, 66), (148, 104, 2, 18))
+    s.fill((40, 40, 44), (146, 102, 6, 4))
+    pygame.draw.ellipse(s, (210, 176, 90), (156, 116, 24, 8))
+    s.fill((140, 30, 40), (160, 112, 16, 6))
+    s.fill((210, 176, 90), (160, 112, 16, 1))
+    s.fill((250, 250, 240), (163, 110, 10, 3))
+    s.fill((30, 90, 60), (136, 116, 8, 6))
+    s.fill((210, 176, 90), (138, 118, 4, 2))
+    # rangkaian melati & tirai putih
+    for x in (112, 208):
+        s.fill((200, 176, 120), (x, 116, 2, 32))
+        for k in range(14):
+            pygame.draw.circle(s, (255, 255, 250) if k % 3 else (250, 200, 210),
+                               (x + 1 + rng.randint(-6, 6), 110 + rng.randint(-6, 6)), 2)
+        for k in range(10):
+            s.set_at((x + 1 + rng.randint(-7, 7), 110 + rng.randint(-7, 7)), (110, 170, 100))
+    for x0, d in ((118, 1), (202, -1)):
+        for k in range(6):
+            pygame.draw.line(s, (250, 250, 248) if k % 2 else (232, 232, 230), (x0 + d * k, 40), (x0 + d * (k + 8), 70))
+    return s
+
+
+def masjid(low, t):
+    low.blit(_get("masjid", _masjid_static), (0, 0))
+    # lampu gantung kristal
+    cx = 160
+    pygame.draw.line(low, (150, 130, 80), (cx, 26), (cx, 44))
+    pygame.draw.ellipse(low, (210, 176, 90), (cx - 12, 44, 24, 6))
+    for k in range(5):
+        x = cx - 10 + k * 5
+        on = (t // 12 + k) % 4
+        pygame.draw.line(low, (230, 236, 250), (x, 50), (x, 54 + (k % 2) * 2))
+        low.set_at((x, 55 + (k % 2) * 2), (255, 255, 255) if on else (200, 220, 250))
+    _glow(low, cx, 50, 50, (255, 230, 170), 0.35)
+    # kipas angin dinding berputar
+    for fx_ in (62, 258):
+        pygame.draw.circle(low, (220, 220, 226), (fx_, 106), 6, 1)
+        a = t / 3
+        for k in range(3):
+            aa = a + k * 2.1
+            pygame.draw.line(low, (200, 200, 210), (fx_, 106), (fx_ + int(math.cos(aa) * 5), 106 + int(math.sin(aa) * 5)), 2)
+
+
+# ================================================================== KANTOR (ruang HRD, siang)
+def _kantor_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(9)
+    s.fill((216, 224, 230), (0, 0, W, 116))
+    s.fill((190, 200, 208), (0, 26, W, 4))
+    for x in range(0, W, 40):
+        s.fill((230, 236, 240), (x + 6, 26, 28, 2))
+    s.fill((150, 160, 172), (0, 110, W, 6))
+    _tiles(s, 116, H, (120, 128, 140), (112, 120, 132), 16, 8, (100, 108, 120))
+    # jendela kota
+    s.fill((90, 100, 112), (16, 36, 108, 64))
+    _grad_box(s, 19, 39, 102, 58, (130, 184, 236), (214, 232, 246))
+    for bx in range(19, 121, 13):
+        bh = rng.randint(18, 46)
+        col = rng.choice([(120, 140, 170), (150, 160, 180), (100, 120, 150)])
+        s.fill(col, (bx, 97 - bh, 11, bh))
+        for wy in range(97 - bh + 3, 95, 4):
+            for wx in range(bx + 2, bx + 10, 3):
+                s.fill(_shade(col, 40), (wx, wy, 2, 2))
+    s.fill((90, 100, 112), (68, 36, 3, 64))
+    for y in range(40, 58, 3):
+        s.fill((236, 238, 240), (19, y, 102, 2))
+    s.fill((200, 206, 214), (14, 98, 112, 4))
+    # logo perusahaan
+    s.fill((250, 250, 252), (138, 42, 60, 22))
+    pygame.draw.circle(s, (220, 70, 60), (150, 53), 7)
+    pygame.draw.circle(s, (250, 250, 252), (150, 53), 3)
+    s.fill((60, 70, 90), (162, 48, 30, 4))
+    s.fill((140, 150, 170), (162, 56, 22, 3))
+    # papan tulis dengan grafik
+    s.fill((170, 176, 186), (208, 38, 96, 52))
+    s.fill((252, 252, 252), (210, 40, 92, 48))
+    for i, h in enumerate((14, 22, 18, 30, 26, 36)):
+        s.fill([(70, 140, 220), (90, 190, 120), (240, 170, 60)][i % 3], (218 + i * 12, 82 - h, 8, h))
+    pygame.draw.lines(s, (220, 60, 60), False, [(222, 70), (234, 64), (246, 66), (258, 54), (270, 56), (282, 44)])
+    s.fill((60, 60, 70), (214, 44, 30, 2))
+    s.fill((170, 176, 186), (236, 88, 24, 2))
+    # AC & jam
+    s.fill((246, 248, 250), (238, 28, 52, 9))
+    s.fill((200, 206, 214), (240, 34, 48, 2))
+    s.fill((60, 200, 120), (284, 30, 2, 2))
+    # dispenser galon
+    s.fill((236, 240, 244), (4, 112, 16, 36))
+    pygame.draw.ellipse(s, (110, 170, 230), (4, 92, 16, 22))
+    s.fill((140, 196, 240), (7, 96, 4, 14))
+    s.fill((220, 60, 60), (7, 118, 3, 3))
+    s.fill((60, 120, 220), (13, 118, 3, 3))
+    # tanaman pot
+    s.fill((180, 120, 80), (292, 132, 16, 16))
+    for k in range(9):
+        a = -math.pi / 2 + (k - 4) * 0.35
+        pygame.draw.line(s, (50, 130, 70) if k % 2 else (70, 160, 90), (300, 132), (300 + int(math.cos(a) * 18), 132 + int(math.sin(a) * 30)), 2)
+    # meja kerja
+    pygame.draw.ellipse(s, (96, 104, 116), (120, 144, 100, 8))
+    s.fill((150, 118, 84), (124, 120, 92, 26))
+    s.fill((132, 102, 72), (124, 120, 92, 2))
+    for x in range(130, 214, 14):
+        s.fill((140, 108, 76), (x, 124, 1, 20))
+    s.fill((196, 160, 116), (118, 114, 104, 7))
+    s.fill((216, 180, 136), (118, 114, 104, 1))
+    s.fill((40, 44, 52), (148, 92, 30, 20))
+    s.fill((80, 140, 200), (150, 94, 26, 15))
+    s.fill((200, 230, 250), (152, 96, 12, 2))
+    s.fill((240, 240, 240), (152, 100, 18, 1))
+    s.fill((240, 240, 240), (152, 103, 14, 1))
+    s.fill((60, 64, 72), (160, 112, 6, 2))
+    s.fill((220, 222, 226), (150, 112, 26, 2))
+    for k in range(4):
+        s.fill((250, 250, 250) if k % 2 else (236, 236, 230), (186 + k, 110 - k * 2, 18, 2))
+    s.fill((60, 60, 70), (124, 108, 18, 6))
+    s.fill((230, 200, 120), (126, 110, 14, 2))
+    s.fill((250, 250, 250), (208, 106, 6, 8))
+    s.fill((200, 60, 60), (208, 108, 6, 2))
+    return s
+
+
+def kantor(low, t):
+    low.blit(_get("kantor", _kantor_static), (0, 0))
+    for k in range(3):                                                    # angin AC
+        x = 244 + k * 16 + (t // 6 + k * 3) % 10
+        low.set_at((x, 40 + (t // 6 + k) % 6), (230, 240, 250))
+    if (t // 30) % 2:
+        low.fill((250, 250, 250), (165, 100, 1, 4))                       # kursor berkedip
+
+
+# ================================================================== KAMAR KOS (malam)
+def _kos_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(11)
+    s.fill((178, 196, 168), (0, 0, W, 118))
+    for _ in range(9):
+        x, y = rng.randint(0, W - 30), rng.randint(36, 100)
+        blot = pygame.Surface((30, 16), pygame.SRCALPHA)
+        pygame.draw.ellipse(blot, (120, 120, 90, 36), (0, 0, 30, 16))
+        s.blit(blot, (x, y))
+    for _ in range(5):
+        x, y = rng.randint(10, W - 20), rng.randint(36, 96)
+        pygame.draw.polygon(s, (226, 220, 196), [(x, y), (x + 8, y + 2), (x + 6, y + 7), (x + 1, y + 5)])
+    pygame.draw.lines(s, (130, 140, 116), False, [(244, 30), (240, 40), (246, 52), (242, 60)])
+    s.fill((150, 160, 140), (0, 26, W, 4))
+    s.fill((140, 150, 130), (0, 112, W, 6))
+    _tiles(s, 118, H, (206, 198, 180), (196, 188, 170), 14, 8, (170, 162, 146))
+    for _ in range(14):
+        s.fill((180, 170, 150), (rng.randint(0, W), rng.randint(122, H - 2), 2, 1))
+    # jendela berteralis
+    _window_night(s, 214, 44, 46, 36, (120, 100, 80), rng)
+    for x in range(218, 260, 7):
+        s.fill((60, 60, 64), (x, 44, 1, 36))
+    s.fill((60, 60, 64), (214, 62, 46, 1))
+    for k in range(5):
+        s.fill((230, 210, 140) if k % 2 else (216, 196, 126), (260 - k, 40 + k * 8, 6 + k, 8))
+    # kasur lantai
+    pygame.draw.ellipse(s, (0, 0, 0), (16, 140, 100, 8))
+    s.fill((200, 92, 96), (18, 128, 96, 14))
+    s.fill((220, 120, 120), (18, 128, 96, 3))
+    for k in range(16):
+        pygame.draw.circle(s, (250, 220, 120), (22 + (k * 13) % 92, 133 + (k * 5) % 8), 1)
+    s.fill((240, 236, 226), (20, 122, 22, 8))
+    s.fill((220, 214, 200), (20, 128, 22, 2))
+    s.fill((80, 110, 170), (72, 124, 40, 8))
+    for y in (126, 129):
+        s.fill((100, 130, 190), (72, y, 40, 1))
+    pygame.draw.lines(s, (30, 30, 30), False, [(44, 130), (54, 138), (70, 136), (80, 146), (96, 148)])
+    # foto keluarga ditempel selotip
+    s.fill((240, 236, 226), (40, 62, 22, 16))
+    s.fill((150, 190, 210), (42, 64, 18, 8))
+    for k, c in enumerate(((140, 90, 70), (120, 150, 90), (200, 150, 110), (90, 110, 160))):
+        s.fill(c, (43 + k * 4, 70, 3, 6))
+    for x in (38, 58):
+        s.fill((236, 236, 210), (x, 60, 6, 3))
+    s.fill((60, 60, 70), (76, 54, 26, 36))
+    s.fill((200, 60, 60), (78, 56, 22, 12))
+    s.fill((250, 220, 90), (80, 72, 18, 3))
+    s.fill((250, 250, 250), (80, 78, 12, 2))
+    # gantungan baju & handuk
+    s.fill((90, 80, 70), (120, 50, 46, 2))
+    for k, c in enumerate(((60, 90, 150), (240, 240, 240), (200, 160, 60))):
+        x = 122 + k * 15
+        pygame.draw.line(s, (60, 60, 60), (x + 6, 51), (x + 6, 54))
+        pygame.draw.line(s, (60, 60, 60), (x, 57), (x + 12, 57))
+        s.fill(c, (x, 57, 12, 18 + k * 3))
+        s.fill(_shade(c, -30), (x, 57, 2, 18 + k * 3))
+    # rak kecil: rice cooker, galon, gelas
+    s.fill((120, 90, 60), (184, 122, 34, 3))
+    s.fill((110, 80, 54), (186, 125, 2, 23))
+    s.fill((110, 80, 54), (214, 125, 2, 23))
+    s.fill((240, 240, 236), (188, 110, 14, 12))
+    s.fill((220, 220, 216), (188, 108, 14, 3))
+    s.fill((220, 60, 60), (193, 114, 3, 2))
+    s.fill((250, 250, 250), (204, 116, 5, 6))
+    s.fill((140, 196, 240), (190, 132, 20, 16))
+    s.fill((110, 170, 230), (192, 134, 3, 12))
+    s.fill((60, 120, 220), (197, 128, 6, 4))
+    # lemari plastik resleting
+    s.fill((60, 110, 170), (270, 70, 38, 78))
+    s.fill((80, 130, 190), (270, 70, 38, 3))
+    pygame.draw.line(s, (220, 220, 230), (289, 76), (289, 144))
+    for y in range(80, 144, 12):
+        s.fill((50, 96, 150), (272, y, 34, 1))
+    s.fill((240, 240, 250), (288, 96, 3, 5))
+    for x in (272, 304):
+        s.fill((200, 200, 210), (x, 148, 3, 2))
+    return s
+
+
+def kos(low, t):
+    low.blit(_get("kos", _kos_static), (0, 0))
+    # kipas angin berdiri
+    fx_, fy = 244, 112
+    pygame.draw.line(low, (90, 90, 96), (fx_, fy), (fx_, 146), 2)
+    pygame.draw.ellipse(low, (90, 90, 96), (fx_ - 8, 144, 16, 5))
+    pygame.draw.circle(low, (150, 200, 220), (fx_, fy), 9, 1)
+    for k in range(3):
+        a = t / 2.5 + k * 2.1
+        pygame.draw.line(low, (190, 220, 236), (fx_, fy), (fx_ + int(math.cos(a) * 7), fy + int(math.sin(a) * 7)), 3)
+    pygame.draw.circle(low, (60, 60, 70), (fx_, fy), 2)
+    # gorden tertiup kipas
+    sw = int(math.sin(t / 8) * 2)
+    for k in range(4):
+        low.fill((230, 210, 140), (262 + k + sw, 72 + k * 2, 3, 4))
+    _tint(low, (150, 150, 196))
+    bx, by = _pendant(low, 150, 26, 12, t, (240, 240, 236), 0.3)
+    _glow(low, bx, by + 12, 70, (255, 226, 150), 0.6)
+    for k in range(3):                                                    # nyamuk
+        a = t / (7 + k) + k * 2
+        low.set_at((bx + int(math.cos(a) * (8 + k * 3)), by + 6 + int(math.sin(a * 1.4) * 5)), (30, 30, 30))
+
+
+# ================================================================== DEK KAPAL (malam)
+def _kapal_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(13)
+    _grad_box(s, 0, 0, W, 78, (10, 14, 40), (40, 50, 96))
+    for _ in range(50):
+        s.set_at((rng.randint(0, W - 1), rng.randint(0, 70)), rng.choice([(200, 200, 230), (255, 255, 255), (150, 160, 200)]))
+    pygame.draw.circle(s, (250, 246, 220), (252, 46), 9)
+    pygame.draw.circle(s, (232, 228, 200), (249, 44), 2)
+    pygame.draw.circle(s, (232, 228, 200), (256, 49), 2)
+    pygame.draw.polygon(s, (20, 26, 40), [(0, 78), (30, 70), (70, 74), (110, 66), (150, 78)])
+    for x in (40, 96):
+        s.set_at((x, 73), (255, 210, 120))
+    _grad_box(s, 0, 78, W, 34, (20, 40, 76), (12, 26, 54))
+    # dinding kabin kiri
+    s.fill((236, 236, 230), (0, 36, 66, 86))
+    s.fill((200, 200, 196), (0, 36, 66, 3))
+    for y in (60, 84):
+        s.fill((220, 220, 214), (0, y, 66, 1))
+    for x in (14, 44):
+        pygame.draw.circle(s, (150, 150, 150), (x, 56), 7)
+        pygame.draw.circle(s, (40, 60, 90), (x, 56), 5)
+        s.set_at((x - 2, 54), (200, 220, 240))
+    s.fill((170, 60, 50), (22, 76, 20, 46))
+    s.fill((150, 50, 40), (24, 80, 16, 18))
+    s.fill((240, 200, 90), (37, 100, 2, 3))
+    # sekoci oranye
+    pygame.draw.ellipse(s, (240, 120, 40), (2, 24, 64, 14))
+    s.fill((200, 90, 30), (2, 30, 64, 2))
+    s.fill((150, 150, 150), (10, 26, 2, 12))
+    s.fill((150, 150, 150), (56, 26, 2, 12))
+    # pagar dek
+    s.fill((236, 236, 230), (66, 100, W - 66, 3))
+    s.fill((220, 220, 214), (66, 110, W - 66, 2))
+    for x in range(70, W, 16):
+        s.fill((236, 236, 230), (x, 100, 2, 22))
+    # pelampung
+    pygame.draw.circle(s, (240, 90, 60), (226, 112), 7)
+    pygame.draw.circle(s, (12, 26, 54), (226, 112), 3)
+    for a in (0.6, 2.2, 3.8, 5.4):
+        pygame.draw.line(s, (250, 250, 250), (226 + int(math.cos(a) * 4), 112 + int(math.sin(a) * 4)),
+                         (226 + int(math.cos(a) * 6), 112 + int(math.sin(a) * 6)), 2)
+    # lantai dek
+    s.fill((96, 120, 120), (0, 122, W, H - 122))
+    for k, y in enumerate(range(122, H, 6)):
+        s.fill((86, 110, 110), (0, y, W, 1))
+        for x in range((k * 21) % 50, W, 50):
+            s.fill((80, 102, 102), (x, y, 1, 6))
+    s.fill((240, 200, 60), (0, 122, W, 2))
+    # bangku & penumpang tidur berselimut sarung
+    s.fill((180, 120, 70), (228, 136, 80, 4))
+    for x in (232, 300):
+        s.fill((150, 100, 60), (x, 140, 3, 10))
+    pygame.draw.ellipse(s, (60, 90, 150), (232, 126, 34, 12))
+    pygame.draw.ellipse(s, (150, 50, 60), (268, 127, 36, 11))
+    for x in range(236, 264, 5):
+        s.fill((80, 110, 170), (x, 128, 2, 8))
+    pygame.draw.circle(s, (60, 40, 30), (230, 130), 4)
+    pygame.draw.circle(s, (40, 30, 26), (306, 131), 4)
+    s.fill((140, 100, 60), (80, 140, 22, 10))
+    s.fill((200, 60, 60), (84, 136, 14, 5))
+    s.fill((220, 200, 160), (104, 142, 12, 8))
+    return s
+
+
+def kapal(low, t):
+    low.blit(_get("kapal", _kapal_static), (0, 0))
+    for k in range(40):                                                   # ombak berkilau
+        x = (k * 37 + t // 2) % W
+        y = 80 + (k * 13) % 30
+        if (t // 10 + k) % 3:
+            low.fill((70, 100, 150), (x, y, 3 + k % 3, 1))
+    for k in range(9):                                                    # jalur bulan di laut
+        y = 80 + k * 3
+        w = 8 + k * 2 + int(math.sin(t / 9 + k) * 2)
+        low.fill((220, 220, 190), (252 - w // 2 + int(math.sin(t / 7 + k) * 2), y, w, 1))
+    _glow(low, 60, 40, 30, (255, 220, 150), 0.6)
+    low.fill((255, 236, 170), (58, 38, 5, 4))
+
+
+# ================================================================== GEDUNG RESEPSI
+def _gedung_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(17)
+    _grad_box(s, 0, 0, W, 120, (70, 20, 40), (120, 40, 60))
+    for x in range(0, W, 10):                                             # tirai beludru
+        s.fill((100, 30, 50), (x, 26, 4, 94))
+    s.fill((210, 170, 80), (0, 26, W, 4))
+    for x in range(0, W, 20):
+        pygame.draw.arc(s, (230, 190, 100), (x, 22, 20, 14), math.pi, 2 * math.pi, 2)
+    # pelaminan berukir emas
+    pygame.draw.ellipse(s, (210, 170, 80), (84, 30, 152, 80))
+    s.fill((210, 170, 80), (84, 70, 152, 50))
+    pygame.draw.ellipse(s, (250, 240, 220), (92, 38, 136, 70))
+    s.fill((250, 240, 220), (92, 72, 136, 48))
+    for k in range(9):
+        pygame.draw.arc(s, (220, 180, 90), (98 + k * 14, 46, 14, 16), 0, math.pi, 1)
+        pygame.draw.circle(s, (220, 180, 90), (105 + k * 14, 66), 2)
+    for x in (128, 176):                                                  # kursi pengantin
+        s.fill((210, 170, 80), (x, 78, 18, 30))
+        pygame.draw.ellipse(s, (210, 170, 80), (x, 70, 18, 16))
+        s.fill((180, 30, 50), (x + 3, 80, 12, 18))
+        s.fill((180, 30, 50), (x + 1, 98, 16, 6))
+    for k in range(30):                                                   # rangkaian bunga
+        x = 86 + (k * 11) % 150
+        pygame.draw.circle(s, rng.choice([(250, 250, 250), (250, 170, 190), (240, 90, 120)]), (x, 112 + rng.randint(-2, 2)), 3)
+        s.set_at((x + 2, 110), (90, 160, 90))
+    s.fill((236, 228, 210), (70, 114, 180, 8))
+    s.fill((210, 170, 80), (70, 114, 180, 1))
+    # lantai & karpet merah
+    s.fill((60, 40, 44), (0, 122, W, H - 122))
+    pygame.draw.polygon(s, (170, 30, 44), [(140, 122), (180, 122), (230, H), (90, H)])
+    pygame.draw.line(s, (210, 170, 80), (140, 122), (90, H))
+    pygame.draw.line(s, (210, 170, 80), (180, 122), (230, H))
+    # meja tamu bundar & siluet tamu
+    for cx, cy in ((34, 136), (282, 136), (54, 156), (264, 158)):
+        for k in range(4):
+            _person_dark(s, cx - 14 + k * 9, cy - 2, (40, 24, 34))
+        pygame.draw.ellipse(s, (250, 250, 246), (cx - 18, cy - 4, 36, 8))
+        s.fill((236, 236, 230), (cx - 16, cy, 32, 8))
+        pygame.draw.circle(s, (240, 150, 170), (cx, cy - 6), 3)
+    # rangkaian bunga berdiri
+    for x in (74, 246):
+        s.fill((210, 170, 80), (x, 90, 3, 32))
+        for k in range(16):
+            pygame.draw.circle(s, rng.choice([(250, 250, 250), (250, 170, 190), (240, 220, 120)]),
+                               (x + 1 + rng.randint(-8, 8), 84 + rng.randint(-8, 8)), 3)
+    return s
+
+
+def gedung(low, t):
+    low.blit(_get("gedung", _gedung_static), (0, 0))
+    for cx in (40, 160, 280):
+        pygame.draw.line(low, (210, 170, 80), (cx, 26), (cx, 36))
+        for k in range(7):
+            x = cx - 12 + k * 4
+            pygame.draw.line(low, (240, 236, 250), (x, 38), (x, 42 + (k % 3) * 2))
+            if (t // 8 + k) % 4 == 0:
+                low.set_at((x, 43 + (k % 3) * 2), (255, 255, 255))
+        pygame.draw.ellipse(low, (230, 190, 100), (cx - 14, 35, 28, 5))
+        _glow(low, cx, 42, 40, (255, 230, 170), 0.4)
+    for k in range(10):                                                   # kilau confetti
+        x = (k * 61 + t) % W
+        y = (k * 29 + t * (1 + k % 2)) % 100 + 30
+        low.set_at((x, y), (255, 230, 150))
+
+
+# ================================================================== RUMAH BARU BERCAT KUNING (siang)
+def _rumah_baru_static():
+    s = _desa_sky().copy()
+    rng = random.Random(21)
+    for k, (col, base) in enumerate((((120, 160, 150), 84), ((90, 140, 110), 96))):
+        pts = [(0, H)] + [(x, base - int(10 * math.sin(x / (40 + k * 13) + k * 2)) - rng.randint(0, 2)) for x in range(0, W + 8, 8)] + [(W, H)]
+        pygame.draw.polygon(s, col, pts)
+    s.fill((110, 170, 90), (0, 112, W, H - 112))
+    for _ in range(140):
+        x, y = rng.randint(0, W - 1), rng.randint(114, H - 1)
+        s.set_at((x, y), rng.choice([(90, 150, 76), (130, 190, 100)]))
+    # pohon pepaya
+    s.fill((150, 140, 100), (34, 60, 3, 56))
+    for k in range(6):
+        a = -math.pi / 2 + (k - 2.5) * 0.6
+        pygame.draw.line(s, (70, 150, 70), (35, 60), (35 + int(math.cos(a) * 16), 60 + int(math.sin(a) * 12)), 2)
+    for k in range(3):
+        pygame.draw.ellipse(s, (240, 160, 50) if k else (120, 170, 60), (31 + k * 3, 64, 4, 6))
+    # rumah
+    s.fill((150, 70, 50), (78, 108, 168, 14))
+    for x in range(78, 246, 8):
+        for y in range(108, 122, 4):
+            s.fill((170, 84, 60), (x + (y // 4 % 2) * 4, y, 7, 3))
+    s.fill((246, 214, 96), (84, 62, 156, 48))
+    for y in range(66, 108, 6):
+        s.fill((236, 202, 86), (84, y, 156, 1))
+    pygame.draw.polygon(s, (200, 92, 60), [(70, 64), (110, 34), (214, 34), (254, 64)])
+    for k, y in enumerate(range(36, 64, 4)):
+        inset = int(40 * (64 - y) / 30)
+        for x in range(70 + inset, 254 - inset, 6):
+            s.fill((176, 76, 50), (x + (k % 2) * 3, y + 3, 5, 1))
+    s.fill((160, 70, 46), (70, 63, 184, 3))
+    # teras
+    s.fill((236, 230, 220), (120, 104, 84, 6))
+    for x in (122, 198):
+        s.fill((250, 250, 246), (x, 66, 5, 40))
+    s.fill((140, 90, 60), (152, 72, 20, 34))
+    s.fill((180, 220, 240), (156, 76, 12, 8))
+    s.fill((240, 200, 90), (167, 90, 2, 3))
+    for x in (96, 210):
+        s.fill((250, 250, 250), (x - 1, 72, 22, 20))
+        s.fill((170, 210, 236), (x + 1, 74, 18, 16))
+        s.fill((250, 250, 250), (x + 9, 74, 2, 16))
+        s.fill((240, 160, 180), (x + 1, 74, 5, 16))
+        s.fill((240, 160, 180), (x + 14, 74, 5, 16))
+    s.fill((40, 90, 160), (176, 70, 10, 6))
+    s.fill((250, 250, 250), (179, 72, 4, 2))
+    s.fill((250, 240, 200), (140, 70, 4, 4))
+    # pagar putih & bunga Ibu
+    for x in range(0, W, 7):
+        if not 140 <= x <= 180:
+            s.fill((250, 250, 246), (x, 118, 4, 16))
+            pygame.draw.polygon(s, (250, 250, 246), [(x, 118), (x + 2, 115), (x + 4, 118)])
+    s.fill((236, 236, 230), (0, 122, 140, 2))
+    s.fill((236, 236, 230), (184, 122, W - 184, 2))
+    for k in range(22):
+        x = rng.randint(4, 316)
+        if 136 < x < 186:
+            continue
+        pygame.draw.circle(s, rng.choice([(240, 80, 100), (250, 220, 80), (250, 140, 60), (200, 120, 220)]), (x, 134 + rng.randint(0, 6)), 2)
+        s.fill((60, 130, 60), (x, 137, 1, 4))
+    pygame.draw.polygon(s, (190, 170, 140), [(146, 122), (178, 122), (196, H), (128, H)])
+    for k in range(6):
+        pygame.draw.ellipse(s, (210, 196, 170), (140 + (k % 2) * 16 - k, 126 + k * 9, 18, 5))
+    return s
+
+
+def rumah_baru(low, t):
+    low.blit(_get("rumah_baru", _rumah_baru_static), (0, 0))
+    for i, (x0, y, k) in enumerate(((30, 40, 0.8), (200, 30, 0.7))):
+        _cloud(low, (x0 + t * (0.05 + i * 0.02)) % (W + 70) - 40, y, k)
+    for k in range(2):                                                    # kupu-kupu
+        x = 60 + k * 180 + math.sin(t / 30 + k) * 20
+        y = 128 + math.sin(t / 13 + k * 3) * 6
+        w = 2 if (t // 5 + k) % 2 else 1
+        col = (250, 200, 60) if k else (250, 250, 250)
+        low.fill(col, (int(x) - w, int(y), w, 2))
+        low.fill(col, (int(x) + 1, int(y), w, 2))
+
+
+# ================================================================== RUMAH JURAGAN HARTO (megah tapi dingin)
+def _juragan_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(23)
+    s.fill((96, 26, 34), (0, 0, W, 104))
+    for y in range(32, 104, 12):
+        for x in range((y // 12) % 2 * 10, W, 20):
+            pygame.draw.polygon(s, (116, 36, 44), [(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)])
+    s.fill((200, 160, 70), (0, 26, W, 4))
+    s.fill((200, 160, 70), (0, 102, W, 2))
+    s.fill((70, 20, 26), (0, 104, W, 18))
+    for x in range(0, W, 16):
+        pygame.draw.rect(s, (200, 160, 70), (x + 2, 107, 12, 12), 1)
+    # lantai marmer
+    s.fill((226, 224, 220), (0, 122, W, H - 122))
+    for k, y in enumerate(range(122, H, 12)):
+        s.fill((200, 198, 194), (0, y, W, 1))
+        for x in range((k % 2) * 20, W, 40):
+            s.fill((200, 198, 194), (x, y, 1, 12))
+    for _ in range(12):
+        x, y = rng.randint(0, W - 20), rng.randint(124, H - 4)
+        pygame.draw.line(s, (180, 178, 176), (x, y), (x + rng.randint(6, 18), y + rng.randint(-3, 3)))
+    # jendela tinggi bertirai tebal
+    for x in (14, 262):
+        _window_night(s, x + 8, 42, 28, 56, (200, 160, 70), rng, lights=False)
+        for k in range(4):
+            s.fill((150, 110, 40) if k % 2 else (176, 136, 52), (x + k * 3, 34, 3, 70))
+            s.fill((150, 110, 40) if k % 2 else (176, 136, 52), (x + 44 - k * 3, 34, 3, 70))
+        s.fill((200, 160, 70), (x - 2, 32, 50, 4))
+    # lukisan besar sang juragan
+    s.fill((200, 160, 70), (126, 36, 68, 52))
+    s.fill((230, 190, 90), (126, 36, 68, 2))
+    s.fill((60, 50, 44), (131, 41, 58, 42))
+    pygame.draw.circle(s, (180, 130, 90), (160, 58), 9)
+    s.fill((30, 30, 34), (151, 47, 18, 5))
+    s.fill((40, 30, 26), (155, 61, 10, 2))
+    s.fill((20, 20, 24), (157, 55, 2, 2))
+    s.fill((20, 20, 24), (162, 55, 2, 2))
+    s.fill((200, 160, 70), (142, 68, 36, 15))
+    s.fill((230, 200, 100), (158, 70, 3, 13))
+    # sofa emas & guci
+    s.fill((200, 160, 70), (90, 116, 34, 4))
+    s.fill((150, 30, 40), (92, 104, 30, 13))
+    s.fill((200, 160, 70), (90, 102, 4, 18))
+    s.fill((200, 160, 70), (120, 102, 4, 18))
+    for x in (220, 238):
+        pygame.draw.ellipse(s, (236, 240, 250), (x, 102, 14, 22))
+        s.fill((236, 240, 250), (x + 4, 98, 6, 6))
+        for k in range(3):
+            pygame.draw.arc(s, (50, 80, 170), (x + 2, 106 + k * 5, 10, 5), 0, math.pi, 1)
+    # meja panjang hidangan bekas pesta
+    s.fill((200, 160, 70), (40, 140, 2, 12))
+    return s
+
+
+def juragan(low, t):
+    low.blit(_get("juragan", _juragan_static), (0, 0))
+    cx = 160
+    pygame.draw.line(low, (200, 160, 70), (cx, 26), (cx, 32))
+    pygame.draw.ellipse(low, (220, 180, 80), (cx - 22, 31, 44, 6))
+    for k in range(11):
+        x = cx - 20 + k * 4
+        pygame.draw.line(low, (240, 240, 250), (x, 37), (x, 41 + (k % 3) * 2))
+        if (t // 10 + k) % 5 == 0:
+            low.set_at((x, 42 + (k % 3) * 2), (255, 255, 255))
+    _tint(low, (190, 196, 220))
+    _glow(low, cx, 40, 54, (255, 220, 150), 0.35)
+
+
+# ================================================================== RUMAH KONTRAKAN (sederhana, hangat)
+def _kontrakan_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(29)
+    s.fill((178, 204, 216), (0, 0, W, 116))
+    for x in range(0, W, 40):
+        s.fill((160, 186, 200), (x, 26, 1, 90))
+    s.fill((150, 120, 90), (0, 26, W, 4))
+    s.fill((140, 112, 84), (0, 112, W, 4))
+    _plank_floor(s, 116, (170, 130, 90), (160, 122, 84), (138, 102, 70), rng)
+    # jendela bertirai bunga
+    s.fill((250, 250, 250), (34, 42, 56, 44))
+    _grad_box(s, 37, 45, 50, 38, (150, 200, 240), (220, 236, 246))
+    s.fill((110, 170, 100), (37, 72, 50, 11))
+    s.fill((250, 250, 250), (61, 45, 2, 38))
+    for side in (0, 1):
+        for k in range(4):
+            x = 30 + side * 52 + (k if side == 0 else -k)
+            s.fill((246, 236, 220), (x, 38, 10, 52))
+        for k in range(8):
+            pygame.draw.circle(s, (240, 130, 150), (34 + side * 52 + (k % 2) * 4, 42 + k * 6), 1)
+    s.fill((150, 120, 90), (26, 37, 72, 2))
+    # rak perkakas kue Laras
+    s.fill((150, 110, 76), (108, 74, 56, 3))
+    s.fill((150, 110, 76), (108, 96, 56, 3))
+    s.fill((240, 240, 236), (112, 62, 16, 12))
+    s.fill((60, 60, 66), (114, 64, 9, 7))
+    s.fill((250, 120, 60), (124, 66, 2, 2))
+    s.fill((220, 80, 90), (132, 64, 8, 10))
+    s.fill((240, 240, 240), (140, 60, 2, 14))
+    for k in range(3):
+        s.fill((250, 200, 210) if k % 2 else (250, 230, 236), (112, 88 - k * 5, 22, 5))
+        s.fill((220, 120, 140), (122, 88 - k * 5, 2, 5))
+    for k in range(4):
+        pygame.draw.ellipse(s, (230, 230, 236), (138 + k * 6, 88, 6, 8))
+    # kalender & jam
+    s.fill((244, 240, 230), (180, 46, 16, 22))
+    s.fill((40, 130, 90), (180, 46, 16, 6))
+    for r in range(3):
+        for c in range(4):
+            s.fill((110, 110, 110), (182 + c * 3, 55 + r * 4, 2, 2))
+    # meja TV
+    s.fill((130, 90, 60), (226, 112, 50, 4))
+    s.fill((110, 76, 50), (228, 116, 4, 32))
+    s.fill((110, 76, 50), (270, 116, 4, 32))
+    s.fill((150, 110, 76), (232, 124, 38, 2))
+    s.fill((60, 60, 66), (230, 84, 42, 28))
+    s.fill((30, 34, 40), (233, 87, 30, 22))
+    s.fill((180, 180, 186), (266, 90, 3, 3))
+    s.fill((180, 180, 186), (266, 96, 3, 3))
+    pygame.draw.line(s, (60, 60, 66), (244, 84), (236, 70))
+    pygame.draw.line(s, (60, 60, 66), (252, 84), (262, 72))
+    # kursi plastik hijau
+    for x in (94, 290):
+        s.fill((60, 160, 100), (x, 120, 18, 4))
+        s.fill((60, 160, 100), (x + 1, 104, 16, 16))
+        for k in range(3):
+            s.fill((80, 190, 120), (x + 3, 106 + k * 4, 12, 2))
+        for lx in (0, 15):
+            s.fill((50, 140, 86), (x + lx, 124, 3, 22))
+    # pintu dapur bertirai
+    s.fill((120, 90, 60), (8, 48, 2, 68))
+    s.fill((120, 90, 60), (8, 48, 18, 2))
+    for k in range(3):
+        s.fill((200, 120, 60) if k % 2 else (230, 160, 80), (10 + k * 5, 50, 5, 40))
+    return s
+
+
+def kontrakan(low, t):
+    low.blit(_get("kontrakan", _kontrakan_static), (0, 0))
+    # jam dinding
+    pygame.draw.circle(low, (90, 90, 96), (214, 52), 7)
+    pygame.draw.circle(low, (250, 250, 250), (214, 52), 6)
+    a = t / 60 * math.pi / 30 - math.pi / 2
+    pygame.draw.line(low, (30, 30, 30), (214, 52), (214 + int(math.cos(a) * 5), 52 + int(math.sin(a) * 5)))
+    pygame.draw.line(low, (30, 30, 30), (214, 52), (216, 49), 2)
+    # TV menyala: gambar berganti
+    c = [(90, 150, 210), (200, 140, 90), (120, 190, 120)][(t // 90) % 3]
+    low.fill(c, (234, 88, 28, 20))
+    low.fill(_shade(c, 50), (236, 90, 10, 4))
+    for y in range(88, 108, 2):
+        low.fill(_shade(c, -20), (234, y, 28, 1))
+
+
+# ================================================================== RUMAH SAKIT
+def _rs_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(31)
+    s.fill((228, 238, 234), (0, 0, W, 96))
+    s.fill((150, 200, 184), (0, 96, W, 22))
+    s.fill((120, 176, 160), (0, 95, W, 2))
+    s.fill((200, 220, 214), (0, 26, W, 4))
+    for x in range(0, W, 32):
+        s.fill((236, 244, 242), (x + 4, 26, 24, 2))
+    s.fill((200, 206, 200), (0, 118, W, H - 118))
+    _tiles(s, 118, H, (206, 212, 206), (196, 204, 198), 16, 10, (180, 188, 182))
+    for _ in range(80):
+        s.set_at((rng.randint(0, W - 1), rng.randint(119, H - 1)), (170, 180, 176))
+    # tirai pemisah
+    s.fill((170, 176, 186), (0, 30, W, 2))
+    for k in range(7):
+        s.fill((150, 196, 220) if k % 2 else (170, 210, 230), (k * 5, 32, 5, 84))
+    for x in range(2, 36, 5):
+        s.fill((140, 140, 150), (x, 30, 2, 3))
+    # panel kepala ranjang: oksigen & lampu
+    s.fill((236, 236, 230), (64, 52, 70, 16))
+    s.fill((60, 160, 120), (70, 56, 8, 8))
+    s.fill((220, 220, 220), (82, 56, 8, 8))
+    s.fill((240, 240, 200), (100, 54, 30, 4))
+    s.fill((80, 80, 90), (73, 64, 2, 8))
+    # monitor jantung di lengan
+    s.fill((120, 126, 136), (42, 72, 22, 2))
+    s.fill((40, 44, 52), (18, 56, 34, 26))
+    s.fill((24, 28, 34), (20, 58, 30, 22))
+    # tiang infus
+    s.fill((160, 166, 176), (58, 40, 2, 106))
+    pygame.draw.ellipse(s, (120, 126, 136), (50, 144, 18, 4))
+    s.fill((224, 240, 250), (53, 40, 12, 16))
+    s.fill((200, 226, 240), (55, 48, 8, 6))
+    pygame.draw.lines(s, (220, 236, 246), False, [(59, 56), (66, 80), (84, 104)])
+    # ranjang
+    s.fill((200, 206, 214), (66, 92, 6, 34))
+    s.fill((200, 206, 214), (194, 104, 4, 22))
+    s.fill((170, 176, 186), (70, 112, 128, 6))
+    s.fill((250, 250, 250), (72, 104, 124, 9))
+    s.fill((140, 146, 156), (76, 118, 3, 26))
+    s.fill((140, 146, 156), (188, 118, 3, 26))
+    for x in (77, 189):
+        pygame.draw.circle(s, (60, 60, 66), (x + 1, 145), 2)
+    pygame.draw.ellipse(s, (250, 250, 250), (74, 96, 30, 11))
+    s.fill((190, 210, 220), (100, 112, 98, 2))
+    for x in range(104, 196, 10):
+        s.fill((200, 206, 214), (x, 104, 1, 8))
+    # nakas: bunga, termos, toples sambal teri
+    s.fill((236, 230, 214), (238, 110, 26, 36))
+    s.fill((220, 214, 196), (238, 110, 26, 3))
+    s.fill((200, 194, 176), (240, 126, 22, 1))
+    s.fill((180, 220, 236), (242, 96, 6, 14))
+    for k in range(4):
+        pygame.draw.circle(s, [(240, 200, 60), (240, 120, 140)][k % 2], (243 + k * 2, 92 - (k % 2) * 3), 2)
+    s.fill((200, 60, 60), (251, 94, 6, 16))
+    s.fill((240, 240, 240), (251, 98, 6, 2))
+    s.fill((180, 60, 40), (258, 102, 5, 8))
+    s.fill((230, 220, 200), (258, 101, 5, 2))
+    # jendela hujan bertirai lipat
+    s.fill((150, 160, 170), (232, 38, 72, 52))
+    s.fill((110, 130, 150), (235, 41, 66, 46))
+    for k in range(4):
+        s.fill((170, 190, 200), (235, 41 + k * 3, 66, 2))
+    s.fill((150, 160, 170), (267, 41, 2, 46))
+    s.fill((180, 190, 196), (228, 88, 80, 3))
+    return s
+
+
+def rs(low, t):
+    import sprites as sp
+    import data
+    low.blit(_get("rs", _rs_static), (0, 0))
+    for k in range(14):
+        x = 236 + (k * 11 + t // 2) % 64
+        y = 54 + (k * 17 + t * 2) % 32
+        pygame.draw.line(low, (190, 210, 230), (x, y), (x - 1, y + 4))
+    beat = 50 + (t // 300) * 10                                           # detak makin lambat
+    pts = []
+    for x in range(28):
+        ph = (x + t // 2) % beat
+        pts.append((21 + x, 70 - (7 if ph == 0 else (-3 if ph == 1 else 0))))
+    pygame.draw.lines(low, (90, 230, 120), False, pts, 1)
+    low.fill((230, 90, 90), (22, 60, 2, 2))
+    low.fill((90, 230, 120), (40, 60, 8, 2))
+    sp.draw_person(low, data.PLAYER_LOOK | {"mood": "sedih"}, 104, 110, "ko", 0, 1)
+    # selimut menutupi badan (digambar di permukaan lain agar di atas tokoh HD)
+    if (t // 40) % 2:
+        low.fill((255, 255, 255), (66, 112, 1, 1))
+
+
+def rs_over(scr, t):
+    """Selimut di atas tokoh yang terbaring."""
+    from engine import S
+    y0 = (104 - 30) * S
+    pygame.draw.rect(scr, (150, 190, 214), (106 * S, y0, 90 * S, 11 * S), border_radius=6)
+    pygame.draw.rect(scr, (170, 206, 226), (106 * S, y0, 90 * S, 3 * S), border_radius=6)
+    for k in range(4):
+        pygame.draw.line(scr, (136, 176, 200), ((120 + k * 20) * S, y0 + 4 * S), ((128 + k * 20) * S, y0 + 10 * S), 3)
+
+
+# ================================================================== MAKAM (gerimis)
+def _makam_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(37)
+    _grad_box(s, 0, 0, W, 100, (96, 104, 120), (150, 156, 164))
+    for k, (col, base) in enumerate((((112, 124, 126), 86), ((92, 110, 100), 98))):
+        pts = [(0, H)] + [(x, base - int(8 * math.sin(x / (30 + k * 11) + k)) - rng.randint(0, 2)) for x in range(0, W + 6, 6)] + [(W, H)]
+        pygame.draw.polygon(s, col, pts)
+    for x in range(0, W, 9):                                              # rumpun bambu
+        h = rng.randint(20, 40)
+        pygame.draw.line(s, (70, 96, 80), (x, 100), (x + rng.randint(-4, 4), 100 - h), 2)
+        for k in range(3):
+            s.fill((80, 110, 86), (x - 3 + rng.randint(-2, 2), 100 - h + k * 6, 6, 2))
+    s.fill((80, 108, 76), (0, 104, W, H - 104))
+    for _ in range(160):
+        s.set_at((rng.randint(0, W - 1), rng.randint(105, H - 1)), rng.choice([(70, 96, 66), (96, 124, 86)]))
+    pygame.draw.polygon(s, (120, 100, 80), [(0, 150), (W, 140), (W, 150), (0, 160)])
+    # makam lama berkijing
+    for x, y in ((20, 110), (60, 108), (250, 110), (290, 112), (40, 126), (276, 128)):
+        s.fill((170, 170, 164), (x, y, 22, 8))
+        s.fill((190, 190, 184), (x, y, 22, 2))
+        s.fill((210, 210, 204), (x + 2, y - 10, 5, 12))
+        pygame.draw.polygon(s, (210, 210, 204), [(x + 2, y - 10), (x + 4, y - 13), (x + 7, y - 10)])
+        s.fill((120, 120, 116), (x + 3, y - 6, 3, 1))
+        for k in range(3):
+            s.set_at((x + 8 + k * 4, y + 1), (80, 120, 60))
+    # pohon kamboja
+    for tx, sc in ((208, 1.0), (86, 0.8)):
+        pygame.draw.line(s, (90, 74, 64), (tx, 108), (tx - 4, int(108 - 56 * sc)), 5)
+        pygame.draw.line(s, (90, 74, 64), (tx - 3, int(108 - 36 * sc)), (tx - 22, int(108 - 52 * sc)), 3)
+        pygame.draw.line(s, (90, 74, 64), (tx - 2, int(108 - 44 * sc)), (tx + 20, int(108 - 60 * sc)), 3)
+        for dx, dy in ((-24, -54), (-14, -60), (18, -62), (8, -66), (-4, -58), (24, -56)):
+            x, y = tx + int(dx * sc), 108 + int(dy * sc)
+            pygame.draw.circle(s, (64, 112, 66), (x, y), int(9 * sc))
+            pygame.draw.circle(s, (80, 130, 76), (x - 2, y - 2), int(5 * sc))
+            for k in range(3):
+                s.fill((252, 248, 230), (x + rng.randint(-5, 5), y + rng.randint(-5, 3), 2, 2))
+                s.set_at((x + rng.randint(-4, 4), y + rng.randint(-4, 2)), (250, 220, 120))
+    # makam baru: tanah merah, nisan kayu, bunga tabur, payung hitam
+    pygame.draw.ellipse(s, (110, 60, 44), (112, 112, 92, 24))
+    pygame.draw.ellipse(s, (140, 76, 52), (118, 110, 80, 16))
+    for _ in range(40):
+        s.set_at((rng.randint(122, 192), rng.randint(112, 124)), (160, 92, 64))
+    for x in (124, 188):
+        s.fill((236, 230, 214), (x, 92, 7, 26))
+        pygame.draw.polygon(s, (236, 230, 214), [(x, 92), (x + 3, 88), (x + 7, 92)])
+        s.fill((60, 60, 60), (x + 2, 98, 3, 1))
+        s.fill((60, 60, 60), (x + 1, 101, 5, 1))
+    for k in range(40):
+        pygame.draw.circle(s, rng.choice([(240, 90, 120), (250, 250, 240), (250, 200, 80), (200, 60, 90)]),
+                           (128 + rng.randint(0, 58), 112 + rng.randint(0, 10)), 1)
+    for k in range(12):
+        s.fill((80, 150, 70), (130 + rng.randint(0, 50), 113 + rng.randint(0, 8), 2, 1))
+    s.fill((180, 120, 70), (198, 120, 14, 8))
+    for k in range(4):
+        s.fill((150, 96, 56), (199 + k * 3, 121, 1, 6))
+    for k in range(5):
+        pygame.draw.circle(s, rng.choice([(240, 90, 120), (250, 250, 240)]), (200 + k * 2, 119), 1)
+    s.fill((40, 40, 46), (110, 86, 2, 30))
+    pygame.draw.polygon(s, (30, 30, 36), [(96, 90), (111, 78), (126, 90)])
+    pygame.draw.arc(s, (30, 30, 36), (106, 112, 6, 6), math.pi, 2 * math.pi, 1)
+    return s
+
+
+def makam(low, t):
+    low.blit(_get("makam", _makam_static), (0, 0))
+    _rain(low, t, 70)
+    for k in range(5):                                                    # riak genangan
+        x = 40 + k * 60 + (k * 13) % 20
+        r = (t // 3 + k * 7) % 12
+        pygame.draw.ellipse(low, (150, 170, 176), (x - r, 152 - r // 3, r * 2, max(1, r // 2)), 1)
+
+
+# ================================================================== RUMAH PORAK-PORANDA (malam, polisi)
+def _rusak_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(41)
+    _grad_box(s, 0, 0, W, 120, (16, 18, 38), (44, 40, 64))
+    for _ in range(20):
+        s.set_at((rng.randint(0, W - 1), rng.randint(0, 60)), (180, 180, 210))
+    for x, w, h in ((0, 60, 34), (250, 70, 40)):                          # rumah tetangga
+        s.fill((40, 36, 50), (x, 120 - h, w, h))
+        pygame.draw.polygon(s, (30, 26, 40), [(x - 4, 120 - h), (x + w // 2, 120 - h - 16), (x + w + 4, 120 - h)])
+        s.fill((240, 200, 120), (x + 12, 120 - h + 10, 8, 7))
+    s.fill((56, 50, 46), (0, 120, W, H - 120))
+    for _ in range(60):
+        s.set_at((rng.randint(0, W - 1), rng.randint(121, H - 1)), (70, 64, 58))
+    # rumah keluarga: dinding gedek koyak
+    s.fill((130, 106, 80), (96, 58, 140, 62))
+    for y in range(60, 120, 5):
+        for x in range(96 + (y // 5 % 2) * 5, 236, 10):
+            s.fill((116, 94, 70), (x, y, 5, 4))
+    pygame.draw.polygon(s, (90, 44, 40), [(86, 60), (166, 24), (246, 60)])
+    for k, y in enumerate(range(30, 60, 4)):
+        inset = int(80 * (60 - y) / 36)
+        for x in range(86 + inset, 246 - inset, 6):
+            s.fill((110, 54, 48), (x + (k % 2) * 3, y + 2, 5, 1))
+    pygame.draw.polygon(s, (16, 18, 38), [(144, 30), (180, 34), (172, 50), (150, 48)])
+    for k in range(6):
+        s.fill((110, 54, 48), (146 + k * 5, 50 + (k % 3) * 3, 4, 2))
+    pygame.draw.polygon(s, (16, 14, 20), [(110, 80), (130, 96), (104, 110)])
+    for wx in (112, 200):
+        s.fill((24, 24, 32), (wx, 74, 24, 20))
+        pygame.draw.lines(s, (170, 190, 210), False, [(wx, 74), (wx + 10, 84), (wx + 24, 76)])
+        pygame.draw.lines(s, (170, 190, 210), False, [(wx + 10, 84), (wx + 6, 94)])
+        pygame.draw.lines(s, (170, 190, 210), False, [(wx + 10, 84), (wx + 20, 94)])
+    s.fill((20, 16, 14), (156, 82, 24, 38))
+    pygame.draw.polygon(s, (100, 70, 46), [(150, 122), (184, 112), (190, 124), (156, 132)])
+    for k in range(4):
+        pygame.draw.line(s, (80, 54, 36), (156 + k * 8, 128 - k * 2), (160 + k * 8, 118 - k * 2))
+    # barang berserakan: TV pecah, kursi terguling, baju, piring
+    s.fill((50, 50, 56), (40, 132, 22, 16))
+    s.fill((20, 22, 26), (43, 135, 16, 10))
+    pygame.draw.lines(s, (180, 200, 220), False, [(46, 136), (52, 142), (56, 137)])
+    pygame.draw.line(s, (60, 150, 90), (224, 140), (240, 128), 3)
+    pygame.draw.line(s, (60, 150, 90), (232, 146), (244, 136), 2)
+    for k in range(10):
+        x = rng.randint(70, 250)
+        y = rng.randint(128, 156)
+        col = rng.choice([(200, 60, 70), (60, 100, 170), (230, 220, 200), (220, 180, 70)])
+        pygame.draw.polygon(s, col, [(x, y), (x + 8, y - 2), (x + 10, y + 3), (x + 2, y + 5)])
+    for k in range(6):
+        pygame.draw.polygon(s, (230, 230, 230), [(80 + k * 30, 150), (84 + k * 30, 147), (86 + k * 30, 151)])
+    # foto keluarga jatuh di tanah
+    s.fill((92, 66, 30), (190, 146, 14, 10))
+    s.fill((220, 210, 186), (191, 147, 12, 8))
+    pygame.draw.line(s, (240, 240, 250), (191, 147), (202, 154))
+    # kerumunan warga
+    for k in range(9):
+        _person_dark(s, 8 + k * 9 + (k % 2) * 3, 128 + (k % 2) * 2, (24, 22, 32), 20 + k % 3 * 2)
+    for k in range(5):
+        _person_dark(s, 258 + k * 11, 128 + (k % 2), (24, 22, 32), 20)
+    # garis polisi
+    for x in range(0, W, 12):
+        pygame.draw.line(s, (250, 210, 40) if (x // 12) % 2 else (30, 30, 30), (x, 116 + x // 40), (x + 12, 116 + (x + 12) // 40), 2)
+    return s
+
+
+def rusak(low, t):
+    low.blit(_get("rusak", _rusak_static), (0, 0))
+    on = (t // 10) % 2
+    _glow(low, 280, 120, 70, (220, 40, 40) if on else (40, 80, 240), 0.5)
+    # mobil polisi
+    x = 262
+    pygame.draw.rect(low, (236, 236, 240), (x, 132, 58, 14), border_radius=3)
+    pygame.draw.rect(low, (236, 236, 240), (x + 10, 124, 34, 10), border_radius=3)
+    pygame.draw.rect(low, (40, 60, 90), (x + 13, 126, 12, 7))
+    pygame.draw.rect(low, (40, 60, 90), (x + 28, 126, 12, 7))
+    pygame.draw.rect(low, (40, 70, 160), (x, 138, 58, 3))
+    pygame.draw.rect(low, (240, 60, 60) if on else (90, 30, 30), (x + 18, 120, 8, 4))
+    pygame.draw.rect(low, (30, 50, 120) if on else (70, 110, 255), (x + 28, 120, 8, 4))
+    for wx in (x + 10, x + 46):
+        pygame.draw.circle(low, (20, 20, 24), (wx, 147), 5)
+        pygame.draw.circle(low, (140, 140, 150), (wx, 147), 2)
+    pygame.draw.rect(low, (255, 250, 200), (x, 135, 3, 3))
+    _rain(low, t, 18, (90, 90, 120))
+
+
+# ================================================================== SEL TAHANAN
+def _penjara_static():
+    s = pygame.Surface((W, H))
+    rng = random.Random(43)
+    _grad_box(s, 0, 0, W, 120, (70, 72, 78), (92, 94, 98))
+    for y in range(30, 120, 10):
+        for x in range((y // 10 % 2) * 14, W, 28):
+            s.fill((80, 82, 88), (x, y, 27, 1))
+            s.fill((80, 82, 88), (x, y, 1, 10))
+    for _ in range(8):
+        x, y = rng.randint(0, W - 30), rng.randint(40, 110)
+        blot = pygame.Surface((28, 18), pygame.SRCALPHA)
+        pygame.draw.ellipse(blot, (40, 44, 40, 50), (0, 0, 28, 18))
+        s.blit(blot, (x, y))
+    pygame.draw.lines(s, (50, 52, 58), False, [(40, 30), (46, 50), (40, 66), (48, 84)])
+    for k in range(4):                                                    # coretan hitung hari
+        x0 = 196 + k * 16
+        for i in range(4):
+            s.fill((170, 170, 176), (x0 + i * 3, 70, 1, 10))
+        pygame.draw.line(s, (170, 170, 176), (x0 - 1, 78), (x0 + 11, 71))
+    s.fill((60, 62, 66), (0, 120, W, H - 120))
+    for _ in range(90):
+        s.set_at((rng.randint(0, W - 1), rng.randint(121, H - 1)), (74, 76, 80))
+    # jendela kecil berjeruji tinggi
+    s.fill((50, 52, 56), (130, 34, 44, 24))
+    _grad_box(s, 133, 37, 38, 18, (20, 26, 60), (40, 50, 90))
+    pygame.draw.circle(s, (240, 236, 210), (162, 44), 3)
+    for x in range(136, 172, 7):
+        s.fill((30, 30, 34), (x, 37, 2, 18))
+    # bale beton & tikar tipis
+    s.fill((110, 110, 112), (20, 120, 100, 10))
+    s.fill((126, 126, 128), (20, 120, 100, 2))
+    s.fill((90, 90, 92), (22, 130, 96, 18))
+    s.fill((180, 160, 110), (26, 114, 90, 6))
+    for x in range(28, 114, 5):
+        s.fill((160, 140, 92), (x, 114, 2, 6))
+    s.fill((110, 120, 90), (92, 110, 22, 6))
+    # ember, piring nasi, gelas plastik
+    s.fill((60, 120, 200), (262, 132, 14, 14))
+    s.fill((40, 90, 160), (262, 132, 14, 2))
+    pygame.draw.ellipse(s, (220, 220, 214), (218, 146, 20, 5))
+    pygame.draw.ellipse(s, (250, 250, 246), (222, 144, 12, 4))
+    s.fill((220, 90, 60), (242, 140, 5, 8))
+    return s
+
+
+def penjara(low, t):
+    low.blit(_get("penjara", _penjara_static), (0, 0))
+    beam = pygame.Surface((W, H), pygame.SRCALPHA)
+    pygame.draw.polygon(beam, (200, 210, 240, 34), [(133, 55), (171, 55), (230, 150), (120, 150)])
+    low.blit(beam, (0, 0))
+    if (t // 200) % 3 == 0:                                               # tetesan air
+        y = 40 + (t % 200) // 2
+        if y < 120:
+            low.set_at((60, y), (160, 180, 200))
+
+
+def penjara_over(scr, t):
+    """Jeruji di depan tokoh."""
+    from engine import SW, SH, S
+    for x in range(0, 320, 26):
+        pygame.draw.rect(scr, (34, 34, 40), (x * S, 0, 5 * S, SH))
+        pygame.draw.rect(scr, (70, 70, 80), (x * S + 4, 0, 4, SH))
+    for y in (2, 118):
+        pygame.draw.rect(scr, (34, 34, 40), (0, y * S, SW, 5 * S))
+        pygame.draw.rect(scr, (70, 70, 80), (0, y * S + 4, SW, 4))

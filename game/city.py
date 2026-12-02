@@ -959,7 +959,7 @@ class StreetScene(Scene):
         if passed:
             import saga
             st["job"] = c["id"]
-            lines = [("kota", who, msg) for who, msg in saga.start(st, c)]
+            lines = [("kantor" if i < 3 else "kos", who, msg) for i, (who, msg) in enumerate(saga.start(st, c))]
             save_game(st)
             g.change(DialogScene(g, lines, lambda: g.change(CityScene(g))))
         else:
@@ -1029,7 +1029,7 @@ class StreetScene(Scene):
             st["energy"] = max(0, st["energy"] - 20)
             st["stats"]["kalah"] += 1
             self.result("KALAH...", [f"{boss['name']} ngambil {rupiah(lost)} dari dompetmu.",
-                                     "Badan pegal semua. Energi -20. Latihan di mode Adu Jotos dulu!"], good=False)
+                                     "Badan pegal semua. Energi -20. Latihan gelut dulu sama Dimas di Alun-Alun Bandung!"], good=False)
 
     def at_ronda(self, b):
         owner = b.get("owner", "Pak RT")

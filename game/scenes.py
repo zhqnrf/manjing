@@ -195,6 +195,32 @@ def bg_kota(low, t, people=True):
 BACKGROUNDS = {"desa": bg_desa, "bus": bg_bus, "kota": bg_kota}
 
 
+def _dim(c, k):
+    return tuple(max(0, min(255, int(v * k))) for v in c)
+
+
+def _place(name):
+    def draw(low, t, people=True):
+        import latar
+        getattr(latar, name)(low, t)
+    return draw
+
+
+for _n in ("kedai", "masjid", "kantor", "kos", "kapal", "gedung", "rumah_baru", "juragan", "kontrakan",
+           "rs", "makam", "rusak", "penjara"):
+    BACKGROUNDS[_n] = _place(_n)
+
+
+def _over(name):
+    def draw(scr, t):
+        import latar
+        getattr(latar, name)(scr, t)
+    return draw
+
+
+OVERLAYS = {"rs": _over("rs_over"), "penjara": _over("penjara_over")}
+
+
 # ------------------------------------------------------------------ dialog
 def text_speed(game):
     return [1, 2, 4][getattr(game, "settings", {}).get("text_speed", 1)]
@@ -234,18 +260,34 @@ class DialogScene(Scene):
         self.enter_line()
 
     STAGES = ("rumah",)
-    CAST_BG = {"desa": (140, 165, 150), "kota": (205, 180, 146)}      # x lawan bicara, x kamu, y kaki
+    # latar -> (x lawan bicara | None, x kamu | None, y kaki). None = tidak hadir (mis. lewat telepon, sudah tiada)
+    CAST_BG = {"desa": (140, 165, 150), "kota": (205, 180, 146), "kedai": (206, 128, 150),
+               "masjid": (214, 108, 150), "kantor": (236, 98, 150), "kos": (None, 150, 150),
+               "kapal": (None, 150, 150), "gedung": (184, 138, 152), "rumah_baru": (196, 128, 152),
+               "juragan": (204, 134, 152), "kontrakan": (196, 140, 152), "rs": (218, None, 150),
+               "makam": (226, None, 152), "rusak": (190, 150, 150), "penjara": (None, 168, 150)}
+    DEFAULT_PARTNER = {"desa": "Ibu", "rs": "Ibu", "kantor": "HRD", "kontrakan": "Bu Wati", "rumah_baru": "Ibu"}
+    EXTRAS = {"masjid": [("Pak Kades", 40, 1), ("Ustadz Hasan", 282, -1)],
+              "makam": [("Ibu", 94, 1)], "rusak": [("Polisi", 118, 1)]}
+    SAD_BG = ("makam", "rs", "rusak", "penjara")
 
     def partner(self, bg):
-        """Lawan bicara yang berdiri di latar: pembicara terakhir yang bukan kamu/narator."""
+        """Lawan bicara yang berdiri di latar: pembicara terdekat (mundur dulu, lalu maju) yang bukan kamu/narator."""
         import world
-        for i in range(self.k, -1, -1):
-            if self.lines[i][0] != bg:
-                break
-            w = self.lines[i][1]
-            if w and w != self.name and w in world.LOOKS:
-                return w
-        return "Ibu" if bg == "desa" else None
+
+        def ok(w):
+            return w and w != self.name and w in world.LOOKS
+        i = self.k
+        while i >= 0 and self.lines[i][0] == bg:
+            if ok(self.lines[i][1]):
+                return self.lines[i][1]
+            i -= 1
+        i = self.k + 1
+        while i < len(self.lines) and self.lines[i][0] == bg:
+            if ok(self.lines[i][1]):
+                return self.lines[i][1]
+            i += 1
+        return self.DEFAULT_PARTNER.get(bg)
 
     def draw_cast(self, low, bg):
         import portrait
@@ -253,13 +295,20 @@ class DialogScene(Scene):
         ox, px, y = self.CAST_BG[bg]
         _, who, msg = self.lines[self.k]
         mood = {"marah": "marah", "sedih": "sedih", "kaget": "takut"}.get(portrait.auto_expr(who, msg)) if who else None
-        other = self.partner(bg)
+        other = self.partner(bg) if ox is not None else None
         fr = (self.t // 30) % 2
+        sad = {"mood": "sedih"} if bg in self.SAD_BG else {}
+        for nm, ex, d in self.EXTRAS.get(bg, ()):
+            if nm != other and nm in world.LOOKS:
+                sp.draw_person(low, world.LOOKS[nm] | sad, ex, y - 3, "idle", fr, d)
         if other:
-            look = world.LOOKS[other] | ({"mood": mood} if who == other and mood else {})
-            sp.draw_person(low, look, ox, y, "idle", fr, -1 if ox > px else 1)
-        me = data.PLAYER_LOOK | ({"mood": mood} if who == self.name and mood else {})
-        sp.draw_person(low, me, px, y, "idle", fr, 1 if ox > px else -1)
+            look = world.LOOKS[other] | sad | ({"mood": mood} if who == other and mood else {})
+            face = -1 if px is None or ox > px else 1
+            sp.draw_person(low, look, ox, y, "idle", fr, face)
+        if px is not None:
+            me = data.PLAYER_LOOK | sad | ({"mood": mood} if who == self.name and mood else {})
+            face = 1 if (ox is None or ox > px) else -1
+            sp.draw_person(low, me, px, y, "idle", fr, face)
 
     def enter_line(self):
         """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""
@@ -328,6 +377,8 @@ class DialogScene(Scene):
         bg, who, msg = self.lines[self.k]
         if self.stage is not None and bg in self.STAGES:
             self.stage.draw_over(scr)
+        if bg in OVERLAYS:
+            OVERLAYS[bg](scr, self.t)
         r = (40, SH - 210, SW - 80, 190)
         panel(scr, r)
         tx = r[0] + 30
@@ -1059,20 +1110,24 @@ class EndingScene(Scene):
                 fl = 2 + (self.t // 6 + k) % 2
                 pygame.draw.circle(low, (255, 200, 90), (x + 1, 110 - fl // 2), fl)
             return
+        import latar
         if self.eid == "darah":
-            import akhir
-            akhir.bg_penjara(low, self.t)
+            latar.penjara(low, self.t)
             return
         if self.good:
-            bg_sky(low, (90, 160, 240), (250, 230, 170))
+            latar.rumah_baru(low, self.t)
             for i in range(25):
                 x = (i * 37 + self.t) % W
                 y = (i * 23 + self.t * (1 + i % 3)) % H
                 low.fill([(255, 90, 90), (255, 220, 80), (90, 200, 255)][i % 3], (x, y, 2, 3))
-            sp.draw_person(low, data.PLAYER_LOOK, W // 2 - 20, 172, "jump" if (self.t // 20) % 2 else "idle", 0, 1)
-            sp.draw_person(low, data.LOOK_IBU, W // 2 + 20, 172, "idle", (self.t // 30) % 2, -1)
+            sp.draw_person(low, data.PLAYER_LOOK, 32, 170, "jump" if (self.t // 20) % 2 else "idle", 0, 1)
+            sp.draw_person(low, data.LOOK_IBU, 288, 170, "idle", (self.t // 30) % 2, -1)
         else:
-            bg_bus(low, self.t)
+            latar.kapal(low, self.t)                 # pulang kampung naik kapal
+            sp.draw_person(low, data.PLAYER_LOOK | {"mood": "sedih"}, 292, 170, "idle", (self.t // 40) % 2, -1)
+        sh = pygame.Surface((W, H), pygame.SRCALPHA)      # gelapkan sedikit agar kartu terbaca
+        sh.fill((10, 8, 20, 70))
+        low.blit(sh, (0, 0))
 
     def draw_ui(self, scr):
         if self.eid == "pundak":
@@ -1080,31 +1135,66 @@ class EndingScene(Scene):
             akhir.draw_memorial(scr, self)
             return
         st = self.st or {}
-        head = "SELAMAT!" if self.good else ("SELAMAT JALAN..." if self.eid == "pundak" else
-                                             ("TAMAT." if self.eid == "darah" else "PULANG KAMPUNG..."))
-        text(scr, head, SW // 2, 30, 80, YELLOW if self.good else ((210, 220, 255) if self.eid == "pundak" else RED),
-             "center")
         import portrait
-        portrait.draw_box(scr, 40, SH - 70, st.get("name") or "Yudi", "ketawa" if self.good else ("senyum" if self.eid == "pundak" else "sedih"),
-                          st.get("name") or "Yudi", scale=1.6)
-        if self.good:
-            portrait.draw_box(scr, SW - 40 - int(portrait.PW * 1.6) - 12, SH - 70, "Ibu", "ketawa", scale=1.6,
-                              flip=True, bg=((240, 190, 120), (255, 230, 180)))
-        text(scr, self.title, SW // 2, 115, 36, WHITE, "center")
-        panel(scr, (100, 170, SW - 200, 290))
-        y = 190
-        for line in wrap(self.body, 30, SW - 260):
-            text(scr, line, 130, y, 30, WHITE)
-            y += 32
+        accent = (255, 206, 90) if self.good else ((236, 90, 80) if self.eid == "darah" else (150, 176, 240))
+        head = "SELAMAT!" if self.good else ("TAMAT." if self.eid == "darah" else "PULANG KAMPUNG...")
+        text(scr, head, SW // 2, 22, 72, accent, "center")
+        # pita judul ending
+        tw = font(34).size(self.title)[0] + 80
+        rib = pygame.Rect(SW // 2 - tw // 2, 104, tw, 50)
+        for dx in (-1, 1):
+            ex = rib.left if dx < 0 else rib.right
+            pygame.draw.polygon(scr, _dim(accent, 0.55), [(ex, rib.y + 8), (ex + dx * 34, rib.y + 8),
+                                                          (ex + dx * 22, rib.centery + 4), (ex + dx * 34, rib.bottom + 6),
+                                                          (ex, rib.bottom + 6)])
+        pygame.draw.rect(scr, accent, rib, border_radius=10)
+        pygame.draw.rect(scr, _dim(accent, 1.25), (rib.x, rib.y, rib.w, 6), border_radius=10)
+        text(scr, self.title, SW // 2, rib.y + 8, 34, (30, 24, 30), "center", shadow=False)
+        # kartu cerita
+        card = pygame.Rect(250, 176, SW - 500, 330)
+        panel(scr, card, color=(26, 24, 40), border=accent, alpha=236)
+        pygame.draw.rect(scr, accent, (card.x + 2, card.y + 2, card.w - 4, 8), border_top_left_radius=14,
+                         border_top_right_radius=14)
+        if self.view:
+            b = pygame.Rect(card.right - 128, card.y - 18, 112, 36)
+            pygame.draw.rect(scr, (200, 50, 60), b, border_radius=18)
+            pygame.draw.rect(scr, WHITE, b, 2, border_radius=18)
+            text(scr, "TAMAT", b.centerx, b.y + 5, 26, WHITE, "center", shadow=False)
+        y = card.y + 30
+        for line in wrap(self.body, 30, card.w - 64)[:5]:
+            text(scr, line, card.x + 32, y, 30, WHITE)
+            y += 34
+        y = max(y + 10, card.y + 150)
+        pygame.draw.line(scr, _dim(accent, 0.5), (card.x + 32, y), (card.right - 32, y), 2)
         stats = st.get("stats", {})
-        y += 14
-        text(scr, f"Hari ke-{st.get('day', 1)}   Uang {rupiah(st.get('money', 0))}   "
-                  f"Skill {st.get('skill', 0)}   Reputasi {st.get('rep', 0)}", 130, y, 26, CREAM)
-        y += 28
-        text(scr, f"Kerja {stats.get('kerja', 0)}x   Gelut menang {stats.get('menang', 0)}x   "
-                  f"Melamar {stats.get('lamar', 0)}x   Perjalanan {stats.get('jalan', 0)}x", 130, y, 26, CREAM)
-        if self.t > 60 and (self.t // 20) % 2:
-            text(scr, "Enter: kembali ke menu", SW // 2, SH - 50, 30, CREAM, "center")
+        chips = [("Hari", f"ke-{st.get('day', 1)}"), ("Uang", rupiah(st.get("money", 0))),
+                 ("Skill", st.get("skill", 0)), ("Reputasi", st.get("rep", 0)),
+                 ("Kerja", f"{stats.get('kerja', 0)}x"), ("Gelut menang", f"{stats.get('menang', 0)}x"),
+                 ("Melamar", f"{stats.get('lamar', 0)}x"), ("Perjalanan", f"{stats.get('jalan', 0)}x")]
+        cw = (card.w - 64 - 3 * 12) // 4
+        for i, (lab, val) in enumerate(chips):
+            cr = pygame.Rect(card.x + 32 + (i % 4) * (cw + 12), y + 18 + (i // 4) * 70, cw, 60)
+            pygame.draw.rect(scr, (44, 40, 62), cr, border_radius=14)
+            pygame.draw.rect(scr, (70, 64, 96), cr, 2, border_radius=14)
+            text(scr, lab.upper(), cr.x + 14, cr.y + 7, 18, _dim(accent, 0.9), shadow=False)
+            text(scr, str(val), cr.x + 14, cr.y + 27, 26, WHITE, shadow=False)
+        # potret di kiri & kanan kartu
+        pscale = 1.5
+        portrait.draw_box(scr, 40, card.bottom, st.get("name") or "Yudi", "ketawa" if self.good else "sedih",
+                          st.get("name") or "Yudi", scale=pscale)
+        if self.good:
+            portrait.draw_box(scr, SW - 40 - int(portrait.PW * pscale) - 12, card.bottom, "Ibu", "ketawa", scale=pscale,
+                              flip=True, bg=((240, 190, 120), (255, 230, 180)))
+        if self.t > 60:
+            hint = "Enter: kembali ke profil" if self.view else "Enter: kembali ke menu"
+            hw = font(26).size(hint)[0] + 48
+            hr = pygame.Rect(SW // 2 - hw // 2, SH - 70, hw, 42)
+            a = 150 + int(80 * abs(math.sin(self.t / 25)))
+            hs = pygame.Surface(hr.size, pygame.SRCALPHA)
+            pygame.draw.rect(hs, (20, 18, 30, 200), hs.get_rect(), border_radius=21)
+            pygame.draw.rect(hs, accent + (a,), hs.get_rect(), 2, border_radius=21)
+            scr.blit(hs, hr)
+            text(scr, hint, hr.centerx, hr.y + 8, 26, CREAM, "center", shadow=False)
 
 
 # ------------------------------------------------------------------ update

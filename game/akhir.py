@@ -51,74 +51,13 @@ def rest(st, amount):
 
 # ------------------------------------------------------------------ latar adegan
 def bg_rs(low, t):
-    low.fill((206, 226, 222))
-    pygame.draw.rect(low, (186, 210, 204), (0, 0, W, 24))
-    pygame.draw.rect(low, (170, 190, 186), (0, 112, W, H - 112))                   # lantai
-    for x in range(0, W, 24):
-        pygame.draw.line(low, (156, 176, 172), (x, 112), (x - 30, H))
-    # jendela hujan
-    pygame.draw.rect(low, (90, 110, 130), (210, 26, 70, 50))
-    pygame.draw.rect(low, (120, 140, 160), (213, 29, 64, 44))
-    for k in range(12):
-        x = 214 + (k * 11 + t // 2) % 62
-        y = 30 + (k * 17 + t * 2) % 40
-        pygame.draw.line(low, (190, 210, 230), (x, y), (x - 1, y + 4))
-    pygame.draw.line(low, (90, 110, 130), (245, 26), (245, 76), 2)
-    # ranjang
-    pygame.draw.rect(low, (120, 130, 140), (80, 92, 130, 8))
-    pygame.draw.rect(low, (236, 240, 244), (84, 78, 124, 16))
-    pygame.draw.rect(low, (160, 200, 220), (120, 74, 88, 18))                      # selimut
-    pygame.draw.ellipse(low, (250, 250, 250), (86, 72, 30, 12))                    # bantal
-    pygame.draw.circle(low, (196, 146, 100), (100, 74), 7)                        # kepala
-    for x in (84, 204):
-        pygame.draw.line(low, (110, 120, 130), (x, 100), (x, 118), 2)
-    # tiang infus
-    pygame.draw.line(low, (150, 156, 166), (60, 40), (60, 118), 2)
-    pygame.draw.rect(low, (220, 240, 250), (54, 38, 12, 16))
-    pygame.draw.line(low, (220, 240, 250), (60, 54), (92, 76), 1)
-    # monitor detak jantung: makin lambat
-    pygame.draw.rect(low, (30, 34, 40), (16, 58, 36, 26))
-    beat = 50 + (t // 300) * 10
-    pts = []
-    for x in range(34):
-        ph = (x + t // 2) % beat
-        y = 72 - (8 if ph == 0 else (-4 if ph == 1 else 0))
-        pts.append((18 + x, y))
-    pygame.draw.lines(low, (90, 230, 120), False, pts, 1)
+    import latar
+    latar.rs(low, t)
 
 
 def bg_makam(low, t):
-    for y in range(H):
-        k = y / H
-        pygame.draw.line(low, (int(90 + 30 * k), int(96 + 30 * k), int(110 + 20 * k)), (0, y), (W, y))
-    pygame.draw.rect(low, (70, 96, 70), (0, 110, W, H - 110))
-    # pohon kamboja
-    pygame.draw.line(low, (70, 56, 50), (262, 112), (258, 50), 5)
-    pygame.draw.line(low, (70, 56, 50), (259, 70), (240, 54), 3)
-    pygame.draw.line(low, (70, 56, 50), (260, 64), (284, 48), 3)
-    for x, y in ((236, 50), (246, 46), (282, 44), (270, 40), (254, 44)):
-        pygame.draw.circle(low, (60, 110, 60), (x, y), 9)
-        pygame.draw.circle(low, (250, 246, 230), (x + 2, y - 2), 2)
-    # makam-makam lain
-    for x in (30, 70, 300):
-        pygame.draw.rect(low, (150, 150, 146), (x, 96, 8, 16))
-    # makam baru: gundukan tanah basah + nisan + taburan bunga
-    pygame.draw.ellipse(low, (96, 70, 50), (120, 104, 80, 20))
-    pygame.draw.ellipse(low, (120, 88, 60), (124, 102, 72, 14))
-    pygame.draw.rect(low, (236, 236, 230), (186, 84, 10, 24))
-    pygame.draw.polygon(low, (236, 236, 230), [(186, 84), (191, 79), (196, 84)])
-    for k in range(14):
-        pygame.draw.circle(low, random.Random(k).choice([(240, 90, 120), (250, 250, 240), (250, 200, 80)]),
-                           (128 + (k * 5) % 64, 106 + (k * 3) % 8), 1)
-    # hujan
-    for k in range(70):
-        x = (k * 23 + t * 3) % (W + 20) - 10
-        y = (k * 41 + t * 7) % H
-        pygame.draw.line(low, (190, 200, 214), (x, y), (x - 2, y + 6))
-
-
-scenes.BACKGROUNDS["rs"] = bg_rs
-scenes.BACKGROUNDS["makam"] = bg_makam
+    import latar
+    latar.makam(low, t)
 
 
 # ------------------------------------------------------------------ rumah duka (layat)
@@ -347,50 +286,9 @@ def pos_ronda(scene, b):
         ["Bapak sedang judi online dengan uang kirimanmu."])))
 
 
-def bg_rusak(low, t):
-    """Rumah keluarga porak-poranda malam hari, lampu polisi berkedip."""
-    for y in range(H):
-        k = y / H
-        pygame.draw.line(low, (int(20 + 20 * k), int(22 + 16 * k), int(40 + 20 * k)), (0, y), (W, y))
-    pygame.draw.rect(low, (60, 54, 50), (0, 120, W, H - 120))
-    pygame.draw.rect(low, (120, 100, 80), (110, 56, 120, 64))
-    pygame.draw.polygon(low, (90, 44, 40), [(100, 58), (170, 26), (240, 58)])
-    pygame.draw.polygon(low, (20, 18, 24), [(150, 26), (176, 30), (164, 46)])               # atap jebol
-    for wx in (124, 202):                                                                   # jendela pecah
-        pygame.draw.rect(low, (30, 30, 40), (wx, 74, 22, 18))
-        pygame.draw.line(low, (170, 190, 210), (wx, 74), (wx + 22, 92))
-        pygame.draw.line(low, (170, 190, 210), (wx + 22, 74), (wx + 6, 92))
-    pygame.draw.rect(low, (40, 30, 24), (160, 84, 22, 36))                                  # pintu roboh
-    pygame.draw.polygon(low, (90, 64, 44), [(160, 120), (190, 112), (196, 122), (166, 128)])
-    for k in range(9):                                                                      # barang berserakan
-        x = 40 + (k * 37) % 250
-        pygame.draw.rect(low, [(150, 110, 70), (200, 200, 190), (120, 60, 50)][k % 3], (x, 130 + (k * 7) % 30, 10, 6))
-    for x in range(0, W, 26):                                                               # garis polisi
-        pygame.draw.line(low, (250, 210, 40) if (x // 26) % 2 else (30, 30, 30), (x, 112), (x + 26, 110), 2)
-    on = (t // 10) % 2
-    glow = pygame.Surface((W, H), pygame.SRCALPHA)
-    glow.fill((220, 40, 40, 40) if on else (40, 80, 240, 40))
-    low.blit(glow, (0, 0))
-    pygame.draw.rect(low, (230, 230, 236), (250, 128, 54, 20))                              # mobil polisi
-    pygame.draw.rect(low, (30, 30, 34), (250, 140, 54, 6))
-    pygame.draw.rect(low, (240, 60, 60) if on else (60, 100, 250), (268, 122, 8, 6))
-    pygame.draw.rect(low, (60, 100, 250) if on else (240, 60, 60), (278, 122, 8, 6))
-
-
 def bg_penjara(low, t):
-    low.fill((52, 54, 60))
-    pygame.draw.rect(low, (70, 72, 78), (0, 120, W, 60))
-    pygame.draw.rect(low, (120, 140, 160), (240, 30, 40, 26))                               # jendela kecil
-    for x in range(244, 280, 8):
-        pygame.draw.line(low, (40, 40, 46), (x, 30), (x, 56), 2)
-    pygame.draw.polygon(low, (110, 130, 150), [(240, 56), (280, 56), (300, 120), (220, 120)])
-    for x in range(10, W, 22):                                                              # jeruji
-        pygame.draw.rect(low, (30, 30, 36), (x, 0, 5, H))
-    pygame.draw.rect(low, (30, 30, 36), (0, 20, W, 5))
-
-
-scenes.BACKGROUNDS["rusak"] = bg_rusak
-scenes.BACKGROUNDS["penjara"] = bg_penjara
+    import latar
+    latar.penjara(low, t)
 
 
 def darah(scene):
@@ -438,13 +336,13 @@ def bucin(scene):
     g = scene.game
     lines = [
         ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani."),
-        ("kota", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
-        ("kota", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk."),
-        ("kota", "Rani", "[normal]Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
-        ("kota", "", "Story Rani malam itu: makan malam di hotel bintang lima, bersama lelaki berjam tangan emas."),
-        ("desa", "Ibu", "[sedih](telepon) Nak... sudah tiga minggu nggak ada kabar. SPP Dinda nunggak. Kamu baik-baik saja?"),
-        ("desa", "{N}", "[sedih](Aku tidak sanggup menjawab. Uangku habis. Utangku menumpuk. Aku malu pulang.)"),
-        ("desa", "", "Akhirnya kamu pulang naik kapal, tiket dek paling murah. Tanpa oleh-oleh, tanpa pekerjaan, dengan utang atas namamu."),
+        ("kantor", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
+        ("kos", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk."),
+        ("kos", "Rani", "[normal]Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
+        ("kos", "", "Story Rani malam itu: makan malam di hotel bintang lima, bersama lelaki berjam tangan emas."),
+        ("kos", "Ibu", "[sedih](telepon) Nak... sudah tiga minggu nggak ada kabar. SPP Dinda nunggak. Kamu baik-baik saja?"),
+        ("kos", "{N}", "[sedih](Aku tidak sanggup menjawab. Uangku habis. Utangku menumpuk. Aku malu pulang.)"),
+        ("kapal", "", "Akhirnya kamu pulang naik kapal, tiket dek paling murah. Tanpa oleh-oleh, tanpa pekerjaan, dengan utang atas namamu."),
     ]
     debt = st.get("debt", 0)
     body = ("{N} menghabiskan uang, waktu, dan pekerjaannya demi menyenangkan Rani, lalu ditinggalkan saat semuanya habis."
