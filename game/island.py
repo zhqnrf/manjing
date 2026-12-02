@@ -1405,16 +1405,15 @@ class BigIslandMap:
         isl = sc.isl
         r = pygame.Rect(30, 20, SW - 60, SH - 40)
         panel(scr, r, color=(18, 28, 46), alpha=248)
-        k = min((r.w - 340) / MW, (r.h - 70) / MH)
+        info_h = 176                                      # info & legenda di bawah peta
+        k = min((r.w - 40) / MW, (r.h - 60 - info_h) / MH)
         mw, mh = int(MW * k), int(MH * k)
-        mx, my = r.x + 20, r.y + 50
+        mx, my = r.x + (r.w - mw) // 2, r.y + 50
         scr.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
         pygame.draw.rect(scr, (230, 220, 190), (mx - 2, my - 2, mw + 4, mh + 4), 3, border_radius=8)
         text(scr, "PETA KEPULAUAN", r.x + 20, r.y + 12, 36, YELLOW)
         for iid, (icx, icy, irx, iry) in ISLANDS.items():
             text(scr, ISLAND_NAME[iid], mx + icx * k, my + (icy + iry) * k - 6, 24, (200, 230, 255), "center")
-        for cid, (x0, y0, w, h) in DISTRICTS.items():
-            text(scr, world.CITIES[cid]["name"], mx + (x0 + w / 2) * k, my + y0 * k - 4, 28, WHITE, "center")
         tb, label = target_info(sc)
         wp = st.get("waypoint")
         for i, b in enumerate(self.list):
@@ -1425,28 +1424,37 @@ class BigIslandMap:
                 gm.star(scr, x, y - 18, 11)
             if wp and wp[1] == b["b"]["id"]:
                 pygame.draw.circle(scr, (255, 80, 200), (int(x + 12), int(y - 12)), 6)
+        for cid, (x0, y0, w, h) in DISTRICTS.items():        # nama kota di atas ikon, berlatar gelap
+            nm = world.CITIES[cid]["name"]
+            tw = font(26).size(nm)[0] + 16
+            lx, ly_ = mx + (x0 + w / 2) * k, my + y0 * k - 26
+            bg = pygame.Surface((tw, 30), pygame.SRCALPHA)
+            pygame.draw.rect(bg, (10, 14, 26, 200), bg.get_rect(), border_radius=10)
+            scr.blit(bg, (lx - tw // 2, ly_ - 2))
+            text(scr, nm, lx, ly_, 26, WHITE, "center", shadow=False)
         ang = {"kanan": 0, "bawah": math.pi / 2, "kiri": math.pi, "atas": -math.pi / 2}[sc.dir]
         gm.arrow(scr, mx + sc.x / T * k, my + sc.y / T * k, ang, 13, (90, 200, 255))
-        # panel kanan
+        # info di bawah peta: tempat terpilih | tujuan | legenda (2 kolom)
         b = self.list[self.i]
-        ix = r.right - 300
-        text(scr, b["b"]["name"], ix, r.y + 60, 30, WHITE)
-        text(scr, world.CITIES[b["city"]]["name"], ix, r.y + 94, 26, CREAM)
+        iy = my + mh + 14
+        ix = r.x + 24
+        text(scr, b["b"]["name"], ix, iy, 30, WHITE)
         px, py = door_px(b)
-        text(scr, f"Jarak {int(math.hypot(px - sc.x, py - sc.y) / 4)} m", ix, r.y + 124, 26, CREAM)
-        g = story.target(st, open_world=True)
-        text(scr, "Tujuan misi:", ix, r.y + 170, 26, YELLOW)
-        for k2, line in enumerate(wrap(g[2] if g else "-", 26, 280)):
-            text(scr, line, ix, r.y + 198 + k2 * 26, 26, YELLOW)
+        text(scr, f"{world.CITIES[b['city']]['name']}  |  Jarak {int(math.hypot(px - sc.x, py - sc.y) / 4)} m",
+             ix, iy + 34, 24, CREAM)
         if wp:
             wb = isl.building_by_id(wp[1])
-            text(scr, "Tanda GPS:", ix, r.y + 270, 26, (255, 120, 220))
-            text(scr, wb["b"]["name"] if wb else "-", ix, r.y + 296, 26, (255, 120, 220))
-        ly = r.y + 340
-        for ch, name in gm.LEGEND:
+            text(scr, "Tanda GPS: " + (wb["b"]["name"] if wb else "-"), ix, iy + 64, 24, (255, 120, 220))
+        tx = r.x + 420
+        text(scr, "Tujuan sekarang:", tx, iy, 24, YELLOW)
+        for k2, line in enumerate(wrap(label or "-", 24, 360)[:4]):
+            text(scr, line, tx, iy + 28 + k2 * 26, 24, YELLOW)
+        lx0 = r.right - 470
+        for n, (ch, name) in enumerate(gm.LEGEND):
             t_ = next((t for t, (c, _) in gm.ICON.items() if c == ch), "ronda")
-            gm.icon(scr, ix + 10, ly + 10, t_, 10)
-            text(scr, name, ix + 28, ly, 22, CREAM)
-            ly += 26
+            col_x = lx0 + (n // 5) * 230
+            row_y = iy + (n % 5) * 26
+            gm.icon(scr, col_x + 10, row_y + 10, t_, 10)
+            text(scr, name, col_x + 28, row_y, 22, CREAM)
         text(scr, "Pilih tempat: Panah/WASD   Enter: pasang/hapus tanda GPS   P/Esc: tutup",
              r.x + 20, r.bottom - 34, 24, GREY)

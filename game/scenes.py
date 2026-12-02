@@ -1086,15 +1086,20 @@ class HelpScene(Scene):
         text(scr, head, cx + slide + 86, cy + 26, 40, col)
         pygame.draw.line(scr, (70, 74, 100), (cx + slide + 26, cy + 86), (cx + slide + cw - 26, cy + 86), 2)
         y = cy + 104
-        for k, s in enumerate(lines):
-            wl = wrap(s, 26, cw - 110)
-            rh = 20 + len(wl) * 28
+        room = ch - 104 - 14
+        # ukuran huruf menyesuaikan supaya semua butir muat di kartu (tidak meluber)
+        for fs, lh, pad, gap in ((26, 28, 20, 10), (24, 26, 16, 8), (22, 24, 14, 6), (20, 22, 12, 5)):
+            wraps = [wrap(s, fs, cw - 110) for s in lines]
+            if sum(pad + len(w) * lh + gap for w in wraps) - gap <= room:
+                break
+        for k, wl in enumerate(wraps):
+            rh = pad + len(wl) * lh
             r = pygame.Rect(cx + slide + 22, y, cw - 44, rh)
             pygame.draw.rect(scr, (34, 38, 64), r, border_radius=14)
-            pygame.draw.rect(scr, col, (r.x, r.y + 8, 5, rh - 16), border_radius=3)
+            pygame.draw.rect(scr, col, (r.x, r.y + 6, 5, rh - 12), border_radius=3)
             for j, ln in enumerate(wl):
-                text(scr, ln, r.x + 22, r.y + 10 + j * 28, 26, (236, 236, 246), shadow=False)
-            y += rh + 10
+                text(scr, ln, r.x + 22, r.y + pad // 2 + j * lh, fs, (236, 236, 246), shadow=False)
+            y += rh + gap
         # titik halaman & petunjuk (di atas pita gelap supaya tidak tertimpa orang yang lewat)
         n = len(HELP_PAGES)
         band = pygame.Surface((SW, 74), pygame.SRCALPHA)
