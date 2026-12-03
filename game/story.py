@@ -355,6 +355,21 @@ def first_hop(here, there):
     return None
 
 
+def ongkos(here, there):
+    """Perkiraan total tiket dari kota ini ke kota tujuan lewat rute terpendek (0 kalau cukup jalan kaki)."""
+    total, c = 0, here
+    for _ in range(12):
+        hop = first_hop(c, there)
+        if hop is None:
+            break
+        mode, nxt = hop
+        if mode != "jalan":
+            r = world.route(c, nxt, mode == "kapal")
+            total += r[0] if r else 0
+        c = nxt
+    return total
+
+
 def target(st, open_world=False):
     """(kota, id_bangunan, label) tujuan misi saat ini, atau None."""
     city = st["city"]

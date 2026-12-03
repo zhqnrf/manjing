@@ -17,6 +17,7 @@ SPP = 250000
 SPP_TIAP = 10
 NIKAH = 3000000
 RUMAH = 8000000
+KURANG_DIKIT = 500000       # sudah di desa & kurang segini: tutup kekurangannya di desa saja
 DC_BATAS = 3500000
 PINJOL_KALAH = 10000000
 CINCIN = 600000
@@ -141,6 +142,11 @@ def objective(st):
         who = "Ibu" if f.get("rumah_ibu") else "kalian"
         if st["money"] < RUMAH:
             return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(RUMAH)}.{work}"
+        import story
+        jalan = story.ongkos(st["city"], "desa")
+        if st["city"] != "desa" and st["money"] < RUMAH + jalan + 50000:
+            return (f"Tabungan rumah cukup, tapi sisakan ongkos pulang ke desa (± {rupiah(jalan + 50000)}). "
+                    f"Kerja sedikit lagi.{work}")
         return f"Uang cukup! Bangun rumah {who} di Tanah Kavling, Desa Rejoso."
     return "Hidup terus berjalan."
 
@@ -148,8 +154,11 @@ def objective(st):
 def target(st):
     f = st["flags"]
     mq = st.get("mq", 0)
-    if f.get("cincin_janji") and not f.get("cincin_tebus") and st["money"] >= CINCIN and mq >= 10:
-        return ("desa", "pasar", "Tebus cincin Ibu")
+    if f.get("cincin_janji") and not f.get("cincin_tebus") and mq >= 10:
+        import story
+        bekal = 0 if st["city"] == "desa" else story.ongkos(st["city"], "desa") + 50000   # jangan tiba dengan uang kurang
+        if st["money"] >= CINCIN + bekal:
+            return ("desa", "pasar", "Tebus cincin Ibu")
     working = st.get("job") and not f.get("resign")
     here = st["city"]
     day = str(st["day"])
@@ -162,6 +171,9 @@ def target(st):
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14 and here == "desa" and st["money"] >= RUMAH:      # sudah di desa: bangun dulu, jangan balik kerja
         return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
+    if mq == 14 and here == "desa" and st["money"] >= RUMAH - KURANG_DIKIT and st["slot"] < 3:
+        # tinggal sedikit lagi: cari kekurangannya di desa, jangan bolak-balik ke kota (ongkos habis di jalan)
+        return ("desa", "sawah", f"Kurang {rupiah(RUMAH - st['money'])} lagi: bantu panen di desa")
     if working and st["slot"] < 2 and f.get("work_day") != st["day"]:
         city, bid = job_building(st)
         pos = world.COMPANIES[st["job"]]["pos"]
@@ -180,7 +192,8 @@ def target(st):
     if ke_kedai:
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14:
-        if st["money"] >= RUMAH:
+        import story
+        if st["money"] >= RUMAH + story.ongkos(here, "desa") + 50000:     # cukup untuk rumah + ongkos pulang
             return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
         if f.get("resign"):                        # pengusaha kue: tabungan dari kedai
             return ("bandung", "kedai", "Kelola kedai, tabung untuk rumah")
