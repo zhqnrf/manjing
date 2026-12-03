@@ -93,6 +93,9 @@ CITY_TRACK = {"desa": "desa", "bandung": "kota", "jakarta": "kota", "surabaya": 
               "nusa": "pulau", "balikpapan": "pulau", "samarinda": "pulau"}
 
 
+BAU = 35            # di bawah ini badan dianggap bau (lalat, baju lusuh, ditolak HRD)
+
+
 class StreetScene(Scene):
     def track(self):
         return CITY_TRACK.get(self.st.get("city"), "kota")
@@ -978,6 +981,8 @@ class StreetScene(Scene):
         opts.append(("Batal", None))
         info.append(f"Kamu: Skill {st['skill']}, Reputasi {st['rep']}, CV {'ada' if st['cv'] else 'BELUM ADA'}. "
                     "Wawancara butuh 10 energi.")
+        if st.get("bersih", 100) < BAU:
+            info.append("Badanmu bau! HRD pasti menolak. Mandi dulu di kos, rumah, atau masjid.")
         if st["flags"].get("jobfair") and comps and comps[0]["city"] == "jakarta":
             info.append("Bonus Job Fair: syarat lowongan Jakarta -1.")
         if st["flags"].get("siti_letter") and comps and comps[0]["city"] == "bandung":
@@ -997,6 +1002,12 @@ class StreetScene(Scene):
                 return
             st["flags"]["lamar_" + c["id"]] = st["day"]
             st["stats"]["lamar"] += 1
+            if st.get("bersih", 100) < BAU:                  # bau badan: HRD menolak sebelum wawancara
+                self.result("LAMARAN DITOLAK", [
+                    f"HRD {c['name']} menutup hidung: \"Maaf, Mas/Mbak, mohon rapikan diri dulu, ya.\"",
+                    "Badanmu bau dan bajumu lusuh. Kesan pertama itu penting!",
+                    "Mandi dulu di kos, rumah, atau masjid, lalu lamar lagi besok."], good=False)
+                return
             if story.advance(st, 7) and st.get("mq") == 7 and st["day"] > 12:
                 st["mq"] = 8
             sk, rp = story.req(st, c)

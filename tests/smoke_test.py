@@ -416,7 +416,7 @@ ride()
 confirm_result()
 finish_talk()
 assert st["city"] == "jakarta"
-st.update(day=10, slot=0, energy=100, skill=6, rep=6)
+st.update(day=10, slot=0, energy=100, skill=6, rep=6, bersih=100)   # sudah mandi (bau = ditolak HRD)
 go_to("mal")
 finish_talk()
 assert st["flags"].get("jobfair") and st["mq"] == 8, (st["flags"].get("jobfair"), st["mq"])

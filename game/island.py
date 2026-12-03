@@ -1278,6 +1278,7 @@ def target_info(scene):
             stn, lab = need_fare(scene, stn, lab, b)
             stn, lab = need_course_money(scene, stn, lab)
             stn, lab = while_closed(scene, stn, lab)
+            stn, lab = need_bath(scene, stn, lab)
             return need_energy(scene, stn, lab)
     return None, None
 
@@ -1301,6 +1302,21 @@ def need_energy(scene, b, label):
         return b, label
     near = min(rest, key=lambda r: math.hypot(door_px(r)[0] - scene.x, door_px(r)[1] - scene.y))
     return near, f"Energi kurang ({st['energy']}/{need}): istirahat dulu di {near['b']['name']}"
+
+
+def need_bath(scene, b, label):
+    """Mau melamar kerja tapi badan bau: HRD pasti menolak, jadi mandi dulu (kos/rumah/masjid terdekat)."""
+    st = scene.st
+    if b is None or b["city"] != st["city"] or st.get("job") or st.get("bersih", 100) >= 35:
+        return b, label
+    lamar = b["type"] == "karir" or (b["type"] == "mall" and "job fair" in label.lower())
+    if not lamar:
+        return b, label
+    mandi = [r for r in scene.isl.buildings if r["city"] == st["city"] and r["type"] in ("rumah", "kos", "masjid")]
+    if not mandi:
+        return b, label
+    near = min(mandi, key=lambda r: math.hypot(door_px(r)[0] - scene.x, door_px(r)[1] - scene.y))
+    return near, f"Badan bau, HRD bakal menolak: mandi dulu di {near['b']['name']}"
 
 
 def need_course_money(scene, b, label):
