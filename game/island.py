@@ -840,7 +840,7 @@ class IslandScene(citymod.StreetScene):
         spd = 2.0 if run else 1.25
         kd = world.KENDARAAN.get(st.get("kendaraan") or "") if st.get("naik") else None
         if kd:
-            spd = kd["speed"] + (0.5 if run else 0)
+            spd = (2.2 if st.get("city") == "desa" else kd["speed"]) + (0.5 if run else 0)   # desa: sepeda ontel
             if dx or dy:
                 st["flags"]["naik_hari"] = True
         if dx and dy:
@@ -1053,6 +1053,10 @@ class IslandScene(citymod.StreetScene):
                                                     (self.anim // 7) % 4 if (self.walking or ent) else (self.t // 30) % 2,
                                                     self.walking or bool(ent))))
         items += self.isl.traffic.items(cx, cy, hw.F, hw.VW, hw.VH)
+        import ayam
+        ek = ayam.ikut(self, view, cx, cy, F) if not (ent and ent["t"] > 24) else None
+        if ek:
+            items.append((ek[0], 1, "ayam", ek[1]))
         items.sort(key=lambda it: (it[0], it[1]))
         if ent and ent["t"] > 6:
             b = ent["b"]
@@ -1069,6 +1073,8 @@ class IslandScene(citymod.StreetScene):
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
                 ride = st.get("kendaraan") if (me and st.get("naik")) else None
+                if ride and st.get("city") == "desa":
+                    ride = "ontel"                            # di Desa Rejoso naik sepeda ontel
                 fy = wy                                       # titik kaki asli (untuk kendaraan)
                 if ride:
                     import hdworld as hwk
@@ -1085,10 +1091,12 @@ class IslandScene(citymod.StreetScene):
                 if not ride:
                     view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
-                if ride == "motor" and d not in ("kiri", "kanan"):
+                if ride in ("motor", "ontel") and d not in ("kiri", "kanan"):
                     hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)   # motor di depan kaki (tampak depan/belakang)
                 if bau:                                       # ...dan lalat + uap bau
                     aktivitas.draw_bau(view, wx - cx, wy - cy - 100, self.t, bau)
+            elif kind == "ayam":
+                obj()
             elif kind == "lalin_car":
                 self.isl.traffic.draw_car(view, obj, cx, cy, hw.F, self.t)
             elif kind == "lalin_sign":

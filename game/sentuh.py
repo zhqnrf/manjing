@@ -27,7 +27,7 @@ JINGGA, BIRU, UNGU = (214, 126, 44, 200), (58, 112, 196, 200), (132, 82, 186, 20
 # tata letak: pad = (x, y, jari-jari); ok/back = (x, y, r); tombol = [(id, x, y, r, label, keys, warna)]
 MENU = {"pad": (96, 596, 74), "ok": (1196, 606, 50), "back": (1196, 488, 40)}
 JALAN = {"pad": (178, 548, 104), "ok": (1184, 614, 66), "back": (1066, 660, 44),
-         "atas": [("hp", "HP", (K.K_h,))], "lari": True}
+         "atas": [("hp", "HP", (K.K_h,))], "lari": True, "ikut": True}
 KARTU = {"pad": None, "ok": (1208, 170, 50), "back": None}
 CERITA = {"pad": None, "ok": (1210, 650, 44), "back": None, "tap_ok": True, "ok_label": "Lanjut"}
 LAYOUT = {
@@ -39,18 +39,23 @@ LAYOUT = {
     "OjolScene": {"pad": None, "ok": (1196, 650, 46), "back": None,
                   "tombol": [("naik_jalur", 1190, 300, 70, "Atas", (K.K_w,), GELAP),
                              ("turun_jalur", 1190, 476, 70, "Bawah", (K.K_s,), GELAP)]},
-    "ParkirScene": {"pad": (150, 560, 96), "ok": (1150, 560, 76), "back": None, "ok_label": "Stop"},
-    "RondaScene": {"pad": (170, 550, 100), "ok": (1150, 560, 72), "back": None, "ok_label": "Tangkap"},
+    "ParkirScene": {"pad": (150, 560, 96), "ok": (1150, 560, 76), "back": None, "ok_label": "Stop", "ikut": True},
+    "RondaScene": {"pad": (170, 550, 100), "ok": (1150, 560, 72), "back": None, "ok_label": "Tangkap", "ikut": True},
     "FishingScene": {"pad": None, "ok": (1140, 560, 90), "back": None, "ok_label": "Tarik"},
     "TimingScene": {"pad": None, "ok": (1140, 560, 90), "back": None, "ok_label": "Tekan"},
     "TypingScene": {"pad": None, "ok": (1208, 170, 50), "back": None},
-    "FightScene": {"pad": (178, 548, 104), "ok": None, "back": (1214, 150, 40),
+    "FightScene": {"pad": (178, 548, 104), "ok": None, "back": (1214, 150, 40), "ikut": True,
                    "tombol": [("pukul", 1048, 604, 62, "Pukul", (K.K_f,), JINGGA),
                               ("tendang", 1188, 562, 62, "Tendang", (K.K_g,), BIRU),
                               ("jurus", 1088, 462, 52, "Jurus", (K.K_h,), UNGU),
                               ("lompat", 1212, 432, 48, "Lompat", (K.K_w,), GELAP)]},
+    "AduAyamScene": {"pad": (178, 548, 104), "ok": (1214, 150, 40), "back": None, "ikut": True,
+                     "tombol": [("patuk", 1060, 600, 64, "Patuk", (K.K_j,), JINGGA),
+                                ("taji", 1190, 540, 62, "Taji", (K.K_k,), BIRU),
+                                ("kepak", 1080, 460, 54, "Kepak", (K.K_l,), UNGU)]},
     "DialogScene": CERITA, "ResultScene": CERITA, "SkyScene": CERITA, "TransitScene": CERITA,
-    "SplashScene": CERITA, "EndingScene": CERITA,
+    "SplashScene": CERITA,
+    "EndingScene": dict(CERITA, tombol=[("ulang", 1070, 650, 44, "Ulang", (K.K_c,), BIRU)]),
 }
 
 
@@ -107,7 +112,9 @@ class Sentuh:
         return ks
 
     def mengambang(self):
-        return self.ikut and bool(self.layout().get("pad"))
+        """Tombol arah ikut jari hanya di layar bermain; di menu tetap di pojok (sentuhan = pilih menu)."""
+        lay = self.layout()
+        return self.ikut and bool(lay.get("pad")) and bool(lay.get("ikut"))
 
     def zona_pad(self, x, y):
         """Daerah tempat tombol arah mengambang boleh muncul: separuh kiri layar (di bawah HUD atas)."""

@@ -965,11 +965,15 @@ def at_pasar(scene, b):
         scene.toast("Pasar sudah tutup. Ibu sudah pulang ke rumah.")
         return
     opts = [("Bantu Ibu jualan", "bantu", st["energy"] >= 20), ("Ngobrol dengan Ibu", "ngobrol")]
+    import ayam
+    opts += ayam.opsi_pasar(st)
     if f.get("cincin_janji") and not f.get("cincin_tebus"):
         opts.insert(0, (f"Tebus cincin kawin Ibu di toko emas ({rupiah(CINCIN)})", "cincin", st["money"] >= CINCIN))
     opts.append(("Batal", "no"))
 
     def pick(v):
+        if ayam.pilih_pasar(scene, v):
+            return
         if v == "bantu":
             from minigames import WarungScene
             scene.game.change(WarungScene(scene.game, lambda r: pasar_done(scene, r), 0.8, mode="sayur"))
@@ -1203,40 +1207,113 @@ def at_taman_rani(scene):
 
 # ================================================================== ending
 END_TEXT = {
-    "rani": [("gedung", "", "Pinjaman cair dalam sepuluh menit. Resepsi digelar di gedung dengan 800 tamu."),
+    "pulang": [("kapal", "", "Hari ke-21 lewat. Tabungan tinggal recehan. Kamu naik kapal pulang, dek paling bawah.",
+                {"tokoh": ["{N}"], "suasana": "sedih"}),
+               ("kapal", "{N}", "[sedih](Aku pamit ke Ibu dengan janji besar. Pulang-pulang cuma bawa tas yang sama.)"),
+               ("desa", "", "Ibu sudah menunggu di dermaga sejak subuh. Ia tidak bertanya apa-apa. Ia langsung memelukmu.",
+                {"tokoh": ["Ibu", "{N}", "Dinda"], "mood": {"Ibu": "sedih", "Dinda": "sedih", "{N}": "sedih"}}),
+               ("desa", "Ibu", "[senyum]Nggak apa-apa, Nak. Pulang itu bukan kalah. Yang penting kamu sehat."),
+               ("desa", "Dinda", "[senyum]Kak, nanti ajarin Dinda yang Kakak pelajari di kota, ya. Biar kita coba lagi bareng.",
+                {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"}),
+               ("balai", "Pak Kades", "Tahun depan ada Job Fair lagi. Kursus yang rajin, lamar lebih awal. Desa ini bangga kamu berani mencoba.",
+                {"tokoh": ["Pak Kades", "{N}"], "mood": {"{N}": "senang"}})],
+    "rani": [("gedung", "", "Pinjaman cair dalam sepuluh menit. Resepsi digelar di gedung dengan 800 tamu.",
+              {"tokoh": ["Rani", "{N}", "Ibu", "Dinda"], "suasana": "senang", "mood": {"Ibu": "sedih"}}),
              ("gedung", "Rani", "[ketawa]Makasih, Sayang! Semua orang bilang pestaku paling mewah tahun ini!"),
-             ("kontrakan", "", "Tiga bulan kemudian, cicilan menelan seluruh gajimu. Rani mulai jarang pulang."),
-             ("kantor", "", "Setahun kemudian, penagih datang ke kantor. Kamu dipanggil HRD."),
-             ("kantor", "{N}", "[sedih](Aku melakukan hal yang sama dengan Bapak. Tepat sama.)")],
-    "pinjol": [("desa", "", "Utang terus berlipat. Penagih datang ke pasar, ke sekolah Dinda, ke kantormu."),
-               ("desa", "", "Lapak Ibu terpaksa dijual. Dinda berhenti sekolah dan bekerja di pabrik."),
-               ("desa", "{N}", "[sedih](Seharusnya aku melawan lebih awal. Seharusnya aku bilang tidak.)")],
-    "dipecat": [("kantor", "HRD", "Mohon maaf, dengan catatan kehadiran seperti ini, kontrak Anda tidak kami perpanjang."),
-                ("kota", "", "Kamu membereskan meja dengan kardus bekas, lalu duduk lama di halte."),
-                ("kota", "{N}", "[sedih](Aku terlalu sibuk memadamkan api di mana-mana, sampai lupa menjaga yang paling penting.)")],
-    "berbakti": [("rumah_baru", "", "Enam bulan kemudian, rumah kecil berdinding bata berdiri di kavling itu. Untuk Ibu."),
-                 ("rumah_baru", "Ibu", "(menangis) Rumah Ibu... nggak bocor lagi kalau hujan..."),
-                 ("rumah_baru", "Dinda", "[ketawa]Kak, Dinda diterima kuliah keguruan pakai beasiswa! Kakak nggak usah bayar apa-apa!"),
-                 ("rumah_baru", "", "Kabar terakhir tentang Laras datang dari Dimas: kedainya buka cabang. Ia menikah dengan orang baik."),
-                 ("rumah_baru", "{N}", "[senyum](Aku kehilangan sesuatu. Tapi Ibu tidur nyenyak malam ini. Aku tidak menyesal.)")],
-    "rumah": [("rumah_baru", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso."),
+             ("gedung", "Ibu", "[sedih](berbisik) Nak... semua ini dibayar pakai apa?",
+              {"tokoh": ["Rani", "{N}", "Ibu", "Dinda"], "mood": {"Rani": "senang", "{N}": "takut"}}),
+             ("kontrakan", "", "Tiga bulan kemudian, cicilan menelan seluruh gajimu. Kulkas kosong, listrik nunggak.",
+              {"tokoh": ["Rani", "{N}"], "suasana": "sedih"}),
+             ("kontrakan", "Rani", "[marah]Masa uang belanja cuma segini? Aku nggak mau hidup susah!"),
+             ("kontrakan", "", "Sejak malam itu Rani mulai jarang pulang.", {"tokoh": ["{N}"], "suasana": "sedih"}),
+             ("kantor", "", "Setahun kemudian, penagih datang ke kantor dan berteriak di depan nasabah.",
+              {"tokoh": ["Debt Collector", "{N}", "HRD"], "mood": {"Debt Collector": "marah", "HRD": "takut"}}),
+             ("kantor", "Debt Collector", "[marah]Mana yang namanya {N}?! Utangnya sudah nunggak tiga bulan!"),
+             ("kantor", "HRD", "Maaf. Kami tidak bisa mempertahankan karyawan dengan masalah seperti ini.",
+              {"tokoh": ["Debt Collector", "{N}", "HRD"], "mood": {"Debt Collector": "marah", "{N}": "sedih"}}),
+             ("kantor", "{N}", "[sedih](Aku melakukan hal yang sama dengan Bapak. Tepat sama.)",
+              {"tokoh": ["{N}"], "suasana": "sedih"})],
+    "pinjol": [("pasar", "", "Utang terus berlipat. Penagih datang ke lapak Ibu di pasar, membentak di depan pembeli.",
+                {"tokoh": ["Debt Collector", "Ibu"], "aku": False, "mood": {"Debt Collector": "marah", "Ibu": "takut"}}),
+               ("pasar", "Debt Collector", "[marah]Bu! Anak Ibu penjaminnya! Bayar sekarang, atau dagangan ini kami angkut!"),
+               ("pasar", "Ibu", "[nangis]Ampun, Mas... ini modal jualan Ibu satu-satunya..."),
+               ("desa", "", "Lapak Ibu terpaksa dijual. Dinda berhenti sekolah.",
+                {"tokoh": ["Ibu", "Dinda"], "aku": False, "suasana": "sedih"}),
+               ("desa", "Dinda", "[sedih]Nggak apa-apa, Bu. Dinda kerja aja. Biar Ibu nggak dimarahi orang lagi."),
+               ("gudang", "", "Dinda bekerja di pabrik dari subuh sampai malam. Seragam sekolahnya disimpan di lemari.",
+                {"tokoh": ["Dinda"], "aku": False, "suasana": "sedih"}),
+               ("kos", "", "Di kota, HP-mu tidak berhenti berbunyi. Nomor tak dikenal. Ancaman. Fotomu disebar.",
+                {"tokoh": ["{N}"], "suasana": "takut"}),
+               ("kos", "{N}", "[sedih](Seharusnya aku melawan lebih awal. Seharusnya aku bilang tidak.)",
+                {"tokoh": ["{N}"], "suasana": "sedih"})],
+    "dipecat": [("kantor", "HRD", "Mohon maaf, dengan catatan kehadiran seperti ini, kontrak Anda tidak kami perpanjang.",
+                 {"tokoh": ["HRD", "{N}"], "mood": {"{N}": "sedih"}}),
+                ("kantor", "", "Rekan-rekan pura-pura sibuk. Tidak ada yang berani menatapmu.",
+                 {"tokoh": ["HRD", "{N}"], "suasana": "sedih"}),
+                ("kota", "", "Kamu membereskan meja dengan kardus bekas, lalu duduk lama di halte.",
+                 {"tokoh": ["{N}"], "suasana": "sedih"}),
+                ("kos", "Ibu", "[senyum](telepon) Nak, gimana kerjaannya? Ibu cerita ke tetangga, bangga sekali.",
+                 {"tokoh": ["{N}"], "mood": {"{N}": "sedih"}}),
+                ("kos", "{N}", "[sedih](Aku tidak sanggup bilang. Aku sibuk memadamkan api di mana-mana, sampai lupa menjaga yang paling penting.)")],
+    "berbakti": [("rumah_baru", "", "Enam bulan kemudian, rumah kecil berdinding bata berdiri di kavling itu. Untuk Ibu.",
+                  {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"}),
+                 ("rumah_baru", "Ibu", "[nangis](menangis haru) Rumah Ibu... nggak bocor lagi kalau hujan...",
+                  {"tokoh": ["Ibu", "{N}", "Dinda"], "mood": {"{N}": "senang", "Dinda": "senang"}}),
+                 ("rumah_baru", "Dinda", "[ketawa]Kak, Dinda diterima kuliah keguruan pakai beasiswa! Kakak nggak usah bayar apa-apa!",
+                  {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"}),
+                 ("rumah_baru", "Ibu", "[senyum]Lihat, cincin Ibu masih Ibu pakai. Tiap Ibu lihat, Ibu ingat kamu.",
+                  {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"}),
+                 ("kedai", "", "Kabar terakhir tentang Laras datang dari Dimas: kedainya buka cabang. Ia menikah dengan orang baik.",
+                  {"tokoh": ["Laras", "Dimas"], "aku": False, "suasana": "senang"}),
+                 ("rumah_baru", "{N}", "[senyum](Aku kehilangan sesuatu. Tapi Ibu tidur nyenyak malam ini. Aku tidak menyesal.)",
+                  {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"})],
+    "rumah": [("masjid", "", "Hari akad. Suaramu bergetar mengucap ijab kabul. 'Sah!' seru para saksi.",
+               {"tokoh": ["Pak Kades", "Laras", "{N}", "Ustadz Hasan"], "suasana": "senang"}),
+              ("masjid", "Ibu", "[nangis](terharu) Alhamdulillah... Ibu nggak nyangka bisa lihat hari ini, Nak...",
+               {"tokoh": ["Ibu", "Laras", "{N}", "Dinda"], "mood": {"Laras": "senang", "{N}": "senang", "Dinda": "senang"}}),
+              ("masjid", "Dimas", "[ketawa]Bro! Dulu kamu nyasar di terminal Bandung, kecopetan pula. Sekarang nikah duluan!",
+               {"tokoh": ["Dimas", "Laras", "{N}", "Ibu"], "suasana": "senang"}),
+              ("rumah_baru", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso.",
+               {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
               ("rumah_baru", "Laras", "Selamat datang di rumah kita, Sayang. Kecil, tapi punya kita sendiri."),
-              ("rumah_baru", "", "Dua tahun berlalu. Kedai Kue Laras punya dua cabang. Anak kalian, Bima, mulai belajar jalan."),
-              ("rumah_baru", "Dinda", "[ketawa]Kak! Dinda lulus kuliah keguruan! Gaji pertama Dinda buat kado ulang tahun Bima!"),
-              ("rumah_baru", "Ibu", "[senyum]Ibu sekarang nggak jualan dari subuh lagi. Tapi tetap ke pasar, kangen teman-teman."),
-              ("rumah_baru", "", "Bapak tidak pernah benar-benar pulang. Tapi kamu sudah berdamai dengan itu.")],
-    "juragan": [("rumah_baru", "", "Dua tahun setelah kamu resign, Kedai Kue Laras punya lima cabang dan 23 karyawan."),
-                ("rumah_baru", "Laras", "[senyum]Kamu ingat waktu dapur kita kebakar? Sekarang kita punya pabrik kue sendiri."),
-                ("rumah_baru", "", "Kalian membangun rumah di Desa Rejoso, tepat di samping dapur produksi pertama."),
-                ("rumah_baru", "Ibu", "Ibu jadi kepala bagian rasa, katanya. Ibu cuma nyicip kue tiap pagi. Enak sekali pekerjaannya!"),
-                ("rumah_baru", "Dinda", "Dinda yang pegang pembukuan sambil kuliah. Akhirnya Dinda bisa bantu Kakak beneran!"),
-                ("rumah_baru", "", "Bima, anak kalian, tumbuh di antara aroma mentega dan gula. Hidup tidak pernah terasa semanis ini.")],
-    "utuh": [("rumah_baru", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso."),
+              ("rumah_baru", "{N}", "[senyum](Dulu aku merantau membawa utang dan cemas. Sekarang aku pulang membawa rumah.)"),
+              ("rumah_baru", "", "Dua tahun berlalu. Kedai Kue Laras punya dua cabang. Anak kalian, Bima, mulai belajar jalan.",
+               {"tokoh": ["Laras", "Bima", "{N}"], "suasana": "senang"}),
+              ("rumah_baru", "Dinda", "[ketawa]Kak! Dinda lulus kuliah keguruan! Gaji pertama Dinda buat kado ulang tahun Bima!",
+               {"tokoh": ["Dinda", "Laras", "Bima", "{N}"], "suasana": "senang"}),
+              ("pasar", "Ibu", "[senyum]Ibu sekarang nggak jualan dari subuh lagi. Tapi tetap ke pasar sama Bima, kangen teman-teman.",
+               {"tokoh": ["Ibu", "Bima"], "aku": False, "suasana": "senang"}),
+              ("rumah_baru", "", "Bapak tidak pernah benar-benar pulang. Tapi kamu sudah berdamai dengan itu.",
+               {"tokoh": ["Laras", "Bima", "{N}"], "suasana": "senang"}),
+              ("rumah_baru", "Laras", "[senyum]Bima, sini. Bilang ke Ayah: makasih sudah pulang.",
+               {"tokoh": ["Laras", "Bima", "{N}"], "suasana": "senang"})],
+    "juragan": [("dapur", "", "Dua tahun setelah kamu resign, Kedai Kue Laras punya lima cabang dan 23 karyawan.",
+                 {"tokoh": ["Laras", "{N}", "Bu Siti"], "suasana": "senang"}),
+                ("dapur", "Laras", "[senyum]Kamu ingat waktu dapur kita kebakar? Sekarang kita punya pabrik kue sendiri."),
+                ("dapur", "{N}", "[senyum]Dulu aku cuma bantu jaga kedai biar Hati Laras naik. Sekarang malah jadi bos kue. Hehe."),
+                ("rumah_baru", "", "Kalian membangun rumah di Desa Rejoso, tepat di samping dapur produksi pertama.",
+                 {"tokoh": ["Laras", "{N}", "Ibu"], "suasana": "senang"}),
+                ("dapur", "Ibu", "[ketawa]Ibu jadi kepala bagian rasa, katanya. Ibu cuma nyicip kue tiap pagi. Enak sekali pekerjaannya!",
+                 {"tokoh": ["Ibu", "Laras", "{N}"], "suasana": "senang"}),
+                ("kafe", "Dinda", "[senyum]Dinda yang pegang pembukuan sambil kuliah. Akhirnya Dinda bisa bantu Kakak beneran!",
+                 {"tokoh": ["Dinda", "{N}"], "suasana": "senang"}),
+                ("rumah_baru", "", "Bima, anak kalian, tumbuh di antara aroma mentega dan gula. Hidup tidak pernah terasa semanis ini.",
+                 {"tokoh": ["Ibu", "Laras", "Bima", "{N}", "Dinda"], "suasana": "senang"}),
+                ("kedai", "Dimas", "[ketawa]Pesanan kue lebaran buat kantorku lima ratus kotak, Juragan! Diskon teman, ya!",
+                 {"tokoh": ["Dimas", "{N}", "Laras"], "suasana": "senang"})],
+    "utuh": [("rumah_baru", "", "Enam bulan kemudian. Rumah kecil bercat kuning berdiri di Desa Rejoso.",
+              {"tokoh": ["Bapak", "{N}", "Laras"], "suasana": "senang"}),
              ("rumah_baru", "Bapak", "[senyum]Ini atapnya Bapak yang pasang. Bapak sekarang tukang, lho. Halal."),
-             ("rumah_baru", "", "Dua tahun berlalu. Kedai Laras punya dua cabang. Bima lahir sehat, tangisnya kencang sekali."),
-             ("rumah_baru", "Bapak", "[senyum](menggendong Bima) Kakek janji, kamu nggak akan pernah malu punya kakek seperti ini lagi."),
-             ("rumah_baru", "Ibu", "Lihat, Nak. Semua yang dulu hancur, pelan-pelan kita bangun lagi. Bersama-sama."),
-             ("rumah_baru", "Dinda", "[ketawa]Foto keluarga! Ayo semua merapat! Kak Laras, Bima, Ibu, Bapak... satu, dua, tiga!")],
+             ("rumah_baru", "Bapak", "[sedih]HP judi itu sudah Bapak buang ke sungai. Setahun ini, Bapak belajar jadi bapak lagi.",
+              {"tokoh": ["Bapak", "{N}", "Laras"], "mood": {"{N}": "senang", "Laras": "senang"}}),
+             ("klinik", "", "Dua tahun berlalu. Kedai Laras punya dua cabang. Bima lahir sehat, tangisnya kencang sekali.",
+              {"tokoh": ["Ibu", "Laras", "Bima", "{N}"], "suasana": "senang"}),
+             ("rumah_baru", "Bapak", "[senyum](menggendong Bima) Kakek janji, kamu nggak akan pernah malu punya kakek seperti ini lagi.",
+              {"tokoh": ["Bapak", "Bima", "{N}", "Laras"], "suasana": "senang"}),
+             ("rumah_baru", "Ibu", "[senyum]Lihat, Nak. Semua yang dulu hancur, pelan-pelan kita bangun lagi. Bersama-sama.",
+              {"tokoh": ["Bapak", "Ibu", "{N}", "Bima", "Laras"], "suasana": "senang"}),
+             ("rumah_baru", "Dinda", "[ketawa]Foto keluarga! Ayo semua merapat! Kak Laras, Bima, Ibu, Bapak... satu, dua, tiga!",
+              {"tokoh": ["Bapak", "Ibu", "{N}", "Bima", "Laras", "Dinda"], "suasana": "senang", "foto": True})],
 }
 
 
@@ -1308,6 +1385,8 @@ def ending(scene, eid):
         "rumah": f"{name} keluar dari lingkaran utang, menikahi Laras, dan membangun rumah sendiri.",
         "juragan": f"{name} dan Laras membangun usaha kue terbesar di Rejoso. Ending wirausaha.",
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
+        "pulang": f"Dua puluh satu hari berlalu tanpa kerja tetap. {name} pulang ke Desa Rejoso. "
+                  "Coba lagi: kursus lebih rajin, kerja yang bagus, dan lamar lebih awal!",
     }[eid]
     import kisah
     lines = list(END_TEXT.get(eid, []))
@@ -1318,7 +1397,11 @@ def ending(scene, eid):
     if extra:
         lines = lines[:-1] + extra + lines[-1:] if len(lines) > 1 else lines + extra
     end = lambda: g.change(EndingScene(g, good, f"{title}  {stars}", body, eid))
+    from scenes import TransisiEnding
     if lines:
-        g.change(DialogScene(g, lines, end))
+        ds = DialogScene(g, lines, end)
+        ds.nada = None if good else "sedih"          # ending buruk: tokoh yang diam ikut murung
+        ds.force_track = "bahagia" if good else "duka"
+        g.change(TransisiEnding(g, good, title, lambda: g.change(ds)))
     else:
-        end()
+        g.change(TransisiEnding(g, good, title, end))

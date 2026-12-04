@@ -4,6 +4,17 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"; os.environ["SDL_AUDIODRIVER"] = "dummy"
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "game"))
 import pygame, main, engine, city, island, saga, gender, phone, story, scenes, akhir
 G = main.Game()
+
+
+def lewati_transisi():
+    """Ending kini diawali layar transisi (TransisiEnding): tunggu sebentar lalu lanjut."""
+    for i in range(120):
+        if type(G.next_scene or G.scene).__name__ != "TransisiEnding":
+            break
+        G.step([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="", scancode=0)]
+               if i > 55 and i % 4 == 0 else [])
+    for _ in range(3):
+        G.step([])
 out = os.path.join(HERE, "shots")
 kd = lambda k: [pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode="", scancode=0)]
 def tap(k, n=4):
@@ -90,6 +101,7 @@ assert G.scene.menu and "RONDA" in G.scene.menu.title
 G.scene.menu.i = 2; tap(pygame.K_RETURN, 4)
 assert G.scene.menu and "YAKIN" in G.scene.menu.title
 G.scene.menu.i = 1; tap(pygame.K_RETURN, 8)
+lewati_transisi()
 assert scene() == "DialogScene"
 ev = lambda: [pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="\r", scancode=0)]
 k = 0

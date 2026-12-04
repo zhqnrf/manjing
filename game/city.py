@@ -242,10 +242,8 @@ class StreetScene(Scene):
     def lose_day_check(self):
         st = self.st
         if story.kalah_waktu(st):
-            self.game.change(EndingScene(self.game, False, "Pulang Kampung",
-                                         story.N(st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke "
-                                                     "Desa Rejoso dengan banyak pengalaman. Coba lagi: kursus lebih "
-                                                     "rajin, kerja yang bagus, dan lamar lebih awal!"), "pulang"))
+            import saga
+            saga.ending(self, "pulang")
             return True
         return False
 

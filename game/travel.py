@@ -217,8 +217,8 @@ class TransitScene(Scene):
                     stn = bd
         st["x"] = stn["x"] + stn["w"] // 2 if stn else 100
         if story.kalah_waktu(st):
-            g.change(EndingScene(g, False, "Pulang Kampung", story.N(
-                st, "Dua puluh satu hari berlalu tanpa kerja tetap. {N} pulang ke Desa Rejoso. Coba lagi!"), "pulang"))
+            import saga
+            saga.ending(self, "pulang")
             return
         save_game(st)
         from city import CityScene

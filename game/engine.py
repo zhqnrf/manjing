@@ -68,7 +68,7 @@ HP_GANTI = [
     ("SENTAK (Spasi)", "SENTAK (tombol Tarik)"), ("SENTAK! (Spasi)", "SENTAK! (Tarik)"),
     ("Spasi: PRIIIT!", "Stop: PRIIIT!"), ("Spasi untuk menyergap", "Tombol Tangkap untuk menyergap"),
     ("Pencet Spasi", "Tekan tombol"), ("Panah/WASD", "Tombol arah"), ("Panah:", "Tombol arah:"),
-    ("[E] ", "[OK] "), ("   [P] Peta", ""), ("  [P] Peta", ""), ("[P] Peta", ""), ("TAB/Esc", "Jurnal/Kembali"), ("P/Esc", "Peta/Kembali"),
+    ("C: ulang dari checkpoint", "Ulang: dari checkpoint"), ("[E] ", "[OK] "), ("   [P] Peta", ""), ("  [P] Peta", ""), ("[P] Peta", ""), ("TAB/Esc", "Jurnal/Kembali"), ("P/Esc", "Peta/Kembali"),
     ("Esc/H", "Kembali/HP"), ("Enter/Esc", "OK/Kembali"), ("OK / Enter", "OK"), ("Enter", "OK"), ("Esc", "Kembali"),
 ]
 _hp_cache = {}
@@ -308,7 +308,7 @@ class Input:
 
 
 # ---------------------------------------------------------------- suara
-TRACKS = [("judul", "Merantau"), ("desa", "Senja di Rejoso"), ("kota", "Lampu Kota"), ("pulau", "Angin Pantai"),
+TRACKS = [("bahagia", "Pulang ke Rumah"), ("duka", "Sesal"), ("judul", "Merantau"), ("desa", "Senja di Rejoso"), ("kota", "Lampu Kota"), ("pulau", "Angin Pantai"),
           ("gelut", "Gang Senggol"), ("kerja", "Banting Tulang"), ("drama", "Hujan di Rumah")]
 TRACK_TITLE = dict(TRACKS)
 
@@ -619,7 +619,7 @@ def _migrate_old():
             pass
 
 
-def save_game(state):
+def save_game(state, checkpoint=True):
     n = state.get("profile")
     if not n:
         return False
@@ -630,9 +630,77 @@ def save_game(state):
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(state, f)
         os.replace(tmp, slot_path(n))
+        if checkpoint:
+            simpan_checkpoint(state)
         return True
     except OSError:
         return False
+
+
+# ---------------------------------------------------------------- checkpoint otomatis
+CP_MAX = 6          # checkpoint terakhir yang disimpan per profil
+
+
+def cp_path(n):
+    return os.path.join(data_dir(), f"profil{n}_checkpoint.json")
+
+
+def baca_checkpoint(n):
+    try:
+        with open(cp_path(n), "r", encoding="utf-8") as f:
+            data = json.load(f)
+        return data if isinstance(data, list) else []
+    except (OSError, ValueError):
+        return []
+
+
+def simpan_checkpoint(state):
+    """Satu checkpoint per hari & tiap misi berganti (6 terakhir). Keadaan yang sudah tamat tidak disimpan,
+    jadi checkpoint terakhir selalu titik tepat sebelum ending."""
+    n = state.get("profile")
+    if not n or state.get("done") or state.get("failed") or state.get("ending"):
+        return
+    try:
+        import story
+        label = story.objective(state)
+    except Exception:
+        label = ""
+    cps = baca_checkpoint(n)
+    isi = {"day": state.get("day", 1), "slot": state.get("slot", 0), "mq": state.get("mq", 0),
+           "label": str(label)[:90], "state": json.loads(json.dumps(state))}
+    if cps and cps[-1].get("day") == isi["day"] and cps[-1].get("mq") == isi["mq"]:
+        cps[-1] = isi                                   # hari & misi sama: perbarui yang terakhir
+    else:
+        cps.append(isi)
+    try:
+        tmp = cp_path(n) + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(cps[-CP_MAX:], f)
+        os.replace(tmp, cp_path(n))
+    except OSError:
+        pass
+
+
+def muat_checkpoint(n, i=-1):
+    """Pulihkan profil n ke checkpoint i (default: terakhir). Kembalikan keadaan baru atau None."""
+    cps = baca_checkpoint(n)
+    if not cps:
+        return None
+    data = dict(cps[i]["state"])
+    for k in ("done", "failed", "ending"):
+        data.pop(k, None)
+    base = new_state()
+    base.update(data)
+    base["profile"] = n
+    save_game(base, checkpoint=False)            # memuat checkpoint tidak menambah checkpoint baru
+    return base
+
+
+def hapus_checkpoint(n):
+    try:
+        os.remove(cp_path(n))
+    except OSError:
+        pass
 
 
 def load_game(n):
@@ -658,6 +726,7 @@ def delete_save(n):
         os.remove(slot_path(n))
     except OSError:
         pass
+    hapus_checkpoint(n)
 
 
 def list_profiles():

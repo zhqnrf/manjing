@@ -44,13 +44,20 @@ class Traffic:
             self.lanes.append(lane)
             n = max(1, dw // (16 if rural else 11))
             for i in range(n):
-                car = rng.random() < (0.0 if rural else 0.45)
+                if rural:                                   # Desa Rejoso: hanya becak & sepeda ontel
+                    kind = "becak" if rng.random() < 0.4 else "ontel"
+                    vmax = rng.uniform(0.8, 1.2) if kind == "becak" else rng.uniform(1.1, 1.7)
+                    nekat = False
+                else:
+                    car = rng.random() < 0.45
+                    kind = "mobil" if car else "motor"
+                    vmax = rng.uniform(1.4, 2.0) if car else rng.uniform(1.8, 2.6)
+                    nekat = (not car) and rng.random() < 0.12
                 self.cars.append({
                     "lane": lane, "x": lane["x0"] + (i + rng.random() * 0.6) * (lane["x1"] - lane["x0"]) / n,
-                    "v": 0.0, "max": rng.uniform(1.4, 2.0) if car else rng.uniform(1.8, 2.6),
-                    "kind": "mobil" if car else "motor", "col": rng.randrange(CAR_COLS),
-                    "nekat": (not car) and rng.random() < 0.12, "honk": 0,
-                    "rider": None})
+                    "v": 0.0, "max": vmax, "kind": kind, "col": rng.randrange(CAR_COLS),
+                    "nekat": nekat, "honk": 0, "rider": None, "penumpang": rural and rng.random() < 0.5,
+                    "atap": rng.choice([(200, 60, 60), (60, 140, 80), (230, 170, 40), (70, 100, 190)])})
         for kind, sx, sy, d in self.signs:          # tiang rambu tidak bisa ditembus
             if 0 <= sy < I.MH and 0 <= sx < I.MW:
                 self.isl.block[sy][sx] = True
@@ -77,7 +84,7 @@ class Traffic:
                     gap = (ahead["x"] - c["x"]) * d
                     if gap < 0:
                         gap += span
-                    need = 34 if c["kind"] == "mobil" else 24
+                    need = 34 if c["kind"] in ("mobil", "becak") else 24
                     if gap < need:
                         target = min(target, max(0.0, (gap - need * 0.6) * 0.08))
                 # lampu merah/kuning
@@ -90,7 +97,7 @@ class Traffic:
                 if player_ok and abs(py - ln["y"]) < 11:
                     dist = (px - c["x"]) * d
                     if 0 < dist < 70:
-                        reach = 20 if c["kind"] == "mobil" else 14
+                        reach = 20 if c["kind"] in ("mobil", "becak") else 14
                         if dist < reach and c["nekat"] and abs(c["v"]) > 1.2 and not self.hit_cd:
                             hit = c                         # hanya motor ugal-ugalan yang ngebut bisa menyerempet
                         elif dist < reach:
@@ -160,6 +167,25 @@ class Traffic:
             if c["v"] < 0.3 and (t // 10) % 2:                # lampu rem
                 bx = wx - 38 if d > 0 else wx + 34
                 pygame.draw.rect(view, (255, 60, 50), (int(bx), int(wy - 26), 5, 5))
+        elif c["kind"] in ("ontel", "becak"):
+            import sprites
+            if c["rider"] is None:
+                rr = random.Random(id(c))
+                c["rider"] = rr.choice(sprites.look_pool()) | ({"hat": "topi", "hatc": (210, 190, 120)}
+                                                               if c["kind"] == "becak" else {})
+                c["tamu"] = rr.choice(sprites.look_pool())
+            dirn = "kanan" if d > 0 else "kiri"
+            s = 1 if d > 0 else -1
+            if c["kind"] == "ontel":
+                gambar_ontel(view, wx, wy, dirn, t, moving)
+                view.blit(hdpeople.person_view(c["rider"], dirn, 0, False), (int(wx - 5 * s - 32), int(wy - 112)))
+            else:
+                gambar_becak(view, wx, wy, dirn, t, moving, c.get("atap", (200, 60, 60)))
+                if c.get("penumpang"):                     # penumpang duduk di dalam bak
+                    view.blit(hdpeople.person_view(c["tamu"], dirn, 0, False), (int(wx + 47 * s - 32), int(wy - 112)))
+                gambar_becak(view, wx, wy, dirn, t, moving, bagian="depan")
+                view.blit(hdpeople.person_view(c["rider"], dirn, (t // 8) % 2 if moving else 0, False),
+                          (int(wx - 6 * s - 32), int(wy - 140)))
         else:
             if c["rider"] is None:
                 import sprites
@@ -171,7 +197,8 @@ class Traffic:
             view.blit(img, (int(wx - 32), int(wy - 112)))
         if c["honk"] > 90:
             f = pygame.font.Font(None, 22)
-            tl = f.render("TIN! TIN!", True, (255, 236, 90))
+            bunyi = "KRING! KRING!" if c["kind"] in ("ontel", "becak") else "TIN! TIN!"
+            tl = f.render(bunyi, True, (255, 236, 90))
             view.blit(tl, (int(wx - tl.get_width() // 2), int(wy - 120)))
 
     def draw_sign(self, view, s, cx, cy, F, t):
@@ -205,3 +232,80 @@ class Traffic:
             tl = f.render("P", True, (250, 250, 250))
             view.blit(tl, (int(bx - tl.get_width() // 2), int(by - 92)))
             pygame.draw.line(view, (220, 40, 40), (int(bx - 9), int(by - 93)), (int(bx + 9), int(by - 75)), 3)
+
+
+# ================================================================== kendaraan desa: sepeda ontel & becak
+def _roda(view, cx, cy, r, t, moving):
+    pygame.draw.circle(view, (34, 32, 36), (int(cx), int(cy)), r, 4)                 # ban
+    pygame.draw.circle(view, (190, 192, 200), (int(cx), int(cy)), r - 4, 1)          # pelek
+    a0 = (t * 0.25 if moving else 0.0)
+    for k in range(6):                                                               # jari-jari berputar
+        a = a0 + k * math.pi / 3
+        pygame.draw.line(view, (176, 178, 186), (cx, cy), (cx + math.cos(a) * (r - 4), cy + math.sin(a) * (r - 4)), 1)
+    pygame.draw.circle(view, (120, 120, 130), (int(cx), int(cy)), 3)
+
+
+def gambar_ontel(view, x, y, d, t, moving, warna=(36, 70, 56)):
+    """Sepeda ontel (x, y = titik kaki pengendara di layar). d: kanan/kiri/atas/bawah."""
+    if d not in ("kanan", "kiri"):                                                   # tampak depan/belakang
+        pygame.draw.ellipse(view, (34, 32, 36), (int(x - 4), int(y - 26), 8, 32))
+        pygame.draw.line(view, warna, (x, y - 26), (x, y - 44), 4)
+        pygame.draw.line(view, (60, 60, 66), (x - 16, y - 44), (x + 16, y - 44), 3)
+        if d == "bawah":
+            pygame.draw.rect(view, (150, 110, 60), (int(x - 9), int(y - 40), 18, 12), border_radius=3)
+        return
+    s = 1 if d == "kanan" else -1
+    rb, rf = (x - 24 * s, y - 8), (x + 24 * s, y - 8)
+    _roda(view, rb[0], rb[1], 15, t, moving)
+    _roda(view, rf[0], rf[1], 15, t, moving)
+    sadel, engkol, kepala = (x - 5 * s, y - 36), (x + 2 * s, y - 10), (x + 17 * s, y - 36)
+    for a, b in ((rb, sadel), (sadel, engkol), (engkol, rb), (sadel, kepala), (engkol, kepala), (kepala, rf)):
+        pygame.draw.line(view, warna, a, b, 4)
+    pygame.draw.line(view, (60, 60, 66), kepala, (x + 13 * s, y - 46), 3)            # setang
+    pygame.draw.line(view, (60, 60, 66), (x + 13 * s, y - 46), (x + 21 * s, y - 47), 3)
+    pygame.draw.ellipse(view, (40, 30, 26), (int(sadel[0] - 7), int(sadel[1] - 4), 14, 6))
+    ang = t * 0.25 if moving else 0.6                                                # pedal berputar
+    pygame.draw.line(view, (70, 70, 76), engkol, (engkol[0] + math.cos(ang) * 8, engkol[1] + math.sin(ang) * 8), 3)
+    bk = pygame.Rect(0, 0, 16, 12)                                                   # keranjang anyaman
+    bk.midbottom = (int(rf[0] + 2 * s), int(y - 34))
+    pygame.draw.rect(view, (160, 116, 60), bk, border_radius=3)
+    for k in range(3):
+        pygame.draw.line(view, (120, 84, 40), (bk.x, bk.y + 3 + k * 3), (bk.right, bk.y + 3 + k * 3), 1)
+
+
+def gambar_becak(view, x, y, d, t, moving, atap=(200, 60, 60), bagian="belakang"):
+    """Becak tampak samping. x = posisi tukang becak (di belakang), kabin penumpang di depannya.
+    bagian='belakang': roda, rangka, atap; bagian='depan': bak kabin (menutupi kaki penumpang)."""
+    s = 1 if d == "kanan" else -1
+    kx0 = x + 14 * s                                       # tepi belakang kabin
+    kab = pygame.Rect(0, 0, 66, 40)
+    if s > 0:
+        kab.bottomleft = (int(kx0), int(y - 10))
+    else:
+        kab.bottomright = (int(kx0), int(y - 10))
+    if bagian == "depan":
+        pygame.draw.rect(view, (56, 86, 150), kab, border_radius=8)                 # bak kabin biru
+        pygame.draw.rect(view, (240, 220, 120), kab, 3, border_radius=8)
+        for k in range(4):                                                          # lukisan bunga khas becak
+            cx = kab.x + 10 + k * 15
+            pygame.draw.circle(view, (250, 196, 70), (cx, kab.y + 22), 4)
+            pygame.draw.circle(view, (230, 90, 90), (cx, kab.y + 22), 2)
+        pygame.draw.line(view, (240, 220, 120), (kab.x + 6, kab.y + 9), (kab.right - 6, kab.y + 9), 2)
+        return
+    _roda(view, x - 4 * s, y - 9, 17, t, moving)                                   # roda belakang
+    _roda(view, kab.x + 14, y - 8, 15, t, moving)                                  # roda depan kabin (2 di sisi)
+    _roda(view, kab.right - 14, y - 8, 15, t, moving)
+    pygame.draw.line(view, (50, 50, 56), (x - 4 * s, y - 9), (kx0, y - 18), 5)
+    pygame.draw.line(view, (50, 50, 56), (x - 4 * s, y - 9), (x - 6 * s, y - 52), 5)  # tiang sadel tinggi
+    pygame.draw.ellipse(view, (40, 30, 26), (int(x - 6 * s - 9), int(y - 57), 18, 7))
+    ang = t * 0.2 if moving else 0.5
+    pygame.draw.line(view, (70, 70, 76), (x - 2 * s, y - 14), (x - 2 * s + math.cos(ang) * 9, y - 14 + math.sin(ang) * 9), 3)
+    tiang_b, tiang_d = (kab.x + 4, kab.right - 4) if s > 0 else (kab.right - 4, kab.x + 4)
+    for tx in (tiang_b, tiang_d):
+        pygame.draw.line(view, (60, 50, 46), (tx, kab.y + 4), (tx, kab.y - 40), 3)
+    pygame.draw.rect(view, atap, (kab.x - 6, kab.y - 50, kab.w + 12, 16), border_radius=7)   # atap kain
+    pygame.draw.rect(view, tuple(max(0, c - 50) for c in atap), (kab.x - 6, kab.y - 50, kab.w + 12, 16), 2,
+                     border_radius=7)
+    for k in range(5):                                                              # rumbai atap
+        pygame.draw.line(view, tuple(max(0, c - 30) for c in atap), (kab.x + k * 16, kab.y - 34),
+                         (kab.x + k * 16 + 4, kab.y - 28), 2)

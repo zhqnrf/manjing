@@ -254,8 +254,11 @@ def tragic(scene):
     st["failed"] = True
     save_game(st)
     d = DialogScene(g, lines, end)
-    d.force_track = "drama"
-    g.change(d)
+    d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
+    d.force_track = "duka"
+    from scenes import TransisiEnding
+    g.change(TransisiEnding(g, False, "Pundak yang Terlalu Berat",
+                            lambda: g.change(d)))
 
 
 
@@ -338,8 +341,13 @@ def darah(scene):
     st["failed"] = True
     save_game(st)
     d = DialogScene(g, lines, end)
-    d.force_track = "drama"
-    g.change(d)
+    d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
+    d.force_track = "duka"
+    from scenes import TransisiEnding
+    g.change(TransisiEnding(g, False, "Darah di Pos Ronda",
+                            lambda: g.change(d)))
+
+
 
 
 
@@ -348,9 +356,12 @@ def bucin(scene):
     st = scene.st
     g = scene.game
     lines = [
-        ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani."),
-        ("kantor", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus."),
-        ("kos", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk."),
+        ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani.",
+         {"tokoh": ["Rani", "{N}"], "mood": {"Rani": "senang", "{N}": "senang"}}),
+        ("kantor", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus.",
+         {"tokoh": ["HRD", "{N}"], "mood": {"{N}": "takut"}}),
+        ("kos", "", "Kamu menelepon Rani. Lama tidak diangkat. Lalu sebuah pesan masuk.",
+         {"tokoh": ["{N}"], "suasana": "sedih"}),
         ("kos", "Rani", "[normal]Maaf ya. Aku capek sama cowok yang nggak punya masa depan. Aku udah sama yang lain."),
         ("kos", "", "Story Rani malam itu: makan malam di hotel bintang lima, bersama lelaki berjam tangan emas."),
         ("kos", "Ibu", "[sedih](telepon) Nak... sudah tiga minggu nggak ada kabar. SPP Dinda nunggak. Kamu baik-baik saja?"),
@@ -370,8 +381,11 @@ def bucin(scene):
     st["failed"] = True
     save_game(st)
     d = DialogScene(g, lines, end)
-    d.force_track = "drama"
-    g.change(d)
+    d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
+    d.force_track = "duka"
+    from scenes import TransisiEnding
+    g.change(TransisiEnding(g, False, "Bucin Sampai Bangkrut",
+                            lambda: g.change(d)))
 
 
 

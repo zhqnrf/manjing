@@ -15,7 +15,7 @@ from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_setting
 GAME_MODULES = ("aktivitas", "buildings", "city", "data", "fight", "fx", "gamemap", "gender", "hadiah", "hdpeople",
                 "hdscene", "hdsprite", "hdworld", "ibu", "interior", "intro", "island", "kenney", "kisah", "lan",
                 "minigames", "net", "panggung", "phone", "hud", "menu_warung", "minigames2", "minigames3", "minigames4", "akhir", "latar", "lalin", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
-                "toon", "travel", "updater", "world", "sentuh", "sinkron")
+                "toon", "travel", "updater", "world", "sentuh", "sinkron", "ayam")
 STD_MODULES = ("json", "random", "math", "re", "array", "wave", "socket", "tempfile", "threading", "subprocess",
                "urllib.request", "urllib.parse", "ctypes", "struct", "select", "ssl", "http.client", "email.message")
 
@@ -48,8 +48,9 @@ class Game:
         except (pygame.error, FileNotFoundError):
             pass
         from engine import ANDROID
-        self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED | (pygame.FULLSCREEN if ANDROID else 0))
-        self.is_full = ANDROID
+        penuh = ANDROID and not os.environ.get("MANJING_JENDELA")       # uji versi HP di PC: tetap berjendela
+        self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED | (pygame.FULLSCREEN if penuh else 0))
+        self.is_full = penuh
         self.low = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.input = Input()
@@ -73,7 +74,7 @@ class Game:
         if self.sfx.ok:
             self.sfx.set_fixed(s.get("lagu", "auto"))
         want = bool(s.get("fullscreen"))
-        if want == self.is_full or os.environ.get("SDL_VIDEODRIVER") == "dummy":
+        if want == self.is_full or os.environ.get("SDL_VIDEODRIVER") == "dummy" or os.environ.get("MANJING_JENDELA"):
             return
         flags = pygame.SCALED | (pygame.FULLSCREEN if want else 0)
         try:
@@ -151,7 +152,8 @@ class Game:
         from engine import draw_now_playing, ANDROID
         sc = self.scene
         if getattr(sc, "phone", None) is None and getattr(sc, "journal", None) is None \
-                and getattr(sc, "bigmap", None) is None and not ANDROID:     # di HP label lagu tidak tampil
+                and getattr(sc, "bigmap", None) is None and not ANDROID \
+                and type(sc).__name__ != "DialogScene":         # di HP & adegan cerita label lagu tidak tampil
             draw_now_playing(self.screen, self.sfx)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)

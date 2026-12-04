@@ -253,7 +253,16 @@ def propose_lines_p(bapak):
     return lines
 
 
-JODOH_END = [("juragan", "", "Pesta di rumah Juragan Harto berlangsung tiga hari tiga malam. Utang Bapak lunas."),
-             ("juragan", "", "Kamu tinggal di rumah besar. Tidak boleh keluar tanpa izin. Tidak boleh bekerja."),
-             ("juragan", "Dinda", "[sedih](berbisik di dapur) Kak... Kakak bahagia?"),
-             ("juragan", "{N}", "[sedih](Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)")]
+JODOH_END = [("juragan", "", "Pesta di rumah Juragan Harto berlangsung tiga hari tiga malam. Utang Bapak lunas.",
+              {"tokoh": ["Juragan Harto", "{N}", "Bapak"],
+               "mood": {"Juragan Harto": "senang", "Bapak": "senang", "{N}": "sedih"}}),
+             ("juragan", "Bapak", "[ketawa]Hahaha! Lunas! Pinter kamu, Nak. Bapak bangga sekali.",
+              {"tokoh": ["Juragan Harto", "{N}", "Bapak"], "mood": {"Juragan Harto": "senang", "{N}": "sedih"}}),
+             ("juragan", "", "Kamu tinggal di rumah besar. Tidak boleh keluar tanpa izin. Tidak boleh bekerja.",
+              {"tokoh": ["{N}"], "suasana": "sedih"}),
+             ("dapur", "Dinda", "[sedih](berbisik di dapur) Kak... Kakak bahagia?",
+              {"tokoh": ["Dinda", "{N}"], "suasana": "sedih"}),
+             ("dapur", "{N}", "[senyum]Bahagia, Dek. Jangan bilang Ibu, ya... Kakak cuma kangen rumah.",
+              {"tokoh": ["Dinda", "{N}"], "mood": {"Dinda": "sedih"}}),
+             ("juragan", "{N}", "[sedih](Aku menyelamatkan keluarga dari utang. Tapi aku kehilangan diriku sendiri.)",
+              {"tokoh": ["{N}"], "suasana": "sedih"})]

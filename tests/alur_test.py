@@ -4,6 +4,17 @@ os.environ["SDL_VIDEODRIVER"] = "dummy"; os.environ["SDL_AUDIODRIVER"] = "dummy"
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "game"))
 import pygame, main, engine, city, saga, story, world  # noqa
 G = main.Game()
+
+
+def lewati_transisi():
+    """Ending kini diawali layar transisi (TransisiEnding): tunggu sebentar lalu lanjut."""
+    for i in range(120):
+        if type(G.next_scene or G.scene).__name__ != "TransisiEnding":
+            break
+        G.step([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="", scancode=0)]
+               if i > 55 and i % 4 == 0 else [])
+    for _ in range(3):
+        G.step([])
 kd = lambda k: [pygame.event.Event(pygame.KEYDOWN, key=k, mod=0, unicode="", scancode=0)]
 
 
@@ -102,6 +113,7 @@ G.state["money"] = saga.RUMAH + 10
 saga.at_kavling(G.scene, {}); pick(0)
 for _ in range(40):
     G.step([])
+lewati_transisi()
 assert scene() in ("DialogScene", "EndingScene"), scene()
 print("3 lamar -> bangun rumah -> ending: ok")
 

@@ -732,6 +732,10 @@ def ride_img(kind, d):
 
 def draw_ride(view, kind, x, y, d, t, moving):
     """Gambar kendaraan di bawah kaki pemain (x, y = titik kaki di layar tampilan)."""
+    if kind == "ontel":
+        import lalin
+        lalin.gambar_ontel(view, x, y + 10, d, t, moving)
+        return
     img = ride_img(kind, d)
     bob = 1 if moving and (t // 3) % 2 else 0
     w, h = img.get_size()

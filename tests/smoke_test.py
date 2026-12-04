@@ -36,6 +36,17 @@ class Held:
 held = Held()
 engine.Input.update_held = lambda self: setattr(self, "held", held)
 G = gm.Game()
+
+
+def lewati_transisi():
+    """Ending kini diawali layar transisi (TransisiEnding): tunggu sebentar lalu lanjut."""
+    for i in range(120):
+        if type(G.next_scene or G.scene).__name__ != "TransisiEnding":
+            break
+        G.step([pygame.event.Event(pygame.KEYDOWN, key=pygame.K_RETURN, mod=0, unicode="", scancode=0)]
+               if i > 55 and i % 4 == 0 else [])
+    for _ in range(3):
+        G.step([])
 G.change(scenes.TitleScene(G))
 
 
@@ -541,6 +552,7 @@ print("menikah dengan Laras")
 st["money"] += 9000000
 go_to("kavling")
 pick("Bangun rumah")
+lewati_transisi()
 for _ in range(40):
     if scene() != "DialogScene":
         break
@@ -564,6 +576,7 @@ for eid, title, desc in saga.ENDINGS:
     settle()
     saga.ending(G.scene, eid)
     frames(3)
+    lewati_transisi()
     for _ in range(40):
         if scene() != "DialogScene":
             break
@@ -602,6 +615,12 @@ finish_talk()
 go_to("kos_bdg")
 day0 = st["day"]
 pick("Tidur")
+lewati_transisi()
+for _ in range(40):                          # cerita Pulang Kampung, lalu layar tamat
+    if scene() != "DialogScene":
+        break
+    tap(pygame.K_RETURN, 2)
+    tap(pygame.K_RETURN, 2)
 assert scene() == "EndingScene", scene()
 frames(70)
 tap(pygame.K_RETURN, 12)

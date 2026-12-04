@@ -389,3 +389,14 @@ if not any(b["id"] == "ronda_desa" for b in CITIES["desa"]["buildings"]):
                                          "owner": "Bapak"})
 LOOKS["Polisi"] = make_look(skin=(190, 140, 100), hair=(26, 22, 22), shirt=(150, 120, 80), pants=(60, 50, 40),
                             hat="topi", hatc=(60, 50, 40), top="seragam")
+
+
+# tokoh tambahan untuk adegan ending
+LOOKS.setdefault("Bima", make_look(skin=(218, 166, 120), hair=(30, 24, 22), shirt=(250, 196, 70), pants=(70, 110, 180),
+                                   style="pendek", top="kaos"))
+LOOKS.setdefault("Juragan Harto", make_look(skin=(190, 140, 100), hair=(220, 220, 220), shirt=(150, 96, 40),
+                                            pants=(40, 36, 34), hat="peci", hatc=(30, 30, 34), mustache=True,
+                                            top="batik"))
+ANAK = {"Bima"}                     # digambar kecil di adegan
+LOOKS.setdefault("Kang Asep", make_look(skin=(196, 146, 104), hair=(24, 20, 20), shirt=(34, 34, 40), pants=(34, 34, 40),
+                                        hat="peci", hatc=(150, 40, 40), mustache=True, top="kemeja"))

@@ -505,7 +505,7 @@ def _hd(q):
     img = _scaled.get(key)
     if img is None:
         base = hdpeople.person(q["lk"], q["pose"], q["frame"], q["facing"])
-        img = pygame.transform.scale(base, (base.get_width() * q["scale"], base.get_height() * q["scale"]))
+        img = pygame.transform.scale(base, (int(base.get_width() * q["scale"]), int(base.get_height() * q["scale"])))
         if q["tint"]:
             img = img.copy()
             img.fill((*q["tint"], 255), special_flags=pygame.BLEND_RGBA_MULT)
@@ -532,7 +532,7 @@ def flush(screen, S, ox=0, oy=0):
             if q["pose"] == "ko":
                 pos = (int(q["x"] * S) - 52 * sc + ox, int(q["y"] * S) - 46 * sc + oy)
             else:
-                pos = (int(q["x"] * S) - 32 * sc + ox, int(q["y"] * S) - 102 * sc + oy)
+                pos = (int(q["x"] * S - 32 * sc + ox), int(q["y"] * S - 102 * sc + oy))
         if q["clip"]:
             cx, cy, cw, ch = q["clip"]
             screen.set_clip(pygame.Rect(cx * S + ox, cy * S + oy, cw * S, ch * S))
@@ -553,9 +553,9 @@ def draw_big(surf, lk, x, y, pose="idle", frame=0, facing=1, scale=4, flash=Fals
         surf.blit(big(lk, pose, frame, facing), (int(x) - 32, int(y) - 94))
 
 
-def draw_person(surf, lk, x, y, pose="idle", frame=0, facing=1):
+def draw_person(surf, lk, x, y, pose="idle", frame=0, facing=1, scale=2):
     if surf is LOW:
-        _push(surf, lk, x, y, pose, frame, facing, 2)
+        _push(surf, lk, x, y, pose, frame, facing, scale)
         return
     img = person(lk, pose, frame, facing)
     if pose == "ko":

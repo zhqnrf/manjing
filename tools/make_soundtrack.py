@@ -430,7 +430,60 @@ def drama():
     s.render("drama", verb=(0.28, 0.24, 0.2), lp=0.45)
 
 
-SONGS = {"judul": judul, "kota": kota, "pulau": pulau, "gelut": gelut, "kerja": kerja, "drama": drama}
+def bahagia():
+    """'Pulang ke Rumah' - ending bagus: hangat, mayor, piano arpeggio + lonceng, tepuk pelan di bagian akhir."""
+    random.seed(21)
+    s = Song(84, 16)
+    prog = ["C", "G", "Am", "F", "C", "G", "F", "G", "Am", "Em", "F", "C", "F", "G", "C", "C"]
+    for b, ch in enumerate(prog):
+        nt = CH[ch]
+        r = ROOT[ch] - 12
+        s.add(s.t(b), pad([n - 12 for n in nt], s.bar + 0.5, 0.10 if b < 8 else 0.14, 0.8))
+        s.add(s.t(b), piano(hz(r - 12), s.bar * 0.9, 0.26, 0.6))
+        for k, n in enumerate([nt[0], nt[1], nt[2], nt[1] + 12, nt[2], nt[1], nt[0] + 12, nt[2]]):
+            s.add(s.t(b, k * 0.5), piano(hz(n), s.beat * 0.55, 0.13 if k % 2 else 0.17, 0.8))
+        if b >= 8:
+            s.add(s.t(b, 1), clap(0.10))
+            s.add(s.t(b, 3), clap(0.10))
+            for k in range(8):
+                s.add(s.t(b, k * 0.5), hat(0.05))
+    A = [(0, 0, 1, 7), (0, 1, 1, 9), (0, 2, 2, 12), (1, 0, 1, 11), (1, 1, 1, 9), (1, 2, 2, 7),
+         (2, 0, 1.5, 9), (2, 1.5, .5, 7), (2, 2, 2, 4), (3, 0, 2, 5), (3, 2, 2, 9),
+         (4, 0, 1, 7), (4, 1, 1, 9), (4, 2, 2, 12), (5, 0, 1, 14), (5, 1, 1, 12), (5, 2, 2, 11),
+         (6, 0, 2, 9), (6, 2, 2, 12), (7, 0, 4, 11)]
+    B = [(0, 0, 2, 12), (0, 2, 2, 11), (1, 0, 2, 7), (1, 2, 2, 11), (2, 0, 1, 12), (2, 1, 1, 14),
+         (2, 2, 2, 16), (3, 0, 4, 12), (4, 0, 1, 9), (4, 1, 1, 12), (4, 2, 2, 17), (5, 0, 1, 16),
+         (5, 1, 1, 14), (5, 2, 2, 11), (6, 0, 4, 12), (7, 0, 4, 12)]
+    mel(s, A, 0, lambda t, d, n: s.add(t, bell(hz(n), d + 1.2, 0.15)))
+    mel(s, B, 8, lambda t, d, n: s.add(t, piano(hz(n), d, 0.22)))
+    mel(s, B, 8, lambda t, d, n: s.add(t, bell(hz(n + 12) / 2, d + 0.8, 0.06)))
+    s.render("bahagia", verb=(0.24, 0.2, 0.16), lp=0.52)
+
+
+def duka():
+    """'Sesal' - ending buruk: minor, pelan, piano + suara gesek, gerimis tipis."""
+    random.seed(22)
+    s = Song(58, 12)
+    prog = ["Am", "F", "C", "E", "Am", "Dm", "E", "Am", "F", "G", "E", "Am"]
+    for b, ch in enumerate(prog):
+        nt = CH[ch]
+        r = ROOT[ch] - 12
+        s.add(s.t(b), pad([n - 12 for n in nt], s.bar + 0.8, 0.14, 1.4))
+        s.add(s.t(b), piano(hz(r - 12), s.bar, 0.24, 0.45))
+        for k, n in enumerate([nt[0], nt[2], nt[1], nt[2]]):
+            s.add(s.t(b, k), piano(hz(n), s.beat * 1.1, 0.10, 0.5))
+    M = [(0, 0, 3, 12), (0, 3, 1, 11), (1, 0, 2, 9), (1, 2, 2, 8), (2, 0, 3, 7), (2, 3, 1, 4),
+         (3, 0, 4, 8), (4, 0, 2, 12), (4, 2, 2, 16), (5, 0, 3, 14), (5, 3, 1, 12), (6, 0, 2, 11),
+         (6, 2, 2, 8), (7, 0, 4, 9), (8, 0, 2, 9), (8, 2, 2, 12), (9, 0, 3, 14), (9, 3, 1, 12),
+         (10, 0, 4, 11), (11, 0, 4, 9)]
+    mel(s, M, 0, lambda t, d, n: s.add(t, lead(hz(n), d, 0.16, 0.012)))
+    mel(s, M, 0, lambda t, d, n: s.add(t, piano(hz(n), d, 0.12, 0.6)))
+    s.add(0, rain(s.n / SR, 0.03))
+    s.render("duka", verb=(0.3, 0.26, 0.22), lp=0.42)
+
+
+SONGS = {"judul": judul, "kota": kota, "pulau": pulau, "gelut": gelut, "kerja": kerja, "drama": drama,
+         "bahagia": bahagia, "duka": duka}
 
 if __name__ == "__main__":
     for name in (sys.argv[1:] or SONGS):

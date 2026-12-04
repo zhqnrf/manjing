@@ -207,8 +207,29 @@ def _place(name):
 
 
 for _n in ("kedai", "masjid", "kantor", "kos", "kapal", "gedung", "rumah_baru", "juragan", "kontrakan",
-           "rs", "makam", "rusak", "penjara"):
+           "rs", "makam", "rusak", "penjara", "pasar", "gudang", "dapur", "kafe", "klinik", "balai"):
     BACKGROUNDS[_n] = _place(_n)
+
+# ---- suasana adegan: ekspresi tokoh yang TIDAK sedang bicara ikut isi cerita
+NARASI_SEDIH = ("utang", "penagih", "berlipat", "menangis", "tangis", "terisak", "dijual", "berhenti sekolah",
+                "sendirian", "hancur", "jarang pulang", "cicilan", "malu", "tertunduk", "sepi", "kehilangan",
+                "dipecat", "kardus", "halte", "tidak boleh", "sunyi", "meninggal", "tergeletak", "pecah", "roboh",
+                "menyesal", "gerimis", "tanpa oleh-oleh", "paling murah", "kabar terakhir", "pabrik", "dingin")
+NARASI_MARAH = ("membentak", "mendorong", "amarah", "teriak", "menggebrak", "bertengkar", "menggedor")
+NARASI_TAKUT = ("sirene", "polisi", "gemetar", "panik")
+NARASI_SENANG = ("selamat datang", "lulus", "cabang", "tertawa", "bahagia", "lahir sehat", "merapat", "semanis",
+                 "beasiswa", "foto", "akad", "sah!")
+EXPR_KE_MOOD = {"marah": "marah", "sedih": "sedih", "nangis": "sedih", "kaget": "takut", "takut": "takut"}
+REAKSI = {"marah": "takut", "sedih": "sedih", "takut": "takut"}       # lawan bicara ikut bereaksi
+
+
+def suasana_teks(t):
+    t = (t or "").lower()
+    for mood, words in (("senang", NARASI_SENANG), ("marah", NARASI_MARAH), ("takut", NARASI_TAKUT),
+                        ("sedih", NARASI_SEDIH)):
+        if any(w in t for w in words):
+            return mood
+    return None
 
 
 def _over(name):
@@ -257,6 +278,9 @@ class DialogScene(Scene):
         self.chars = 0
         self.on_done = on_done
         self.finished = False
+        self.nada = None            # "sedih" untuk ending buruk: tokoh yang diam ikut murung
+        self.foto_mulai = None
+        self._barisan = []
         self.enter_line()
 
     STAGES = ("rumah",)
@@ -265,7 +289,9 @@ class DialogScene(Scene):
                "masjid": (214, 108, 150), "kantor": (236, 98, 150), "kos": (None, 150, 150),
                "kapal": (None, 150, 150), "gedung": (184, 138, 152), "rumah_baru": (196, 128, 152),
                "juragan": (204, 134, 152), "kontrakan": (196, 140, 152), "rs": (218, None, 150),
-               "makam": (226, None, 152), "rusak": (190, 150, 150), "penjara": (None, 168, 150)}
+               "makam": (226, None, 152), "rusak": (190, 150, 150), "penjara": (None, 168, 150),
+               "pasar": (200, 142, 152), "gudang": (204, 140, 152), "dapur": (200, 140, 152),
+               "kafe": (202, 140, 152), "klinik": (204, 140, 152), "balai": (200, 140, 152)}
     DEFAULT_PARTNER = {"desa": "Ibu", "rs": "Ibu", "kantor": "HRD", "kontrakan": "Bu Wati", "rumah_baru": "Ibu"}
     EXTRAS = {"masjid": [("Pak Kades", 40, 1), ("Ustadz Hasan", 282, -1)],
               "makam": [("Ibu", 94, 1)], "rusak": [("Polisi", 118, 1)]}
@@ -289,24 +315,83 @@ class DialogScene(Scene):
             i += 1
         return self.DEFAULT_PARTNER.get(bg)
 
-    def draw_cast(self, low, bg):
+    def adegan(self):
+        """Pengaturan panggung (dict di elemen ke-4 baris) yang berlaku: baris ini atau baris sebelumnya
+        di latar yang sama."""
+        bg = self.lines[self.k][0]
+        i = self.k
+        while i >= 0 and self.lines[i][0] == bg:
+            if isinstance(self.acts[i], dict):
+                return self.acts[i]
+            i -= 1
+        return {}
+
+    def mood_of(self, nm, adg):
+        """Ekspresi tokoh nm di baris ini: pembicara ikut kalimatnya; yang lain bereaksi / ikut suasana."""
         import portrait
+        bg, who, msg = self.lines[self.k]
+        ex = portrait.auto_expr(who, msg) if who else None
+        bicara = EXPR_KE_MOOD.get(ex)
+        if nm == who:
+            return bicara
+        md = adg.get("mood") or {}
+        atur = md.get(nm) or (md.get("{N}") if nm == self.name else None)
+        if atur:
+            return None if atur == "senang" else atur
+        if who and bicara:
+            return REAKSI.get(bicara)
+        m = suasana_teks(msg) if not who else None
+        if not m:
+            m = adg.get("suasana")
+        if m:
+            return None if m == "senang" else m
+        if ex in ("ketawa", "senyum"):
+            return None
+        if self.nada == "sedih" or bg in self.SAD_BG:
+            return "sedih"
+        return None
+
+    def draw_cast(self, low, bg):
         import world
         ox, px, y = self.CAST_BG[bg]
-        _, who, msg = self.lines[self.k]
-        mood = {"marah": "marah", "sedih": "sedih", "kaget": "takut"}.get(portrait.auto_expr(who, msg)) if who else None
-        other = self.partner(bg) if ox is not None else None
+        adg = self.adegan()
         fr = (self.t // 30) % 2
-        sad = {"mood": "sedih"} if bg in self.SAD_BG else {}
+        self._barisan = []
+        if adg.get("tokoh"):                                   # barisan tokoh yang diatur adegan
+            names = list(adg["tokoh"])
+            if "{N}" not in names and adg.get("aku", True):
+                names.insert(min(1, len(names)), "{N}")
+            lebar = [20 if n in world.ANAK else 30 for n in names]
+            x = adg.get("x", 160) - (sum(lebar) - lebar[0]) / 2
+            for k, nm in enumerate(names):
+                if k:
+                    x += (lebar[k - 1] + lebar[k]) / 2
+                key = self.name if nm == "{N}" else nm
+                base = data.PLAYER_LOOK if nm == "{N}" else world.LOOKS.get(nm)
+                if base is None:
+                    continue
+                m = self.mood_of(key, adg)
+                look = base | ({"mood": m} if m else {})
+                face = 1 if x < adg.get("x", 160) else -1
+                if adg.get("foto"):
+                    face = 1 if k % 2 == 0 else -1
+                anak = nm in world.ANAK
+                sp.draw_person(low, look, x, y, "idle", fr, face, scale=1.35 if anak else 2)
+                self._barisan.append((x, anak))
+            return
+        other = self.partner(bg) if ox is not None else None
         for nm, ex, d in self.EXTRAS.get(bg, ()):
             if nm != other and nm in world.LOOKS:
-                sp.draw_person(low, world.LOOKS[nm] | sad, ex, y - 3, "idle", fr, d)
+                m = self.mood_of(nm, adg)
+                sp.draw_person(low, world.LOOKS[nm] | ({"mood": m} if m else {}), ex, y - 3, "idle", fr, d)
         if other:
-            look = world.LOOKS[other] | sad | ({"mood": mood} if who == other and mood else {})
+            m = self.mood_of(other, adg)
+            look = world.LOOKS[other] | ({"mood": m} if m else {})
             face = -1 if px is None or ox > px else 1
             sp.draw_person(low, look, ox, y, "idle", fr, face)
         if px is not None:
-            me = data.PLAYER_LOOK | sad | ({"mood": mood} if who == self.name and mood else {})
+            m = self.mood_of(self.name, adg)
+            me = data.PLAYER_LOOK | ({"mood": m} if m else {})
             face = 1 if (ox is None or ox > px) else -1
             sp.draw_person(low, me, px, y, "idle", fr, face)
             import aktivitas
@@ -317,6 +402,8 @@ class DialogScene(Scene):
     def enter_line(self):
         """Baris baru: jalankan aksi panggung, atau efek kata kunci biasa."""
         bg, who, msg = self.lines[self.k]
+        act = self.acts[self.k]
+        self.foto_mulai = self.t if isinstance(act, dict) and act.get("foto") else None
         import hadiah
         import portrait
         if msg in portrait.ITEM_OF:
@@ -331,7 +418,7 @@ class DialogScene(Scene):
             if self.stage is None:
                 import panggung
                 self.stage = panggung.Stage(self.name)
-            self.stage.on_line(who, msg, self.acts[self.k])
+            self.stage.on_line(who, msg, act if not isinstance(act, dict) else None)
         elif self.k:
             import fx
             fx.on_line(msg)
@@ -377,8 +464,31 @@ class DialogScene(Scene):
         sp.shift_queue(0, -30)
         low.fill(low.get_at((0, H - 31)), (0, H - 30, W, 30))
 
+    def gambar_foto(self, scr):
+        if self.foto_mulai is None or not self._barisan:
+            return
+        dt = self.t - self.foto_mulai
+        xs = [x for x, a in self._barisan]
+        y0, y1 = 236, 498
+        r = pygame.Rect(int(min(xs) * S) - 80, y0, int((max(xs) - min(xs)) * S) + 160, y1 - y0)
+        if dt > 10:                                            # bingkai foto (polaroid)
+            pygame.draw.rect(scr, (250, 244, 228), r.inflate(28, 28), 14, border_radius=6)
+            cap = pygame.Rect(r.x - 14, r.y - 58, r.w + 28, 44)
+            pygame.draw.rect(scr, (250, 244, 228), cap, border_top_left_radius=6, border_top_right_radius=6)
+            text(scr, f"Keluarga {self.name}  -  Desa Rejoso", cap.centerx, cap.y + 8, 26, (70, 50, 40), "center",
+                 shadow=False)
+            pygame.draw.rect(scr, (60, 50, 40), r.inflate(30, 30), 2, border_radius=6)
+        if dt < 26:                                            # kilat kamera
+            fl = pygame.Surface((SW, SH))
+            fl.fill((255, 255, 255))
+            fl.set_alpha(max(0, 255 - dt * 10))
+            scr.blit(fl, (0, 0))
+            if dt < 14:
+                text(scr, "CEKREK!", SW // 2, 120, 64, (60, 50, 40), "center", shadow=False)
+
     def draw_ui(self, scr):
         bg, who, msg = self.lines[self.k]
+        self.gambar_foto(scr)
         if self.stage is not None and bg in self.STAGES:
             self.stage.draw_over(scr)
         if bg in OVERLAYS:
@@ -481,6 +591,68 @@ class ResultScene(Scene):
             text(scr, hint, hr.centerx, hr.y + 8, 26, CREAM, "center", shadow=False)
 
 
+# ------------------------------------------------------------------ transisi menuju ending
+class TransisiEnding(Scene):
+    """Jeda sinematik sebelum cerita ending: layar meredup, suasana & lagu berganti, lalu judul ending."""
+    LAMA = 300
+
+    def __init__(self, game, good, judul, lanjut):
+        super().__init__(game)
+        self.good = good
+        self.judul = judul
+        self.lanjut = lanjut
+        self.pergi = False
+        rng = random.Random(7)
+        self.partikel = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0.2, 0.7), rng.uniform(0, 6.3))
+                         for _ in range(70)]
+
+    def track(self):
+        return "bahagia" if self.good else "duka"
+
+    def update(self):
+        super().update()
+        if (self.t > self.LAMA or (self.t > 50 and self.inp.p(CONFIRM))) and not self.pergi:
+            self.pergi = True
+            self.lanjut()
+
+    def draw(self, low):
+        k = min(1.0, self.t / 80)
+        if self.good:                                         # senja keemasan, cahaya naik
+            top, bot = (40, 26, 60), (236, 150, 80)
+        else:                                                 # malam kelam, gerimis
+            top, bot = (6, 8, 18), (30, 36, 56)
+        for y in range(H):
+            f = y / H
+            c = tuple(int((top[i] + (bot[i] - top[i]) * f) * k) for i in range(3))
+            pygame.draw.line(low, c, (0, y), (W, y))
+        for x, y, v, ph in self.partikel:
+            if self.good:
+                yy = (y - self.t * v) % H
+                a = int(200 * k * (0.5 + 0.5 * math.sin(self.t / 15 + ph)))
+                low.set_at((int(x), int(yy)), (255, 230, 150) if a > 120 else (200, 150, 90))
+            else:
+                yy = (y + self.t * (v * 6 + 2)) % H
+                pygame.draw.line(low, (90, 110, 150), (int(x), int(yy)), (int(x) - 1, int(yy) + 4))
+
+    def draw_ui(self, scr):
+        a = max(0, min(255, (self.t - 40) * 6))
+        if a <= 0:
+            return
+        sub = "Waktu terus berjalan..." if self.good else "Tidak semua perjalanan berakhir bahagia..."
+        warna = (255, 226, 160) if self.good else (190, 200, 230)
+        img = font(36).render(sub, True, warna)
+        img.set_alpha(a)
+        scr.blit(img, (SW // 2 - img.get_width() // 2, SH // 2 - 90))
+        b = max(0, min(255, (self.t - 110) * 5))
+        if b:
+            judul = font(64).render(self.judul, True, (255, 214, 90) if self.good else (236, 110, 100))
+            judul.set_alpha(b)
+            scr.blit(judul, (SW // 2 - judul.get_width() // 2, SH // 2 - 30))
+            pygame.draw.line(scr, warna, (SW // 2 - 200, SH // 2 + 50), (SW // 2 + 200, SH // 2 + 50), 2)
+        if self.t > 60:
+            text(scr, "Enter: lanjut", SW // 2, SH - 60, 24, (150, 150, 170), "center")
+
+
 # ------------------------------------------------------------------ judul
 class TitleScene(Scene):
     def __init__(self, game):
@@ -489,6 +661,7 @@ class TitleScene(Scene):
         self.walkers = [(random.uniform(0, W), random.choice([-1, 1]), sp.random_look(),
                          random.uniform(0.3, 0.6)) for _ in range(7)]
         self.make_menu()
+        game.galeri_putar = False                  # sisa menonton ending dari galeri
         from updater import UPDATER, bisa_update
         if bisa_update() and not getattr(game, "update_checked", False):
             game.update_checked = True
@@ -557,10 +730,87 @@ class TitleScene(Scene):
             self.walk_people()
             return
         m = self.menu
+        for c in self.inp.clicks:                     # sentuh / klik langsung pada pilihan menu
+            for k, r in enumerate(getattr(self, "_rows", [])):
+                if r.collidepoint(c):
+                    m.i = k
+                    self.inp.pressed.add(pygame.K_RETURN)
         m.update(self.inp, self.sfx)
         if m.done and self.menu is m:
             self.make_menu()
         self.walk_people()
+
+    # ikon menu judul: (warna, jenis gambar)
+    IKON = {"play": ((58, 158, 92), "main"), "help": ((58, 112, 196), "tanya"), "settings": ((110, 116, 150), "gir"),
+            "gallery": ((214, 96, 150), "bintang"), "sinkron": ((132, 82, 186), "tukar"),
+            "update": ((40, 150, 160), "unduh"), "quit": ((186, 66, 70), "silang"), "vs": ((214, 126, 44), "main"),
+            "lan": ((214, 126, 44), "tukar")}
+
+    def ikon_menu(self, scr, cx, cy, jenis, warna):
+        pygame.draw.circle(scr, (0, 0, 0), (cx, cy + 3), 17)
+        pygame.draw.circle(scr, warna, (cx, cy), 17)
+        w = (255, 255, 255)
+        if jenis == "main":
+            pygame.draw.polygon(scr, w, [(cx - 5, cy - 8), (cx - 5, cy + 8), (cx + 8, cy)])
+        elif jenis == "tanya":
+            text(scr, "?", cx, cy - 13, 26, w, "center", shadow=False)
+        elif jenis == "gir":
+            pygame.draw.circle(scr, w, (cx, cy), 9, 4)
+            for a in range(0, 360, 60):
+                x = cx + math.cos(math.radians(a)) * 10
+                y = cy + math.sin(math.radians(a)) * 10
+                pygame.draw.circle(scr, w, (int(x), int(y)), 3)
+        elif jenis == "bintang":
+            pts = []
+            for k in range(10):
+                rr = 10 if k % 2 == 0 else 4
+                a = math.radians(-90 + k * 36)
+                pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr))
+            pygame.draw.polygon(scr, w, pts)
+        elif jenis == "tukar":
+            pygame.draw.line(scr, w, (cx - 8, cy - 4), (cx + 8, cy - 4), 3)
+            pygame.draw.polygon(scr, w, [(cx + 8, cy - 8), (cx + 8, cy), (cx + 12, cy - 4)])
+            pygame.draw.line(scr, w, (cx - 8, cy + 4), (cx + 8, cy + 4), 3)
+            pygame.draw.polygon(scr, w, [(cx - 8, cy), (cx - 8, cy + 8), (cx - 12, cy + 4)])
+        elif jenis == "unduh":
+            pygame.draw.line(scr, w, (cx, cy - 9), (cx, cy + 3), 4)
+            pygame.draw.polygon(scr, w, [(cx - 7, cy), (cx + 7, cy), (cx, cy + 8)])
+            pygame.draw.line(scr, w, (cx - 8, cy + 10), (cx + 8, cy + 10), 3)
+        elif jenis == "silang":
+            pygame.draw.line(scr, w, (cx - 7, cy - 7), (cx + 7, cy + 7), 4)
+            pygame.draw.line(scr, w, (cx + 7, cy - 7), (cx - 7, cy + 7), 4)
+
+    def gambar_menu(self, scr):
+        m = self.menu
+        n = len(m.options)
+        rh = 52
+        card = pygame.Rect(SW // 2 - 290, 196, 580, n * rh + 34)
+        pygame.draw.rect(scr, (0, 0, 0), card.move(0, 6), border_radius=20)
+        pygame.draw.rect(scr, (28, 30, 58), card, border_radius=20)
+        pygame.draw.rect(scr, (255, 214, 90), card, 3, border_radius=20)
+        self._rows = []
+        y = card.y + 16
+        for k, (label, v, ok) in enumerate(m.options):
+            sel = k == m.i
+            row = pygame.Rect(card.x + 16, y, card.w - 32, rh - 8)
+            self._rows.append(row)
+            if sel:
+                bob = int(abs(math.sin(self.t / 9)) * 2)
+                pygame.draw.rect(scr, (120, 70, 20), row.move(0, 4), border_radius=14)
+                pygame.draw.rect(scr, (255, 200, 70), row.move(0, -bob), border_radius=14)
+            else:
+                pygame.draw.rect(scr, (40, 44, 80), row, border_radius=14)
+                pygame.draw.rect(scr, (70, 78, 124), row, 2, border_radius=14)
+            warna, jenis = self.IKON.get(v, ((90, 96, 120), "main"))
+            dy = -int(abs(math.sin(self.t / 9)) * 2) if sel else 0
+            self.ikon_menu(scr, row.x + 30, row.centery + dy, jenis, warna)
+            col = (50, 30, 10) if sel else (WHITE if ok else GREY)
+            text(scr, label, row.x + 60, row.centery - 15 + dy, 30, col, shadow=not sel)
+            if sel:
+                pygame.draw.polygon(scr, (50, 30, 10), [(row.right - 30, row.centery - 8 + dy),
+                                                        (row.right - 30, row.centery + 8 + dy),
+                                                        (row.right - 18, row.centery + dy)])
+            y += rh
 
     def walk_people(self):
         nw = []
@@ -591,7 +841,7 @@ class TitleScene(Scene):
         intro.draw_logo(self._logo, intro.LW // 2, intro.LH // 2, self.t)
         lw, lh = int(SW * 0.7), int(SH * 0.7)
         scr.blit(pygame.transform.scale(self._logo, (lw, lh)), ((SW - lw) // 2, 92 - lh // 2))
-        self.menu.draw(scr)
+        self.gambar_menu(scr)
         text(scr, "F11 layar penuh  |  M musik", SW // 2, SH - 40, 26, GREY, "center")
         from updater import UPDATER, APP_VERSION
         text(scr, f"Versi {APP_VERSION}", 20, SH - 40, 24, GREY)
@@ -701,9 +951,16 @@ class ProfileScene(Scene):
             opts.append(("Lanjutkan", "load"))
         else:
             opts.append(("Lihat ending (cerita sudah tamat)", "view"))
+        import engine
+        cps = engine.baca_checkpoint(n)
+        if cps:
+            opts.append((f"Lanjut dari checkpoint ({len(cps)} tersimpan)", "checkpoint"))
         opts += [("Mulai ulang dari awal (reset)", "reset"), ("Hapus profil", "delete"), ("Batal", "no")]
 
         def sub(v):
+            if v == "checkpoint":
+                self.menu_checkpoint(n, cps)
+                return
             if v == "view":
                 e = st.get("ending") or {}
                 g.state = st
@@ -724,6 +981,19 @@ class ProfileScene(Scene):
                 self.confirm(f"Hapus profil {st.get('name')} selamanya?", lambda: (delete_save(n), self.make()))
         self.menu = Menu(f"PROFIL {n}: {st.get('name')}", opts, sub, lambda: None,
                          [ending_badge(st)[0] if ending_badge(st) else profile_label(n, st)], width=900)
+
+    def menu_checkpoint(self, n, cps):
+        from engine import SLOTS
+        g = self.game
+        opts = [(f"Hari {c.get('day')} {SLOTS[c.get('slot', 0) % 4]}  -  {c.get('label', '')[:58]}", k)
+                for k, c in reversed(list(enumerate(cps)))] + [("Batal", None)]
+
+        def pick(k):
+            if k is None:
+                return
+            mulai_dari_checkpoint(g, n, k)
+        self.menu = Menu("PILIH CHECKPOINT", opts, pick, lambda: None,
+                         ["Progres dikembalikan ke titik ini. Ending yang sudah didapat tetap ada di galeri."], width=1100)
 
     def confirm(self, question, yes):
         self.menu = Menu("YAKIN?", [("Tidak", "no"), ("Ya", "yes")],
@@ -840,11 +1110,27 @@ class NameScene(Scene):
              SW // 2, 330, 26, GREY, "center")
 
 
+def mulai_dari_checkpoint(game, n, k=-1):
+    """Pulihkan profil ke checkpoint k lalu langsung main dari sana."""
+    import engine
+    st = engine.muat_checkpoint(n, k)
+    if st is None:
+        return False
+    from city import CityScene
+    import senja
+    game.state = st
+    game.galeri_putar = False
+    game.change(senja.SkyScene(game, lambda: game.change(CityScene(game)), "buka"))
+    return True
+
+
 def start_new(game, n, name, gender="l"):
     """Profil baru langsung mulai cerita (tingkat kesulitan tetap Normal)."""
     from city import CityScene
     import story
     import gender as gmod
+    import engine
+    engine.hapus_checkpoint(n)
     game.state = new_state(name, 1, n)
     game.state["gender"] = gender
     if gender == "p":
@@ -1231,6 +1517,13 @@ class EndingScene(Scene):
 
     def update(self):
         super().update()
+        prof = (self.game.state or {}).get("profile")
+        if self.t > 60 and prof and not getattr(self, "view", False) and self.inp.p(pygame.K_c):
+            import engine
+            if engine.baca_checkpoint(prof):
+                self.sfx.play("select")
+                mulai_dari_checkpoint(self.game, prof)
+                return
         if self.t > 60 and self.inp.p(CONFIRM):
             if getattr(self.game, "galeri_putar", False):       # ditonton dari Galeri Ending
                 self.game.galeri_putar = False
@@ -1239,7 +1532,7 @@ class EndingScene(Scene):
             self.game.change(ProfileScene(self.game) if getattr(self, "view", False) else TitleScene(self.game))
 
     def track(self):
-        return "drama" if self.eid in ("pundak", "darah") else "judul"
+        return "bahagia" if self.good else "duka"
 
     def draw(self, low):
         if self.eid == "pundak":
@@ -1331,6 +1624,11 @@ class EndingScene(Scene):
                               flip=True, bg=((240, 190, 120), (255, 230, 180)))
         if self.t > 60:
             hint = "Enter: kembali ke profil" if self.view else "Enter: kembali ke menu"
+            prof = (self.game.state or {}).get("profile")
+            if prof and not self.view and not getattr(self.game, "galeri_putar", False):
+                import engine
+                if engine.baca_checkpoint(prof):
+                    hint += "     C: ulang dari checkpoint"
             hw = font(26).size(hint)[0] + 48
             hr = pygame.Rect(SW // 2 - hw // 2, SH - 70, hw, 42)
             a = 150 + int(80 * abs(math.sin(self.t / 25)))
