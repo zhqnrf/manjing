@@ -23,6 +23,17 @@ class Pygame261Recipe(Pygame2Recipe):
                 cy3 = sh.Command(os.path.expanduser("~/cy3/bin/python"))
                 shprint(cy3, "setup.py", "cython_only")
         super().prebuild_arch(arch)
+        # Template Setup.Android.SDL2.in bawaan pygame sudah usang: modul 'surface' tidak menyertakan
+        # simd_blitters_sse2.c / simd_blitters_avx2.c, padahal alphablit.c 2.6.1 memanggil fungsinya.
+        # Akibatnya surface.so gagal dimuat di HP ("cannot locate symbol alphablit_alpha_sse2_...")
+        # dan modul display tidak tersedia -> force close. Samakan dengan Setup.SDL2.in resmi.
+        with current_directory(self.get_build_dir(arch.arch)):
+            isi = open("Setup").read()
+            lama = "surface src_c/surface.c"
+            baru = "surface src_c/simd_blitters_sse2.c src_c/simd_blitters_avx2.c src_c/surface.c"
+            if "simd_blitters_sse2.c" not in isi:
+                assert lama in isi, "baris surface di Setup tidak ditemukan"
+                open("Setup", "w").write(isi.replace(lama, baru))
 
 
 recipe = Pygame261Recipe()
