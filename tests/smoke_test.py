@@ -576,7 +576,7 @@ assert len(G.settings["endings"]) >= 7, G.settings["endings"]
 G.change(scenes.GalleryScene(G))
 settle()
 shot("26_galeri")
-tap(pygame.K_RETURN, 12)
+tap(pygame.K_ESCAPE, 12)                     # Enter di galeri = tonton ending; Esc = kembali
 print("semua ending ok:", G.settings["endings"])
 print("TAMAT: Rumah Impian")
 

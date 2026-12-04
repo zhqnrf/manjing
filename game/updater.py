@@ -13,9 +13,10 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.23.5"
+APP_VERSION = "3.24.0"
 REPO = "zhqnrf/manjing"
-ASSET = "Manjing.exe"
+ANDROID = bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
+ASSET = "Manjing.apk" if ANDROID else "Manjing.exe"
 API = f"https://api.github.com/repos/{REPO}/releases/latest"
 UA = {"User-Agent": "Manjing-Updater", "Accept": "application/vnd.github+json"}
 ALLOWED_HOSTS = ("github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com")
@@ -31,6 +32,38 @@ def vtuple(v):
 
 def is_frozen():
     return bool(getattr(sys, "frozen", False))
+
+
+def bisa_update():
+    """Versi .exe (PC) dan APK (Android) bisa cek update; versi kode sumber tidak."""
+    return is_frozen() or ANDROID
+
+
+def _ssl_ctx():
+    """Python di Android tidak membaca sertifikat sistem: pakai bundel certifi kalau ada."""
+    try:
+        import ssl
+        import certifi
+        return ssl.create_default_context(cafile=certifi.where())
+    except Exception:
+        return None
+
+
+def buka_url(url):
+    """Buka alamat di browser HP (SDL_OpenURL) atau browser PC. True kalau berhasil."""
+    if ANDROID:
+        try:
+            import ctypes
+            sdl = ctypes.CDLL("libSDL2.so")
+            sdl.SDL_OpenURL.argtypes = [ctypes.c_char_p]
+            return sdl.SDL_OpenURL(url.encode("utf-8")) == 0
+        except Exception:
+            return False
+    try:
+        import webbrowser
+        return bool(webbrowser.open(url))
+    except Exception:
+        return False
 
 
 class Updater:
@@ -58,7 +91,7 @@ class Updater:
             self._cleanup()                       # sisa exe lama / unduhan dari update sebelumnya
         try:
             req = urllib.request.Request(API, headers=UA)
-            with urllib.request.urlopen(req, timeout=10) as r:
+            with urllib.request.urlopen(req, timeout=10, context=_ssl_ctx()) as r:
                 data = json.load(r)
             tag = data.get("tag_name", "")
             asset = next((a for a in data.get("assets", []) if a.get("name") == ASSET), None)

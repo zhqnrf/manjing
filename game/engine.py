@@ -52,9 +52,46 @@ def font(size):
     return f
 
 
+# Di HP tidak ada keyboard: petunjuk tombol diganti nama tombol sentuh di layar (urutan penting).
+HP_GANTI = [
+    ("F11 layar penuh  |  M musik", ""),
+    ("F11 atau Alt+Enter layar penuh, M musik. ", ""),
+    ("Tekan H atau klik ikon HP di pojok kiri bawah.", "Sentuh tombol HP di kanan atas."),
+    ("WASD/Panah jalan, Shift lari, E/Enter interaksi, TAB Buku Catatan, P Peta, H HP, Esc jeda.",
+     "Tombol arah: jalan. Lari, Jurnal, Peta, HP: tombol di kanan atas. OK: masuk/ngobrol. Kembali: jeda."),
+    ("WASD / Panah: jalan ke segala arah.  Shift: lari.  E: masuk/ngobrol.",
+     "Tombol arah: jalan ke segala arah.  Tombol Lari: lari.  OK: masuk/ngobrol."),
+    ("V: naik/turun", "Tombol Naik: naik/turun"), ("Tekan V", "Sentuh tombol Naik"),
+    ("Tekan H untuk HP", "Sentuh tombol HP"), ("Tekan H", "Sentuh tombol HP"), ("HP (H)", "tombol HP"),
+    ("Tahan 1-5: tuang", "Tahan kartu bahan: tuang"), ("Backspace: buang", "Buang: buang"),
+    ("Tahan Spasi", "Tahan tombol Tarik"), ("tahan/lepas Spasi", "tahan/lepas tombol Tarik"),
+    ("SENTAK (Spasi)", "SENTAK (tombol Tarik)"), ("SENTAK! (Spasi)", "SENTAK! (Tarik)"),
+    ("Spasi: PRIIIT!", "Stop: PRIIIT!"), ("Spasi untuk menyergap", "Tombol Tangkap untuk menyergap"),
+    ("Pencet Spasi", "Tekan tombol"), ("Panah/WASD", "Tombol arah"), ("Panah:", "Tombol arah:"),
+    ("[E] ", "[OK] "), ("   [P] Peta", ""), ("  [P] Peta", ""), ("[P] Peta", ""), ("TAB/Esc", "Jurnal/Kembali"), ("P/Esc", "Peta/Kembali"),
+    ("Esc/H", "Kembali/HP"), ("Enter/Esc", "OK/Kembali"), ("OK / Enter", "OK"), ("Enter", "OK"), ("Esc", "Kembali"),
+]
+_hp_cache = {}
+
+
+def hp_teks(s):
+    if not ANDROID or not s:
+        return s
+    t = _hp_cache.get(s)
+    if t is None:
+        t = s
+        for a, b in HP_GANTI:
+            if a in t:
+                t = t.replace(a, b)
+        _hp_cache[s] = t
+    return t
+
+
 def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
     import gender
-    s = gender.tx(s)
+    s = hp_teks(gender.tx(s))
+    if not s:
+        return pygame.Rect(x, y, 0, 0)
     f = font(size)
     img = _render(f, s, color)
     r = img.get_rect()
@@ -93,6 +130,7 @@ def _render(f, s, color, alpha=None):
 
 
 def wrap(s, size, maxw):
+    s = hp_teks(s)
     f = font(size)
     out = []
     for para in s.split("\n"):
@@ -204,6 +242,7 @@ def bar(surf, x, y, w, h, frac, color, back=(40, 40, 50)):
 # mis. jendela dibuka ulang updater tanpa fokus). Di mode uji (video dummy) tidak dipakai karena uji
 # mengirim KEYDOWN tanpa KEYUP.
 HELD_FALLBACK = os.environ.get("SDL_VIDEODRIVER") != "dummy"
+ANDROID = bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 
 
 class Input:
@@ -213,6 +252,7 @@ class Input:
         self.clicks = []          # posisi klik kiri mouse frame ini
         self.held = None
         self.down = set()         # cadangan: tombol yang sedang ditahan menurut event KEYDOWN/KEYUP
+        self.vdown = set()        # tombol tiruan dari layar sentuh yang sedang ditahan
         self.focused = True
 
     def begin(self):
@@ -223,11 +263,15 @@ class Input:
     def event(self, e):
         if e.type == pygame.MOUSEBUTTONDOWN and getattr(e, "button", 1) == 1:
             self.clicks.append(e.pos)
+        if getattr(e, "virtual", False):              # tombol sentuh di layar
+            (self.vdown.add if e.type == pygame.KEYDOWN else self.vdown.discard)(e.key)
         if e.type == pygame.KEYDOWN:
             self.pressed.add(e.key)
             self.down.add(e.key)
-            if getattr(e, "unicode", ""):
+            if getattr(e, "unicode", "") and not ANDROID:
                 self.chars.append(e.unicode)
+        elif e.type == pygame.TEXTINPUT and ANDROID:       # keyboard HP mengirim teks lewat TEXTINPUT
+            self.chars.extend(e.text)
         elif e.type == pygame.KEYUP:
             self.down.discard(e.key)
         elif e.type in (getattr(pygame, "WINDOWFOCUSLOST", -1), getattr(pygame, "WINDOWMINIMIZED", -1)):
@@ -254,6 +298,8 @@ class Input:
     def h(self, *keys):
         if len(keys) == 1 and isinstance(keys[0], tuple):
             keys = keys[0]
+        if any(k in self.vdown for k in keys):
+            return True
         if HELD_FALLBACK and any(k in self.down for k in keys):
             return True
         if self.held is None:
@@ -534,7 +580,7 @@ class Sfx:
 
 # ---------------------------------------------------------------- simpan
 def data_dir():
-    base = os.environ.get("APPDATA") or os.path.expanduser("~")
+    base = (os.environ.get("ANDROID_PRIVATE") if ANDROID else None) or os.environ.get("APPDATA")         or os.path.expanduser("~")
     d = os.path.join(base, "SimulatorWNI")
     try:
         os.makedirs(d, exist_ok=True)
@@ -578,6 +624,8 @@ def save_game(state):
     if not n:
         return False
     try:
+        import time
+        state["saved_at"] = time.time()
         tmp = slot_path(n) + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             json.dump(state, f)
@@ -659,7 +707,7 @@ def diff_of(st):
 
 # ---------------------------------------------------------------- pengaturan
 DEFAULT_SETTINGS = {"lagu": "auto", "fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
-                    "hints": True, "endings": []}
+                    "hints": True, "pad_ikut": True, "endings": []}
 
 
 def load_settings():

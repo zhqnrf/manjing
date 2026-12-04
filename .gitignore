@@ -8,3 +8,5 @@ tests/shots/
 dist_new/
 dist_rel/
 tests/main_sendiri.py
+android/bin/
+android/**/__pycache__/

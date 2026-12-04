@@ -1,4 +1,4 @@
-﻿"""Jaringan LAN sederhana: TCP untuk data game, UDP broadcast untuk mencari room."""
+"""Jaringan LAN sederhana: TCP untuk data game, UDP broadcast untuk mencari room."""
 import json
 import socket
 import errno
@@ -93,8 +93,9 @@ class Conn:
 class Host:
     """Membuka room: menunggu satu teman, sambil mengumumkan diri ke jaringan."""
 
-    def __init__(self, name="Room"):
+    def __init__(self, name="Room", tcp_port=TCP_PORT, beacon_port=BEACON_PORT, magic=MAGIC, version=VERSION):
         self.name = name[:24]
+        self.tcp_port, self.beacon_port, self.magic, self.version = tcp_port, beacon_port, magic, version
         self.error = None
         self.conn = None
         self.tick = 0
@@ -103,11 +104,11 @@ class Host:
         try:
             self.srv = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            self.srv.bind(("", TCP_PORT))
+            self.srv.bind(("", tcp_port))
             self.srv.listen(1)
             self.srv.setblocking(False)
         except OSError as e:
-            self.error = f"Port {TCP_PORT} tidak bisa dipakai ({e.strerror or e})."
+            self.error = f"Port {tcp_port} tidak bisa dipakai ({e.strerror or e})."
             self.close()
             return
         try:
@@ -122,10 +123,10 @@ class Host:
             return self.conn
         self.tick += 1
         if self.udp and self.tick % 45 == 1:
-            msg = json.dumps({"m": MAGIC, "v": VERSION, "n": self.name, "p": TCP_PORT}).encode()
+            msg = json.dumps({"m": self.magic, "v": self.version, "n": self.name, "p": self.tcp_port}).encode()
             for addr in ("255.255.255.255", "<broadcast>"):
                 try:
-                    self.udp.sendto(msg, (addr, BEACON_PORT))
+                    self.udp.sendto(msg, (addr, self.beacon_port))
                     break
                 except OSError:
                     continue
@@ -158,13 +159,14 @@ class Host:
 class Finder:
     """Mendengarkan pengumuman room di jaringan."""
 
-    def __init__(self):
+    def __init__(self, beacon_port=BEACON_PORT, magic=MAGIC, version=VERSION):
         self.rooms = {}      # ip -> [nama, umur_frame]
         self.sock = None
+        self.magic, self.version = magic, version
         try:
             s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
             s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-            s.bind(("", BEACON_PORT))
+            s.bind(("", beacon_port))
             s.setblocking(False)
             self.sock = s
         except OSError:
@@ -185,7 +187,7 @@ class Finder:
                 m = json.loads(data)
             except ValueError:
                 continue
-            if isinstance(m, dict) and m.get("m") == MAGIC and m.get("v") == VERSION:
+            if isinstance(m, dict) and m.get("m") == self.magic and m.get("v") == self.version:
                 self.rooms[addr[0]] = [str(m.get("n", "Room"))[:24], 0]
         return self.rooms
 

@@ -15,7 +15,7 @@ from engine import W, H, SW, SH, FPS, TITLE, Input, Sfx, new_state, load_setting
 GAME_MODULES = ("aktivitas", "buildings", "city", "data", "fight", "fx", "gamemap", "gender", "hadiah", "hdpeople",
                 "hdscene", "hdsprite", "hdworld", "ibu", "interior", "intro", "island", "kenney", "kisah", "lan",
                 "minigames", "net", "panggung", "phone", "hud", "menu_warung", "minigames2", "minigames3", "minigames4", "akhir", "latar", "lalin", "portrait", "saga", "scenes", "senja", "sprites", "story", "teman",
-                "toon", "travel", "updater", "world")
+                "toon", "travel", "updater", "world", "sentuh", "sinkron")
 STD_MODULES = ("json", "random", "math", "re", "array", "wave", "socket", "tempfile", "threading", "subprocess",
                "urllib.request", "urllib.parse", "ctypes", "struct", "select", "ssl", "http.client", "email.message")
 
@@ -47,8 +47,9 @@ class Game:
             pygame.display.set_icon(pygame.image.load(os.path.join(base, "assets", "icon.png")))
         except (pygame.error, FileNotFoundError):
             pass
-        self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED)
-        self.is_full = False
+        from engine import ANDROID
+        self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED | (pygame.FULLSCREEN if ANDROID else 0))
+        self.is_full = ANDROID
         self.low = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.input = Input()
@@ -144,10 +145,13 @@ class Game:
         fx.draw(self.screen)
         import hadiah
         hadiah.draw(self.screen)
-        from engine import draw_now_playing
+        from sentuh import SENTUH
+        if SENTUH is not None:
+            SENTUH.draw(self.screen)
+        from engine import draw_now_playing, ANDROID
         sc = self.scene
         if getattr(sc, "phone", None) is None and getattr(sc, "journal", None) is None \
-                and getattr(sc, "bigmap", None) is None:
+                and getattr(sc, "bigmap", None) is None and not ANDROID:     # di HP label lagu tidak tampil
             draw_now_playing(self.screen, self.sfx)
         if self.fade > 0:
             self.fade_surf.set_alpha(self.fade)
@@ -166,8 +170,12 @@ class Game:
         from intro import SplashScene
         self.change(SplashScene(self))
         self.sfx.start_music()
+        from sentuh import SENTUH
         while self.running:
-            self.step(pygame.event.get())
+            ev = pygame.event.get()
+            if SENTUH is not None:
+                ev = SENTUH.proses(ev, self.next_scene or self.scene)
+            self.step(ev)
             pygame.display.flip()
             self.clock.tick(FPS)
         if self.net is not None:

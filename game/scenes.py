@@ -489,8 +489,8 @@ class TitleScene(Scene):
         self.walkers = [(random.uniform(0, W), random.choice([-1, 1]), sp.random_look(),
                          random.uniform(0.3, 0.6)) for _ in range(7)]
         self.make_menu()
-        from updater import UPDATER, is_frozen
-        if is_frozen() and not getattr(game, "update_checked", False):
+        from updater import UPDATER, bisa_update
+        if bisa_update() and not getattr(game, "update_checked", False):
             game.update_checked = True
             UPDATER.check()
 
@@ -499,6 +499,7 @@ class TitleScene(Scene):
                 ("Tata Cara Main", "help"),
                 ("Pengaturan", "settings"),
                 ("Galeri Ending", "gallery"),
+                ("Sinkron HP - PC", "sinkron"),
                 ("Cek Update", "update"),
                 ("Keluar", "quit")]
         self.menu = Menu("MENU", opts, self.pick, width=560)
@@ -522,6 +523,9 @@ class TitleScene(Scene):
             g.change(UpdateScene(g))
         elif v == "gallery":
             g.change(GalleryScene(g))
+        elif v == "sinkron":
+            from sinkron import SyncScene
+            g.change(SyncScene(g))
         elif v == "quit":
             g.running = False
 
@@ -853,7 +857,18 @@ def start_new(game, n, name, gender="l"):
 
 # ------------------------------------------------------------------ pengaturan
 class SettingsScene(Scene):
-    ROWS = [("music", "Volume musik"), ("lagu", "Lagu latar"), ("sfx", "Volume efek suara"),
+    @property
+    def ROWS(self):
+        from sentuh import AKTIF
+        rows = list(self.BARIS)
+        if AKTIF:
+            rows.insert(rows.index(("hints", "Tampilkan petunjuk 'Tujuan'")) + 1, ("pad_ikut", "Tombol arah sentuh"))
+        from engine import ANDROID
+        if ANDROID:                                     # di HP selalu layar penuh
+            rows = [r for r in rows if r[0] != "fullscreen"]
+        return rows
+
+    BARIS = [("music", "Volume musik"), ("lagu", "Lagu latar"), ("sfx", "Volume efek suara"),
             ("fullscreen", "Layar penuh"),
             ("text_speed", "Kecepatan teks"), ("shake", "Getar layar saat gelut"),
             ("hints", "Tampilkan petunjuk 'Tujuan'"), ("reset", "Kembalikan ke awal"),
@@ -911,6 +926,10 @@ class SettingsScene(Scene):
             self.s[key] = not self.s[key]
             self.apply()
             self.sfx.play("select")
+        elif key == "pad_ikut" and (d or ok):
+            self.s[key] = not self.s.get(key, True)
+            self.apply()
+            self.sfx.play("select")
         elif key == "reset" and ok:
             keep = list(self.s.get("endings", []))
             self.s.clear()
@@ -935,38 +954,105 @@ class SettingsScene(Scene):
             self.back()
 
     def draw(self, low):
-        low.fill((25, 30, 50))
+        bg_sky(low, (24, 26, 62), (92, 58, 108))
+        for k in range(26):
+            x, y = (k * 97) % 320, (k * 53) % 70
+            if (self.t // 12 + k) % 5:
+                low.set_at((x, y), (230, 230, 255))
+        skyline(low, self.t * 0.12, (52, 40, 82), 4, 180, 30, 90)
+        skyline(low, self.t * 0.25, (36, 28, 58), 12, 180, 16, 60)
+
+    # ikon & warna per kategori
+    IKON = {"music": ("M", (214, 126, 44)), "lagu": ("L", (214, 126, 44)), "sfx": ("S", (214, 126, 44)),
+            "fullscreen": ("[]", (58, 112, 196)), "text_speed": ("T", (58, 112, 196)), "shake": ("~", (58, 112, 196)),
+            "hints": ("!", (58, 112, 196)), "pad_ikut": ("+", (132, 82, 186)), "reset": ("<", (110, 116, 140)),
+            "wipe": ("X", (186, 66, 70)), "back": ("<-", (58, 158, 92))}
+
+    def sakelar(self, scr, x, y, on, sel):
+        r = pygame.Rect(x, y, 74, 34)
+        pygame.draw.rect(scr, (58, 158, 92) if on else (70, 74, 96), r, border_radius=17)
+        pygame.draw.rect(scr, (255, 255, 255, 0), r, 2, border_radius=17)
+        kx = r.right - 17 if on else r.x + 17
+        pygame.draw.circle(scr, (0, 0, 0), (kx, r.centery + 2), 13)
+        pygame.draw.circle(scr, (250, 250, 250), (kx, r.centery), 13)
+        text(scr, "Ya" if on else "Tidak", r.right + 14, y + 4, 26, GREEN if on else (200, 200, 210),
+             shadow=not sel)
+
+    def slider(self, scr, x, y, val, sel):
+        w = 230
+        track = pygame.Rect(x, y + 12, w, 12)
+        pygame.draw.rect(scr, (20, 22, 40), track, border_radius=6)
+        fill = pygame.Rect(x, y + 12, int(w * val / 10), 12)
+        pygame.draw.rect(scr, (255, 196, 64) if sel else (86, 196, 120), fill, border_radius=6)
+        kx = x + int(w * val / 10)
+        pygame.draw.circle(scr, (0, 0, 0), (kx, y + 20), 13)
+        pygame.draw.circle(scr, (250, 250, 250), (kx, y + 18), 13)
+        text(scr, str(val), x + w + 22, y + 2, 28, (40, 26, 10) if sel else WHITE, shadow=not sel)
+
+    def pil(self, scr, x, y, s, sel, warna=(48, 56, 90)):
+        f = font(26)
+        w = f.size(s)[0] + 64
+        r = pygame.Rect(x, y, w, 34)
+        pygame.draw.rect(scr, (255, 236, 180) if sel else warna, r, border_radius=17)
+        pygame.draw.rect(scr, (255, 214, 90) if sel else (100, 110, 160), r, 2, border_radius=17)
+        tc = (60, 36, 10) if sel else WHITE
+        text(scr, "<", r.x + 14, y + 4, 26, tc, shadow=False)
+        text(scr, ">", r.right - 26, y + 4, 26, tc, shadow=False)
+        text(scr, s, r.centerx, y + 4, 26, tc, "center", shadow=False)
 
     def draw_ui(self, scr):
-        text(scr, "PENGATURAN", SW // 2, 40, 64, YELLOW, "center")
-        y = 118
+        text(scr, "PENGATURAN", SW // 2, 22, 56, YELLOW, "center")
+        rows = self.ROWS
+        rh = 46 if len(rows) > 10 else 50
+        card = pygame.Rect(150, 92, SW - 300, len(rows) * rh + 28)
+        pygame.draw.rect(scr, (0, 0, 0), card.move(0, 6), border_radius=18)
+        pygame.draw.rect(scr, (30, 36, 64), card, border_radius=18)
+        pygame.draw.rect(scr, (255, 214, 90), card, 3, border_radius=18)
         speeds = ["Lambat", "Normal", "Cepat"]
-        for k, (key, label) in enumerate(self.ROWS):
+        y = card.y + 14
+        vx = SW - 520
+        for k, (key, label) in enumerate(rows):
             sel = k == self.i
+            row = pygame.Rect(card.x + 12, y, card.w - 24, rh - 6)
             if sel:
-                hilite(scr, (150, y - 6, SW - 300, 44))
-            col = YELLOW if sel else WHITE
+                pygame.draw.rect(scr, (255, 200, 70), row, border_radius=12)
+            elif k % 2:
+                pygame.draw.rect(scr, (36, 42, 74), row, border_radius=12)
+            glyph, warna = self.IKON.get(key, ("?", (90, 90, 110)))
+            cy = row.centery
+            pygame.draw.circle(scr, warna, (row.x + 26, cy), 16)
+            text(scr, glyph, row.x + 26, cy - 11, 22, WHITE, "center", shadow=False)
+            col = (40, 26, 10) if sel else WHITE
             if key == "wipe":
-                col = RED if sel else (230, 140, 140)
-            text(scr, label, 180, y, 32, col)
-            vx = SW - 480
+                col = (150, 20, 20) if sel else (240, 140, 140)
+            text(scr, label, row.x + 54, cy - 14, 28, col, shadow=not sel)
+            vy = cy - 17
             if key in ("music", "sfx"):
-                bar(scr, vx, y + 6, 240, 22, self.s[key] / 10, GREEN)
-                text(scr, str(self.s[key]), vx + 260, y, 32, WHITE)
+                self.slider(scr, vx, vy - 2, self.s[key], sel)
             elif key == "text_speed":
-                text(scr, f"< {speeds[self.s[key]]} >", vx, y, 32, WHITE)
+                self.pil(scr, vx, vy, speeds[self.s[key]], sel)
             elif key == "lagu":
                 from engine import TRACK_TITLE
                 v = self.s.get("lagu", "auto")
-                text(scr, f"< {TRACK_TITLE.get(v, 'Otomatis (ikut tempat)')} >", vx, y, 30,
-                     WHITE if v in TRACK_TITLE else GREEN)
+                self.pil(scr, vx, vy, TRACK_TITLE.get(v, "Otomatis (ikut tempat)"), sel)
             elif key in ("fullscreen", "shake", "hints"):
-                text(scr, "< YA >" if self.s[key] else "< TIDAK >", vx, y, 32, GREEN if self.s[key] else GREY)
-            y += 48
+                self.sakelar(scr, vx, vy, bool(self.s[key]), sel)
+            elif key == "pad_ikut":
+                self.pil(scr, vx, vy, "Ikut jari" if self.s.get(key, True) else "Tetap di pojok", sel)
+            elif key in ("reset", "wipe", "back") and sel:
+                text(scr, "OK: pilih", row.right - 20, cy - 13, 24, (60, 36, 10), "right", shadow=False)
+            y += rh
         if self.msg:
-            text(scr, self.msg, SW // 2, SH - 100, 28, ORANGE, "center")
-        text(scr, "Atas/Bawah pilih   Kiri/Kanan ubah   Enter pilih   Esc kembali", SW // 2, SH - 50, 26,
-             GREY, "center")
+            f = font(26)
+            w = f.size(self.msg)[0] + 48
+            r = pygame.Rect(SW // 2 - w // 2, SH - 92, w, 40)
+            pygame.draw.rect(scr, (60, 30, 20), r, border_radius=20)
+            pygame.draw.rect(scr, ORANGE, r, 2, border_radius=20)
+            text(scr, self.msg, SW // 2, SH - 86, 26, ORANGE, "center")
+        from engine import ANDROID
+        hint = ("Tombol arah: pilih & ubah     OK: pilih     Kembali: keluar" if ANDROID else
+                "Atas/Bawah pilih   Kiri/Kanan ubah   Enter pilih   Esc kembali")
+        text(scr, hint, SW // 2, SH - 40, 24, (200, 200, 220), "center")
 
 
 # ------------------------------------------------------------------ tata cara main
@@ -1146,6 +1232,10 @@ class EndingScene(Scene):
     def update(self):
         super().update()
         if self.t > 60 and self.inp.p(CONFIRM):
+            if getattr(self.game, "galeri_putar", False):       # ditonton dari Galeri Ending
+                self.game.galeri_putar = False
+                self.game.change(GalleryScene(self.game))
+                return
             self.game.change(ProfileScene(self.game) if getattr(self, "view", False) else TitleScene(self.game))
 
     def track(self):
@@ -1261,6 +1351,7 @@ class UpdateScene(Scene):
             self.u.check()
         elif auto and self.u.state == "available" and is_frozen():
             self.u.download()          # dari popup: langsung unduh
+        self.dibuka = False
 
     def update(self):
         super().update()
@@ -1271,7 +1362,13 @@ class UpdateScene(Scene):
             return
         if self.inp.p(CONFIRM):
             if u.state == "available":
-                if is_frozen():
+                from updater import ANDROID, buka_url
+                if ANDROID:
+                    self.dibuka = buka_url(u.url)
+                    if not self.dibuka:
+                        u.error = "Browser tidak bisa dibuka. Unduh Manjing.apk dari halaman rilis GitHub."
+                        u.state = "error"
+                elif is_frozen():
                     u.download()
                 else:
                     u.error = "Update otomatis hanya untuk versi .exe."
@@ -1306,7 +1403,13 @@ class UpdateScene(Scene):
                 for w in wrap(line.strip(), 28, SW - 300):
                     text(scr, w, 160, yy, 28, WHITE)
                     yy += 30
-            text(scr, f"Ukuran {u.size / 1048576:.1f} MB.  Enter: unduh & pasang   Esc: nanti saja", SW // 2,
+            from updater import ANDROID
+            if ANDROID and self.dibuka:
+                text(scr, "Halaman unduhan dibuka di browser. Setelah selesai, buka Manjing.apk lalu Pasang.",
+                     SW // 2, SH - 140, 28, GREEN, "center")
+                text(scr, "Simpanan kamu aman (tidak terhapus saat update).", SW // 2, SH - 104, 26, WHITE, "center")
+            aksi = "unduh APK baru" if ANDROID else "unduh & pasang"
+            text(scr, f"Ukuran {u.size / 1048576:.1f} MB.  Enter: {aksi}   Esc: nanti saja", SW // 2,
                  SH - 70, 28, CREAM, "center")
         elif u.state == "downloading":
             text(scr, "Mengunduh update" + dots, SW // 2, y, 38, WHITE, "center")
@@ -1327,11 +1430,40 @@ class UpdateScene(Scene):
 
 # ------------------------------------------------------------------ galeri ending
 class GalleryScene(Scene):
+    pilih = 0                     # diingat antar kunjungan (kembali dari menonton ke kartu yang sama)
+
+    def __init__(self, game):
+        super().__init__(game)
+        self.msg = None
+
     def update(self):
         super().update()
-        if self.inp.p(BACK) or self.inp.p(CONFIRM):
+        import saga
+        inp = self.inp
+        n = len(saga.ENDINGS)
+        i = GalleryScene.pilih
+        if inp.p(BACK):
             self.sfx.play("back")
             self.game.change(TitleScene(self.game))
+            return
+        if inp.p(LEFT) or inp.p(RIGHT):
+            i = i - 1 if i % 2 else min(n - 1, i + 1)
+        elif inp.p(UP):
+            i = (i - 2) % n
+        elif inp.p(DOWN):
+            i = (i + 2) % n
+        if i != GalleryScene.pilih:
+            GalleryScene.pilih = i
+            self.msg = None
+            self.sfx.play("move")
+        if inp.p(CONFIRM):
+            eid = saga.ENDINGS[i][0]
+            if eid in self.game.settings.get("endings", []):
+                self.sfx.play("select")
+                saga.putar_ulang(self.game, eid)
+            else:
+                self.msg = "Ending ini belum terbuka. Tamatkan dulu lewat cerita."
+                self.sfx.play("bad")
 
     def draw(self, low):
         low.fill((24, 22, 40))
@@ -1351,9 +1483,17 @@ class GalleryScene(Scene):
             if i % 2 == 0 and i:
                 y += 82
             r = pygame.Rect(x, y, SW // 2 - 130, 76)
-            panel(scr, r, color=(40, 40, 70) if ok else (30, 30, 40), alpha=240)
+            sel = i == GalleryScene.pilih
+            panel(scr, r, color=(70, 60, 30) if sel else ((40, 40, 70) if ok else (30, 30, 40)), alpha=240)
+            if sel:
+                pygame.draw.rect(scr, YELLOW, r.inflate(10, 10), 4, border_radius=14)
+                if ok:
+                    pill(scr, pygame.Rect(r.right - 150, r.y + 8, 136, 26), (58, 158, 92), False)
+                    text(scr, "OK: tonton", r.right - 82, r.y + 11, 20, WHITE, "center", shadow=False)
             text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 8, 28, YELLOW if ok else GREY)
             for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 20,
                                           r.w - 40)[:2]):
                 text(scr, line, r.x + 20, r.y + 38 + k * 18, 18, WHITE if ok else GREY)
-        text(scr, "Enter/Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")
+        if self.msg:
+            text(scr, self.msg, SW // 2, SH - 70, 24, ORANGE, "center")
+        text(scr, "Panah: pilih ending   Enter: tonton lagi   Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")

@@ -28,6 +28,9 @@ APPS = [  # id, label, warna, glyph
     ("musik", "Musik", (30, 30, 40), "musik"), ("setelan", "Setelan", (120, 130, 150), "setelan"),
     ("hub", "Hubungan", (236, 76, 120), "hati"),
 ]
+from sentuh import AKTIF as _SENTUH
+if _SENTUH:
+    APPS += [("jurnal", "Jurnal", (70, 150, 110), "jurnal"), ("kendaraan", "Kendaraan", (60, 70, 96), "motor")]
 CLOCK = {0: "07:15", 1: "12:30", 2: "16:45", 3: "21:10"}
 WALL = {0: ((120, 190, 250), (250, 220, 170)), 1: ((70, 150, 240), (170, 220, 250)),
         2: ((120, 70, 150), (250, 150, 90)), 3: ((14, 18, 50), (60, 50, 110))}
@@ -282,6 +285,18 @@ def unread(st):
 def glyph(s, kind, r):
     c = (255, 255, 255)
     cx, cy = r.center
+    if kind == "jurnal":                                   # buku catatan
+        pygame.draw.rect(s, c, (cx - 16, cy - 20, 32, 40), border_radius=4)
+        pygame.draw.rect(s, (70, 150, 110), (cx - 16, cy - 20, 6, 40))
+        for k in range(3):
+            pygame.draw.line(s, (70, 150, 110), (cx - 4, cy - 10 + k * 9), (cx + 10, cy - 10 + k * 9), 3)
+        return
+    if kind == "motor":                                    # motor
+        pygame.draw.circle(s, c, (cx - 14, cy + 10), 9, 4)
+        pygame.draw.circle(s, c, (cx + 14, cy + 10), 9, 4)
+        pygame.draw.polygon(s, c, [(cx - 12, cy + 4), (cx - 2, cy - 8), (cx + 12, cy - 8), (cx + 16, cy + 6), (cx, cy + 6)])
+        pygame.draw.line(s, c, (cx + 8, cy - 8), (cx + 4, cy - 18), 4)
+        return
     if kind == "chat":
         pygame.draw.ellipse(s, c, (cx - 18, cy - 14, 36, 26))
         pygame.draw.polygon(s, c, [(cx - 10, cy + 8), (cx - 16, cy + 18), (cx - 2, cy + 10)])
@@ -511,6 +526,15 @@ class Phone:
         if app == "peta":
             import island
             self.close(lambda: setattr(sc, "bigmap", island.BigIslandMap(sc)))
+            return
+        if app == "jurnal":
+            self.close(lambda: setattr(sc, "journal", 0))
+            return
+        if app == "kendaraan":
+            if hasattr(sc, "toggle_ride"):
+                self.close(sc.toggle_ride)
+            else:
+                self.close()
             return
         if app == "setelan":
             from scenes import SettingsScene

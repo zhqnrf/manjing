@@ -6,7 +6,7 @@ import math
 import random
 import pygame
 
-from engine import (font, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (font, hp_teks, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, LEFT, RIGHT, UP, DOWN, text, wrap, panel, bar, rupiah, SLOTS, save_game)
 import kenney as K
 import world
@@ -814,6 +814,8 @@ class IslandScene(citymod.StreetScene):
         if self.inside is not None:
             self.inside = None
             self.fade_in = 16
+            if self.st.pop("naik_lagi", False) and self.st.get("kendaraan"):
+                self.st["naik"] = True
             b = self.inside_b
             if b:
                 ddx, ddy = b["door"]
@@ -886,6 +888,9 @@ class IslandScene(citymod.StreetScene):
                 self.sfx.play("select")
                 ib = self.isl.building_by_id(b["id"])
                 if ib is not None and b["type"] in ENTERABLE:
+                    from sentuh import AKTIF
+                    if AKTIF and st.get("naik"):
+                        st["naik_lagi"] = True                # HP: keluar gedung nanti otomatis naik lagi
                     st["naik"] = False                        # parkir kendaraan sebelum masuk
                     self.entering = {"b": ib, "wb": b, "t": 0}
                     self.walking = False
@@ -1416,6 +1421,9 @@ _mask = None
 
 
 def draw_radar(scr, scene):
+    from sentuh import AKTIF
+    if AKTIF:                     # HP: tanpa peta kecil (layar sempit); peta lengkap lewat tombol Peta
+        return
     global _mask
     isl = scene.isl
     cxs, cys = SW - RAD - 22, SH - RAD - 22
@@ -1458,7 +1466,7 @@ def draw_radar(scr, scene):
         if math.hypot(vx, vy) / T * RSC > RAD - 12:
             a = math.atan2(vy, vx)
             gm.arrow(scr, cxs + math.cos(a) * (RAD - 6), cys + math.sin(a) * (RAD - 6), a, 14, (255, 220, 60))
-    lbl = gm.font(24).render(scene.city["name"] + "   [P] Peta", True, WHITE)
+    lbl = gm.font(24).render(hp_teks(scene.city["name"] + "   [P] Peta"), True, WHITE)
     bgs = pygame.Surface((lbl.get_width() + 14, lbl.get_height() + 6), pygame.SRCALPHA)
     bgs.fill((0, 0, 0, 170))
     scr.blit(bgs, (cxs - bgs.get_width() // 2, cys + RAD + 2 - bgs.get_height()))

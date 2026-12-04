@@ -2,7 +2,7 @@
 import math
 import pygame
 
-from engine import SW, SH, S, W, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE, text, panel
+from engine import SW, SH, S, W, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE, text, panel, hp_teks
 import world
 import story
 
@@ -85,6 +85,9 @@ _mask = None
 
 
 def draw_radar(scr, scene):
+    from sentuh import AKTIF
+    if AKTIF:                     # HP: tanpa peta kecil (layar sempit); peta lengkap lewat tombol Peta
+        return
     global _mask
     cxs, cys = SW - RAD - 22, SH - RAD - 22
     d = RAD * 2
@@ -152,7 +155,7 @@ def draw_radar(scr, scene):
             ang = 0 if dx > 0 else math.pi
             arrow(scr, cxs + math.cos(ang) * (RAD - 4), cys + 26 - 60, ang, 14, (255, 220, 60))
             star(scr, cxs + math.cos(ang) * (RAD - 22), cys - 34, 8)
-    lbl = font(24).render(scene.city["name"] + "   [P] Peta", True, WHITE)
+    lbl = font(24).render(hp_teks(scene.city["name"] + "   [P] Peta"), True, WHITE)
     bg = pygame.Surface((lbl.get_width() + 14, lbl.get_height() + 6), pygame.SRCALPHA)
     bg.fill((0, 0, 0, 170))
     scr.blit(bg, (cxs - bg.get_width() // 2, cys + RAD + 2 - bg.get_height()))

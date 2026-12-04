@@ -1240,6 +1240,45 @@ END_TEXT = {
 }
 
 
+def putar_ulang(game, eid):
+    """Galeri: tonton lagi satu ending yang sudah terbuka. Memakai keadaan contoh (tanpa profil),
+    jadi simpanan pemain tidak berubah; selesai -> kembali ke galeri."""
+    import engine
+    nama, gen = "Yudi", "l"
+    for st0 in engine.list_profiles().values():          # pakai nama & gender tokoh pemain kalau ada
+        if st0:
+            nama, gen = st0.get("name", nama), st0.get("gender", gen)
+            break
+    if eid == "jodoh":
+        gen = "p"
+        if nama == "Yudi":
+            nama = "Sari"
+    st = engine.new_state(nama, 1, None)
+    st["gender"] = gen
+    st.update(city="desa", mq=14, day=69, slot=0, money=9000000, job="bank", debt=0, b2=12, skill=10, rep=18)
+    st["stats"].update(ojol=6, warung=9, menang=3, kalah=1, lamar=4, kerja=38, jalan=14)
+    st["flags"].update(copet=True, merantau=True, bab2=True, married=True, rani_putus=True)
+    if eid in ("darah", "rani", "pinjol", "dipecat", "jodoh", "bucin"):
+        st.update(day=24, money=150000)
+    if eid == "juragan":
+        st["flags"]["resign"] = True
+    if eid == "utuh":
+        st["flags"]["bapak_berubah"] = True
+    if eid == "berbakti":
+        st["flags"]["rumah_ibu"] = True
+    game.state = st
+    game.galeri_putar = True
+    import city
+    sc = city.CityScene(game)
+    if eid == "pulang":
+        st.update(mq=7, day=22, job=None)
+        st["flags"]["bab2"] = False
+        if not sc.lose_day_check():
+            game.galeri_putar = False
+        return
+    ending(sc, eid)
+
+
 def ending(scene, eid):
     from scenes import DialogScene, EndingScene
     if eid == "darah":

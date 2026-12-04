@@ -238,6 +238,9 @@ PHONE_BTN = pygame.Rect(18, SH - 108, 76, 92)
 
 def draw_phone_button(scr, scene):
     """Ikon HP di pojok kiri bawah: klik atau tekan H. Badge merah = pesan belum dibaca."""
+    from sentuh import AKTIF
+    if AKTIF:                     # versi HP: pakai tombol HP sentuh di kanan atas (lencana pesan ikut di sana)
+        return
     import phone
     st = scene.st
     t = scene.t
