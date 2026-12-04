@@ -17,7 +17,12 @@ SPP = 250000
 SPP_TIAP = 10
 NIKAH = 3000000
 RUMAH = 8000000
-KURANG_DIKIT = 500000       # sudah di desa & kurang segini: tutup kekurangannya di desa saja
+KURANG_DIKIT = 500000
+
+
+def harga_rumah(st):
+    """Tokoh cewek yang memilih tetap pacaran: kekasihnya diam-diam melunasi separuh harga rumah."""
+    return RUMAH // 2 if (st or {}).get("flags", {}).get("tetap_pacaran") else RUMAH       # sudah di desa & kurang segini: tutup kekurangannya di desa saja
 DC_BATAS = 3500000
 PINJOL_KALAH = 10000000
 CINCIN = 600000
@@ -41,6 +46,7 @@ ENDINGS = [
     ("dipecat", "Kehilangan Pekerjaan", "Terlalu sering tidak masuk kerja."),
     ("jodoh", "Istri Kedua Juragan", "(Tokoh cewek) Menerima perjodohan demi utang Bapak."),
     ("berbakti", "Anak Berbakti", "Menunda menikah demi membangun rumah untuk Ibu."),
+    ("pacaran", "Rumah dari Cinta", "(Tokoh cewek) Tetap pacaran, membangun rumah Bapak-Ibu bersama kekasih yang setia menunggu."),
     ("rumah", "Rumah Impian", "Menikah dengan Laras dan membangun rumah sendiri."),
     ("juragan", "Juragan Kue Rejoso", "Resign dan membesarkan kedai bersama Laras."),
     ("utuh", "Keluarga Utuh", "Rumah impian, dan Bapak akhirnya berubah. Ending terbaik."),
@@ -140,11 +146,11 @@ def objective(st):
         return "Lamar Laras di kedai!" if not need else "Sebelum melamar: " + ", ".join(need) + "." + work
     if mq == 14:
         who = "Ibu" if f.get("rumah_ibu") else "kalian"
-        if st["money"] < RUMAH:
-            return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(RUMAH)}.{work}"
+        if st["money"] < harga_rumah(st):
+            return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(harga_rumah(st))}.{work}"
         import story
         jalan = story.ongkos(st["city"], "desa")
-        if st["city"] != "desa" and st["money"] < RUMAH + jalan + 50000:
+        if st["city"] != "desa" and st["money"] < harga_rumah(st) + jalan + 50000:
             return (f"Tabungan rumah cukup, tapi sisakan ongkos pulang ke desa (± {rupiah(jalan + 50000)}). "
                     f"Kerja sedikit lagi.{work}")
         return f"Uang cukup! Bangun rumah {who} di Tanah Kavling, Desa Rejoso."
@@ -169,11 +175,11 @@ def target(st):
     if here == "bandung" and buka and (mq == 11 or (mq == 12 and not f.get("laras_talk_" + day))
                                        or (mq == 13 and siap_lamar)):
         return ("bandung", "kedai", "Kedai Kue Laras")
-    if mq == 14 and here == "desa" and st["money"] >= RUMAH:      # sudah di desa: bangun dulu, jangan balik kerja
+    if mq == 14 and here == "desa" and st["money"] >= harga_rumah(st):      # sudah di desa: bangun dulu, jangan balik kerja
         return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
-    if mq == 14 and here == "desa" and st["money"] >= RUMAH - KURANG_DIKIT and st["slot"] < 3:
+    if mq == 14 and here == "desa" and st["money"] >= harga_rumah(st) - KURANG_DIKIT and st["slot"] < 3:
         # tinggal sedikit lagi: cari kekurangannya di desa, jangan bolak-balik ke kota (ongkos habis di jalan)
-        return ("desa", "sawah", f"Kurang {rupiah(RUMAH - st['money'])} lagi: bantu panen di desa")
+        return ("desa", "sawah", f"Kurang {rupiah(harga_rumah(st) - st['money'])} lagi: bantu panen di desa")
     if working and st["slot"] < 2 and f.get("work_day") != st["day"]:
         city, bid = job_building(st)
         pos = world.COMPANIES[st["job"]]["pos"]
@@ -193,7 +199,7 @@ def target(st):
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14:
         import story
-        if st["money"] >= RUMAH + story.ongkos(here, "desa") + 50000:     # cukup untuk rumah + ongkos pulang
+        if st["money"] >= harga_rumah(st) + story.ongkos(here, "desa") + 50000:     # cukup untuk rumah + ongkos pulang
             return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
         if f.get("resign"):                        # pengusaha kue: tabungan dari kedai
             return ("bandung", "kedai", "Kelola kedai, tabung untuk rumah")
@@ -373,11 +379,14 @@ def new_day(st):
             st["money"] += pay
             out.append(f"GAJIAN! Masuk {wd} hari minggu ini: {rupiah(pay)}.")
             st["work_days"] = 0
-            if wd == 0:
+            if wd <= 1:                                    # hampir tidak pernah masuk seminggu ini
                 st["zero_weeks"] = st.get("zero_weeks", 0) + 1
-                out.append(f"Atasan: \"Kamu tidak masuk seminggu penuh. Ini peringatan ke-{st['zero_weeks']}.\"")
-                if st["zero_weeks"] >= 3:
+                if st["zero_weeks"] >= 2:
+                    out.append("Atasan: \"Dua minggu berturut-turut kamu hampir tidak masuk. Cukup.\"")
                     ev.append("end_dipecat")
+                else:
+                    out.append(f"Atasan: \"Minggu ini kamu cuma masuk {wd} hari. PERINGATAN TERAKHIR: "
+                               "minggu depan begini lagi, kamu dipecat.\"")
             else:
                 st["zero_weeks"] = 0
     if st["day"] == st.get("spp_due", 9999):
@@ -1043,7 +1052,9 @@ def at_kedai(scene, b):
     if mq == 13:
         ok = st.get("debt", 0) <= 0 and st["money"] >= NIKAH
         opts.insert(0, (f"LAMAR LARAS ({rupiah(NIKAH)})", "lamar", ok))
-        opts.insert(1, ("Belum siap menikah. Bangun rumah untuk Ibu dulu", "tunda", st.get("debt", 0) <= 0))
+        tunda = ("Belum siap menikah. Tetap pacaran, bangun rumah untuk Bapak-Ibu dulu" if st.get("gender") == "p"
+                 else "Belum siap menikah. Bangun rumah untuk Ibu dulu")
+        opts.insert(1, (tunda, "tunda", st.get("debt", 0) <= 0))
     opts.append(("Batal", "no"))
 
     def pick(v):
@@ -1073,6 +1084,15 @@ def at_kedai(scene, b):
                 lambda: check_progress(scene))
         elif v == "lamar":
             propose(scene)
+        elif v == "tunda" and st.get("gender") == "p":
+            f["rumah_ibu"] = True
+            f["tetap_pacaran"] = True
+            st["mq"] = 14
+            scene.say([("{N}", "Laras... aku sayang kamu. Tapi rumah Bapak-Ibu bocor, dindingnya retak. Aku mau bangun rumah untuk mereka dulu."),
+                       ("{N}", "Aku belum siap menikah. Kamu... mau nunggu?"),
+                       ("Laras", "[senyum]Nunggu? Aku bahkan mau bantu. Kita pacaran terus aja, nggak ada yang buru-buru."),
+                       ("Laras", "[ketawa]Tapi jangan kaget kalau nanti aku ikut nyicil genteng, ya."),
+                       ("", f"Tujuan baru: tabung {rupiah(RUMAH // 2)} untuk rumah Bapak-Ibu di Tanah Kavling. Laras diam-diam ikut menabung.")])
         elif v == "tunda":
             f["rumah_ibu"] = True
             st["mq"] = 14
@@ -1162,10 +1182,10 @@ def at_kavling(scene, b):
 
     def pick(v):
         if v == "bangun":
-            st["money"] -= RUMAH
+            st["money"] -= harga_rumah(st)
             f["rumah_jadi"] = True
             if f.get("rumah_ibu"):
-                ending(scene, "berbakti")
+                ending(scene, "pacaran" if f.get("tetap_pacaran") else "berbakti")
             elif f.get("resign"):
                 ending(scene, "juragan")
             elif f.get("bapak_berubah"):
@@ -1173,9 +1193,9 @@ def at_kavling(scene, b):
             else:
                 ending(scene, "rumah")
     who = "untuk Ibu" if f.get("rumah_ibu") else "untuk keluarga kecilmu"
-    scene.menu = Menu("TANAH KAVLING", [(f"Bangun rumah {who} ({rupiah(RUMAH)})", "bangun", st["money"] >= RUMAH),
+    scene.menu = Menu("TANAH KAVLING", [(f"Bangun rumah {who} ({rupiah(harga_rumah(st))})", "bangun", st["money"] >= harga_rumah(st)),
                                         ("Batal", "no")], pick, lambda: None,
-                      [f"Tabungan: {rupiah(st['money'])} / {rupiah(RUMAH)}"])
+                      [f"Tabungan: {rupiah(st['money'])} / {rupiah(harga_rumah(st))}"])
 
 
 def at_taman_rani(scene):
@@ -1207,6 +1227,19 @@ def at_taman_rani(scene):
 
 # ================================================================== ending
 END_TEXT = {
+    "pacaran": [("rumah_baru", "", "Delapan bulan kemudian. Rumah bata bercat hijau berdiri di Desa Rejoso. Untuk Bapak dan Ibu.",
+                 {"tokoh": ["Ibu", "{N}", "Dinda"], "suasana": "senang"}),
+                ("rumah_baru", "", "Tabunganmu baru separuh. Separuhnya lagi... ternyata sudah dilunasi diam-diam oleh Laras.",
+                 {"tokoh": ["Laras", "{N}", "Ibu"], "suasana": "senang", "mood": {"{N}": "takut"}}),
+                ("rumah_baru", "Laras", "[senyum]Jangan marah, ya. Anggap aja ini cicilan pertama janjiku. Aku tunggu sampai kamu siap.",
+                 {"tokoh": ["Laras", "{N}", "Ibu"], "suasana": "senang"}),
+                ("rumah_baru", "Ibu", "[nangis](terharu) Nak Laras... Ibu nggak tahu harus bilang apa. Atap ini nggak akan bocor lagi..."),
+                ("rumah_baru", "Dinda", "[ketawa]Kak! Kapan nikahnya? Dinda udah siapin baju seragaman, lho!",
+                 {"tokoh": ["Ibu", "Laras", "{N}", "Dinda"], "suasana": "senang"}),
+                ("kedai", "", "Setiap Sabtu, kalian tetap kencan di kedai kecil itu. Tidak ada yang terburu-buru.",
+                 {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
+                ("kedai", "{N}", "[senyum](Aku memilih menolong keluargaku dulu. Ternyata aku tidak harus memilih sendirian.)",
+                 {"tokoh": ["Laras", "{N}"], "suasana": "senang"})],
     "pulang": [("kapal", "", "Hari ke-21 lewat. Tabungan tinggal recehan. Kamu naik kapal pulang, dek paling bawah.",
                 {"tokoh": ["{N}"], "suasana": "sedih"}),
                ("kapal", "{N}", "[sedih](Aku pamit ke Ibu dengan janji besar. Pulang-pulang cuma bawa tas yang sama.)"),
@@ -1343,7 +1376,15 @@ def putar_ulang(game, eid):
         st["flags"]["bapak_berubah"] = True
     if eid == "berbakti":
         st["flags"]["rumah_ibu"] = True
+    if eid == "pacaran":
+        st["gender"] = "p"
+        st["jodoh"] = st.get("jodoh") or "Arya"
+        st["flags"].update(rumah_ibu=True, tetap_pacaran=True, married=False)
+        if nama == "Yudi":
+            st["name"] = "Cika"
     game.state = st
+    import gender
+    gender.apply(st)                                  # nama & sosok pasangan sesuai gender sebelum adegan dibuat
     game.galeri_putar = True
     import city
     sc = city.CityScene(game)
@@ -1373,9 +1414,9 @@ def ending(scene, eid):
     st = scene.st
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
-    good = eid in ("berbakti", "rumah", "juragan", "utuh")
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran")
     name = st.get("name", "Yudi")
-    stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "berbakti": "***"}.get(eid, "")
+    stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "pacaran": "****", "berbakti": "***"}.get(eid, "")
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
         "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
@@ -1385,6 +1426,7 @@ def ending(scene, eid):
         "rumah": f"{name} keluar dari lingkaran utang, menikahi Laras, dan membangun rumah sendiri.",
         "juragan": f"{name} dan Laras membangun usaha kue terbesar di Rejoso. Ending wirausaha.",
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
+        "pacaran": f"{name} membangun rumah untuk Bapak-Ibu, dan kekasihnya setia menunggu sambil ikut melunasinya. Ending manis.",
         "pulang": f"Dua puluh satu hari berlalu tanpa kerja tetap. {name} pulang ke Desa Rejoso. "
                   "Coba lagi: kursus lebih rajin, kerja yang bagus, dan lamar lebih awal!",
     }[eid]

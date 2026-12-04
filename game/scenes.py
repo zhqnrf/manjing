@@ -334,7 +334,8 @@ class DialogScene(Scene):
         bicara = EXPR_KE_MOOD.get(ex)
         if nm == who:
             return bicara
-        md = adg.get("mood") or {}
+        import gender
+        md = {(k if k == "{N}" else gender.tx(k)): v for k, v in (adg.get("mood") or {}).items()}
         atur = md.get(nm) or (md.get("{N}") if nm == self.name else None)
         if atur:
             return None if atur == "senang" else atur
@@ -366,8 +367,9 @@ class DialogScene(Scene):
             for k, nm in enumerate(names):
                 if k:
                     x += (lebar[k - 1] + lebar[k]) / 2
-                key = self.name if nm == "{N}" else nm
-                base = data.PLAYER_LOOK if nm == "{N}" else world.LOOKS.get(nm)
+                import gender
+                key = self.name if nm == "{N}" else gender.tx(nm)          # tokoh cewek: Laras -> jodohnya
+                base = data.PLAYER_LOOK if nm == "{N}" else world.LOOKS.get(key)
                 if base is None:
                     continue
                 m = self.mood_of(key, adg)
@@ -498,7 +500,9 @@ class DialogScene(Scene):
         tx = r[0] + 30
         if who:
             import portrait
-            w = portrait.draw_box(scr, r[0] + 18, r[1] + r[3] - 12, who, portrait.auto_expr(who, msg), self.name)
+            import gender
+            wt = gender.tx(who)                       # potret ikut nama yang tampil (tokoh cewek: pasangannya)
+            w = portrait.draw_box(scr, r[0] + 18, r[1] + r[3] - 12, wt, portrait.auto_expr(who, msg), self.name)
             tx = r[0] + 18 + w + 24
         y = r[1] + 20
         if who:
@@ -1771,16 +1775,16 @@ class GalleryScene(Scene):
     def draw_ui(self, scr):
         import saga
         got = self.game.settings.get("endings", [])
-        text(scr, "GALERI ENDING", SW // 2, 30, 60, YELLOW, "center")
-        text(scr, f"Terbuka {sum(1 for e in saga.ENDINGS if e[0] in got)} dari {len(saga.ENDINGS)}", SW // 2, 96, 30,
+        text(scr, "GALERI ENDING", SW // 2, 18, 56, YELLOW, "center")
+        text(scr, f"Terbuka {sum(1 for e in saga.ENDINGS if e[0] in got)} dari {len(saga.ENDINGS)}", SW // 2, 78, 28,
              CREAM, "center")
-        y = 150
+        y = 122
         for i, (eid, title, desc) in enumerate(saga.ENDINGS):
             ok = eid in got
             x = 110 if i % 2 == 0 else SW // 2 + 20
             if i % 2 == 0 and i:
-                y += 82
-            r = pygame.Rect(x, y, SW // 2 - 130, 76)
+                y += 74
+            r = pygame.Rect(x, y, SW // 2 - 130, 68)
             sel = i == GalleryScene.pilih
             panel(scr, r, color=(70, 60, 30) if sel else ((40, 40, 70) if ok else (30, 30, 40)), alpha=240)
             if sel:
@@ -1788,10 +1792,10 @@ class GalleryScene(Scene):
                 if ok:
                     pill(scr, pygame.Rect(r.right - 150, r.y + 8, 136, 26), (58, 158, 92), False)
                     text(scr, "OK: tonton", r.right - 82, r.y + 11, 20, WHITE, "center", shadow=False)
-            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 8, 28, YELLOW if ok else GREY)
+            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 6, 27, YELLOW if ok else GREY)
             for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 20,
                                           r.w - 40)[:2]):
-                text(scr, line, r.x + 20, r.y + 38 + k * 18, 18, WHITE if ok else GREY)
+                text(scr, line, r.x + 20, r.y + 34 + k * 16, 17, WHITE if ok else GREY)
         if self.msg:
             text(scr, self.msg, SW // 2, SH - 70, 24, ORANGE, "center")
         text(scr, "Panah: pilih ending   Enter: tonton lagi   Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")
