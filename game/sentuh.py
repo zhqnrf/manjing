@@ -278,9 +278,24 @@ class Sentuh:
         pygame.draw.circle(surf, (255, 255, 255, 95), (bx, by + dy), r, 3)
 
     def draw(self, scr):
+        """Lapisan bentuk tombol di-cache: dibuat ulang hanya bila tampilannya berubah (tekan, geser
+        joystick, ganti layout), lalu yang di-blit hanya kotak yang berisi tombol (bukan layar penuh)."""
         lay = self.layout()
+        pp = self.pad_pusat
+        kunci = repr((lay, self.tombol(), sorted(self.tahan), self.mengambang(),
+                      (int(pp[0]), int(pp[1])) if pp else None))
+        if kunci != getattr(self, "_kunci", None):
+            surf = pygame.Surface((SW, SH), pygame.SRCALPHA)
+            self.gambar_bentuk(surf, lay)
+            r = surf.get_bounding_rect()
+            self._lapis = (surf.subsurface(r).copy(), r.topleft) if r.w and r.h else None
+            self._kunci = kunci
+        if self._lapis is not None:
+            scr.blit(*self._lapis)
+        self.gambar_label(scr, lay)
+
+    def gambar_bentuk(self, surf, lay):
         aktif = self.tahan
-        surf = pygame.Surface((SW, SH), pygame.SRCALPHA)
         if lay.get("pad"):
             px, py, pr = lay["pad"]
             if self.mengambang() and self.pad_pusat:
@@ -301,7 +316,10 @@ class Sentuh:
             for i in range(n):
                 if NUM[i] in aktif:
                     pygame.draw.rect(surf, (255, 220, 90, 70), (int(i * w), 560, int(w), SH - 560), border_radius=12)
-        scr.blit(surf, (0, 0))
+
+    def gambar_label(self, scr, lay):
+        aktif = self.tahan
+        atas = {b[0] for b in lay.get("atas", [])}
         for bid, bx, by, r, lab, keys, warna in self.tombol():
             on = any(k in aktif for k in keys)
             besar = 30 if r >= 60 else (24 if r >= 44 or bid in atas else 20)

@@ -20,6 +20,7 @@ F_JEJAK = os.path.join(DIR, "manjing_jejak.txt")       # tahap startup terakhir 
 PUB = "/storage/emulated/0/Download"
 F_PUB = os.path.join(PUB, "manjing_log.txt")
 F_LOGCAT = os.path.join(PUB, "manjing_logcat.txt")
+os.environ["MANJING_LOG"] = F_PUB          # game/main.py menulis catatan kinerja (FPS) ke sini
 
 
 def jejak(tahap):

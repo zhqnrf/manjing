@@ -1,6 +1,7 @@
 """Manjing - titik masuk game."""
 import os
 import sys
+import time
 
 # supaya modul lain ketemu baik saat dijalankan biasa maupun dari .exe
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -90,7 +91,8 @@ class Game:
     def change(self, scene):
         self.next_scene = scene
 
-    def step(self, events):
+    def step(self, events, gambar=True):
+        """Satu langkah game: input + logika, lalu menggambar (gambar=False: logika saja, untuk frame skip HP)."""
         import gender
         gender.apply(self.state)
         if self.next_scene is not None:
@@ -129,6 +131,10 @@ class Game:
         fx.update()
         import hadiah
         hadiah.update()
+        if not gambar:
+            self.fade = max(0, self.fade - 20)
+            self.frames += 1
+            return
         import sprites
         sprites.begin_frame(self.low)
         self.scene.draw(self.low)
@@ -173,12 +179,44 @@ class Game:
         self.change(SplashScene(self))
         self.sfx.start_music()
         from sentuh import SENTUH
+        from engine import ANDROID
+        # HP: logika tetap 60x/detik (kecepatan game sama), layar digambar 30x/detik -> beban gambar separuh
+        lewati = ANDROID or bool(os.environ.get("MANJING_HEMAT"))
+        # pengukur kinerja (HP): tiap 5 detik catat FPS & waktu per bagian ke log diagnosa (folder Download)
+        f_log = os.environ.get("MANJING_LOG")
+        ukur = {"n": 0, "g": 0, "logika": 0.0, "gambar": 0.0, "flip": 0.0, "mulai": time.perf_counter()}
         while self.running:
             ev = pygame.event.get()
             if SENTUH is not None:
                 ev = SENTUH.proses(ev, self.next_scene or self.scene)
-            self.step(ev)
-            pygame.display.flip()
+            gambar = not lewati or self.frames % 2 == 1 or self.next_scene is not None
+            t0 = time.perf_counter()
+            self.step(ev, gambar)
+            t1 = time.perf_counter()
+            if gambar:
+                pygame.display.flip()
+            t2 = time.perf_counter()
+            if f_log:
+                ukur["n"] += 1
+                if gambar:
+                    ukur["g"] += 1
+                    ukur["gambar"] += t1 - t0
+                    ukur["flip"] += t2 - t1
+                else:
+                    ukur["logika"] += t1 - t0
+                lama = t2 - ukur["mulai"]
+                if lama >= 5:
+                    n, g = ukur["n"], max(1, ukur["g"])
+                    try:
+                        with open(f_log, "a") as fh:
+                            fh.write("%s KINERJA %s: %.0f fps logika, %.0f fps layar | logika %.1f ms | "
+                                     "logika+gambar %.1f ms | flip %.1f ms\n" % (
+                                         time.strftime("%H:%M:%S"), type(self.scene).__name__, n / lama, g / lama,
+                                         ukur["logika"] / max(1, n - ukur["g"]) * 1000,
+                                         ukur["gambar"] / g * 1000, ukur["flip"] / g * 1000))
+                    except OSError:
+                        f_log = None
+                    ukur.update(n=0, g=0, logika=0.0, gambar=0.0, flip=0.0, mulai=t2)
             self.clock.tick(FPS)
         if self.net is not None:
             try:
