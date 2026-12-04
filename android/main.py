@@ -15,14 +15,43 @@ DIR = os.environ.get("ANDROID_PRIVATE", ROOT)
 F_ERR = os.path.join(DIR, "manjing_error.txt")
 F_NATIVE = os.path.join(DIR, "manjing_crash_native.txt")
 F_JEJAK = os.path.join(DIR, "manjing_jejak.txt")       # tahap startup terakhir yang tercapai
+# salinan catatan di folder Download (bisa dibuka pemain lewat "File Saya" tanpa PC;
+# Android 11+ mengizinkan aplikasi membuat file sendiri di Download tanpa izin tambahan)
+PUB = "/storage/emulated/0/Download"
+F_PUB = os.path.join(PUB, "manjing_log.txt")
+F_LOGCAT = os.path.join(PUB, "manjing_logcat.txt")
 
 
 def jejak(tahap):
+    import time
+    for p in (F_JEJAK, F_PUB):
+        try:
+            with open(p, "a") as fh:
+                fh.write(time.strftime("%H:%M:%S ") + tahap + "\n")
+        except OSError:
+            pass
+
+
+# catatan baru tiap kali dibuka (yang lama disimpan sebagai *_sebelumnya.txt)
+for _p in (F_PUB, F_LOGCAT):
     try:
-        with open(F_JEJAK, "a") as fh:
-            fh.write(tahap + "\n")
+        if os.path.exists(_p):
+            os.replace(_p, _p.replace(".txt", "_sebelumnya.txt"))
     except OSError:
         pass
+try:
+    import platform
+    jejak("Manjing mulai | Python %s | %s | %s" % (sys.version.split()[0], platform.machine(), platform.platform()))
+except Exception as _e:
+    jejak("Manjing mulai (info platform gagal: %r)" % (_e,))
+# rekam log milik aplikasi ini sendiri (logcat) ke Download, untuk melacak crash di luar Python
+try:
+    import subprocess
+    _logcat = subprocess.Popen(["logcat", "-v", "time", "-f", F_LOGCAT],
+                               stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    jejak("logcat direkam ke " + F_LOGCAT)
+except Exception as _e:
+    jejak("logcat gagal: %r" % (_e,))
 
 
 def baca(p):
@@ -71,36 +100,44 @@ def layar_error(judul, isi):
         pass
 
 
-# crash sebelumnya? tampilkan dulu sekali
-lama = baca(F_ERR)
-native = baca(F_NATIVE)
-tahap = baca(F_JEJAK)
-if native or lama:
-    teks = (lama + "\n\n" if lama else "") + (("Crash native:\n" + native + "\n\n") if native else "") \
-        + "Tahap startup terakhir:\n" + "\n".join(tahap.splitlines()[-6:])
-    for p in (F_ERR, F_NATIVE):
+# crash native sebelumnya (dari folder aplikasi / Download) -> salin ke catatan sekarang
+F_CRASH = os.path.join(PUB, "manjing_crash.txt")
+for _p in (F_NATIVE, F_CRASH):
+    _isi = baca(_p)
+    if _isi:
+        jejak("CRASH NATIVE SEBELUMNYA (%s):\n%s" % (_p, _isi))
         try:
-            os.replace(p, p + ".lama")
+            os.replace(_p, _p.replace(".txt", "_sebelumnya.txt"))
         except OSError:
             pass
-    layar_error("Manjing sempat tertutup sendiri sebelumnya", teks)
-try:
-    os.remove(F_JEJAK)
-except OSError:
-    pass
 
+# faulthandler: crash native (SIGSEGV dsb) -> traceback Python ditulis ke Download (cadangan: folder aplikasi)
 _fh = None
 try:
     import faulthandler
-    _fh = open(F_NATIVE, "w")
+    try:
+        _fh = open(F_CRASH, "w")
+    except OSError:
+        _fh = open(F_NATIVE, "w")
     faulthandler.enable(file=_fh, all_threads=True)
-except Exception:
-    pass
+    jejak("faulthandler aktif -> " + _fh.name)
+except Exception as _e:
+    jejak("faulthandler gagal: %r" % (_e,))
 
 jejak("python mulai " + sys.version.split()[0])
 sys.path.insert(0, os.path.join(ROOT, "game"))
 sys.modules.pop("main", None)                 # nama 'main' harus menunjuk game/main, bukan file ini
 try:
+    jejak("import pygame")
+    import pygame
+    jejak("pygame %s (SDL %s) ok" % (pygame.version.ver, ".".join(map(str, pygame.get_sdl_version()))))
+    pygame.init()
+    jejak("pygame.init ok; video=%s" % (pygame.display.get_driver() if pygame.display.get_init() else "-"))
+    try:
+        info = pygame.display.Info()
+        jejak("layar %dx%d" % (info.current_w, info.current_h))
+    except Exception as e:
+        jejak("info layar gagal: %r" % (e,))
     jejak("import game")
     modul = importlib.import_module("main")
     jejak("jalankan game")
@@ -110,6 +147,7 @@ except SystemExit:
     pass
 except BaseException:
     teks = traceback.format_exc()
+    jejak("ERROR PYTHON:\n" + teks)
     try:
         with open(F_ERR, "w") as fh:
             fh.write(teks)
@@ -122,7 +160,7 @@ finally:
         import faulthandler
         faulthandler.disable()
         _fh.close()
-        if os.path.getsize(F_NATIVE) == 0:
-            os.remove(F_NATIVE)
+        if os.path.getsize(_fh.name) == 0:
+            os.remove(_fh.name)
     except Exception:
         pass
