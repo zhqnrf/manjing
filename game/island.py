@@ -1011,6 +1011,10 @@ class IslandScene(citymod.StreetScene):
         for gy in range(cy // cs, (cy + hw.VH) // cs + 1):
             for gx in range(cx // cs, (cx + hw.VW) // cs + 1):
                 view.blit(hd.chunk(gx, gy), (gx * cs - cx, gy * cs - cy))
+        # siapkan chunk di sekitar layar lebih dulu: saat pertama tampil sekaligus (cincin 1),
+        # sesudahnya 1 chunk per frame, sehingga berjalan ke area baru tidak tersendat
+        hd.siapkan_sekitar(cx, cy, 1 if getattr(self, "_chunk_siap", False) else 24)
+        self._chunk_siap = True
         self.isl.traffic.draw_road_marks(view, cx, cy, hw.F, hw.VW, hw.VH)
         items = []
         for spr in hd.sprites:

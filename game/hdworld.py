@@ -40,18 +40,39 @@ class HDWorld:
         self.sprites = self.collect_sprites()
 
     # ------------------------------------------------------------ tanah (chunk)
+    MAKS_CHUNK = 140           # ~55 MB; yang paling lama tidak dipakai dibuang satu per satu (bukan semua sekaligus)
+
     def chunk(self, cx, cy):
         key = (cx, cy)
-        s = self.chunks.get(key)
+        s = self.chunks.pop(key, None)
         if s is None:
             s = pygame.Surface((CH * TS, CH * TS))
             for ty in range(CH):
                 for tx in range(CH):
                     self.ground(s, cx * CH + tx, cy * CH + ty, tx * TS, ty * TS)
-            if len(self.chunks) > 90:
-                self.chunks.clear()
-            self.chunks[key] = s
+            while len(self.chunks) >= self.MAKS_CHUNK:
+                del self.chunks[next(iter(self.chunks))]       # dict terurut: kunci pertama = paling lama
+        self.chunks[key] = s                                    # taruh di akhir = baru dipakai
         return s
+
+    def siapkan_sekitar(self, cx, cy, maks=1):
+        """Buat (paling banyak `maks`) chunk yang belum ada di sekitar kamera, sebelum pemain sampai.
+        Dipanggil tiap frame: bebannya tersebar rata, tidak menumpuk saat masuk area baru."""
+        cs = CH * TS
+        gx0, gy0 = cx // cs, cy // cs
+        gx1, gy1 = (cx + VW) // cs, (cy + VH) // cs
+        dibuat = 0
+        for r in (1, 2):                                        # cincin 1 dulu, lalu cincin 2
+            for gy in range(gy0 - r, gy1 + r + 1):
+                for gx in range(gx0 - r, gx1 + r + 1):
+                    if (gx, gy) in self.chunks or gx < 0 or gy < 0 \
+                            or gx * CH >= I.MW or gy * CH >= I.MH:
+                        continue
+                    self.chunk(gx, gy)
+                    dibuat += 1
+                    if dibuat >= maks:
+                        return dibuat
+        return dibuat
 
     def kind(self, x, y):
         if 0 <= x < I.MW and 0 <= y < I.MH:

@@ -333,7 +333,8 @@ def person(lk, pose="idle", frame=0, facing=1):
         elif pose == "ko":
             img = pygame.transform.rotate(render(lk, "hurt", 0), 90)
         else:
-            img = render(lk, pose, frame)
+            import cachegambar                            # HP: pakai gambar yang sudah dibuat sebelumnya
+            img = cachegambar.ambil_atau(key, lambda: render(lk, pose, frame))
         _cache[key] = img
     return img
 
@@ -494,6 +495,7 @@ def person_view(lk, direction, frame, walking):
     key = (_key(lk), "fb", view, f, walking)
     img = _cache.get(key)
     if img is None:
-        img = render_fb(lk, view, f, walking)
+        import cachegambar
+        img = cachegambar.ambil_atau(key, lambda: render_fb(lk, view, f, walking))
         _cache[key] = img
     return img

@@ -166,6 +166,22 @@ class SplashScene(Scene):
             out.append(max(0.0, min(1.0, k)))
         return out
 
+    def siapkan_bangunan(self, batas_ms=25):
+        """Gambar bangunan pulau (lambat di HP) dibuat bertahap selama splash, maks ~25 ms per frame."""
+        import time
+        if getattr(self, "_bangunan", None) is None:
+            import island
+            import hdworld as hw
+            isl = island.get_island()
+            if not hasattr(isl, "hd"):
+                isl.hd = hw.HDWorld(isl)
+            lewat = ("kavling", "tambang", "sawit", "sawah", "taman", "pelabuhan", "kapal", "nelayan")
+            self._hd = isl.hd
+            self._bangunan = [b for b in isl.buildings + isl.fillers if b["type"] not in lewat]
+        mulai = time.perf_counter()
+        while self._bangunan and (time.perf_counter() - mulai) * 1000 < batas_ms:
+            self._hd.building_img(self._bangunan.pop())
+
     def finish(self):
         from scenes import TitleScene
         self.game.change(self.next_scene or TitleScene(self.game))
@@ -179,6 +195,9 @@ class SplashScene(Scene):
                 if self.warm:
                     lk, p, f = self.warm.pop()
                     hdpeople.person(lk, p, f, 1)
+        import cachegambar
+        if cachegambar.AKTIF:                    # HP: selama splash, gambar semua bangunan lebih dulu
+            self.siapkan_bangunan()
         if self.t > 10 and (self.inp.pressed or self.t >= self.done_t):
             self.finish()
             return
