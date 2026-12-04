@@ -5,6 +5,7 @@ bash /mnt/d/Games/SimulatorWNI/android/sinkron.sh
 VER=$(grep -oP '^APP_VERSION = "\K[0-9.]+' /mnt/d/Games/SimulatorWNI/game/updater.py)
 sed -i "s/^version = .*/version = $VER/" ~/manjing-apk/buildozer.spec
 echo "versi APK: $VER"
+export PYTHON_CPU_COUNT=4   # batasi kompilasi paralel (RAM WSL kecil)
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 source "$HOME/bz/bin/activate"
 cd ~/manjing-apk
