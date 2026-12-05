@@ -58,7 +58,13 @@ def _folder():
 
 def _ke_surface(w, h, data):
     buat = getattr(pygame.image, "frombytes", None) or pygame.image.fromstring
-    return buat(data, (w, h), "RGBA")
+    img = buat(data, (w, h), "RGBA")
+    if pygame.display.get_surface() is not None:      # format layar: blit ~3x lebih cepat
+        try:
+            img = img.convert_alpha()
+        except pygame.error:
+            pass
+    return img
 
 
 def ambil(key):

@@ -135,9 +135,12 @@ class Game:
             self.fade = max(0, self.fade - 20)
             self.frames += 1
             return
+        pc = time.perf_counter
+        tt = [pc()]
         import sprites
         sprites.begin_frame(self.low)
         self.scene.draw(self.low)
+        tt.append(pc())
         ox, oy = getattr(self.scene, "shake_off", (0, 0))
         if self.settings.get("shake", True):
             fx_ox, fx_oy = fx.shake_offset()
@@ -147,14 +150,21 @@ class Game:
             self.screen.blit(pygame.transform.scale(self.low, (SW, SH)), (ox, oy))
         else:
             pygame.transform.scale(self.low, (SW, SH), self.screen)
+        tt.append(pc())
         sprites.flush(self.screen, SW // W, ox, oy)
+        tt.append(pc())
         self.scene.draw_ui(self.screen)
+        tt.append(pc())
         fx.draw(self.screen)
         import hadiah
         hadiah.draw(self.screen)
         from sentuh import SENTUH
         if SENTUH is not None:
             SENTUH.draw(self.screen)
+        tt.append(pc())
+        bag = self.__dict__.setdefault("_bag", [0.0] * 5)
+        for i in range(5):
+            bag[i] += tt[i + 1] - tt[i]
         from engine import draw_now_playing, ANDROID
         sc = self.scene
         if getattr(sc, "phone", None) is None and getattr(sc, "journal", None) is None \
@@ -182,7 +192,8 @@ class Game:
         k = getattr(self, "_kin", None)
         now = time.perf_counter()
         if k is None:
-            k = self._kin = {"mulai": now, "n": 0, "ms": 0.0, "maks": 0.0, "flip": 0.0, "surf": None}
+            k = self._kin = {"mulai": now, "n": 0, "ms": 0.0, "maks": 0.0, "flip": 0.0, "surf": None,
+                             "rata": 0.0}
         k["n"] += 1
         k["ms"] += dt * 1000
         k["maks"] = max(k["maks"], dt * 1000)
@@ -192,13 +203,108 @@ class Game:
             s = "%d fps | gambar %.0f ms (maks %.0f) | flip %.0f ms | %s" % (
                 round(n / max(0.001, now - k["mulai"])), k["ms"] / n, k["maks"], k["flip"] / n,
                 type(self.scene).__name__.replace("Scene", ""))
+            bag = self.__dict__.get("_bag") or [0.0] * 5
+            s2 = "dunia %.0f | skala %.0f | tokoh %.0f | ui %.0f | tombol %.0f ms" % tuple(b * 1000 / n for b in bag)
+            self._bag = [0.0] * 5
+            baris = [s, s2] + list(getattr(self, "_profil_teks", []))
             from engine import font
-            tx = font(24).render(s, True, (255, 255, 255))
-            surf = pygame.Surface((tx.get_width() + 12, tx.get_height() + 6), pygame.SRCALPHA)
-            surf.fill((0, 0, 0, 150))
-            surf.blit(tx, (6, 3))
-            k.update(mulai=now, n=0, ms=0.0, maks=0.0, flip=0.0, surf=surf)
+            fn = font(24)
+            txs = [fn.render(b, True, (255, 255, 255) if i < 2 else (255, 220, 120)) for i, b in enumerate(baris)]
+            lh = txs[0].get_height()
+            surf = pygame.Surface((max(x.get_width() for x in txs) + 12, lh * len(txs) + 6), pygame.SRCALPHA)
+            surf.fill((0, 0, 0, 170))
+            for i, x in enumerate(txs):
+                surf.blit(x, (6, 3 + i * lh))
+            k.update(mulai=now, n=0, ms=0.0, maks=0.0, flip=0.0, surf=surf, rata=k["ms"] / n)
         self.screen.blit(k["surf"], (4, 4))
+
+    def uji_cepat(self):
+        """Uji kecepatan mini perangkat (pembanding PC dalam kurung) + format piksel layar & permukaan."""
+        pc = time.perf_counter
+        out = []
+        try:
+            t0 = pc()
+            x = 0
+            for i in range(200000):
+                x += i * i % 7
+            t_py = (pc() - t0) * 1000
+            a = pygame.Surface((64, 64), pygame.SRCALPHA)
+            a.fill((200, 100, 50, 128))
+            t0 = pc()
+            for i in range(300):
+                self.screen.blit(a, (i % 600, i % 300))
+            t_ba = (pc() - t0) * 1000
+            b = a.convert_alpha()
+            t0 = pc()
+            for i in range(300):
+                self.screen.blit(b, (i % 600, i % 300))
+            t_bc = (pc() - t0) * 1000
+            o = pygame.Surface((64, 64))
+            t0 = pc()
+            for i in range(300):
+                self.screen.blit(o, (i % 600, i % 300))
+            t_bo = (pc() - t0) * 1000
+            t0 = pc()
+            for i in range(5):
+                pygame.transform.scale(self.low, (SW, SH), self.screen)
+            t_sc = (pc() - t0) * 1000 / 5
+            out.append("uji: python %.0f (PC 10) | blit alfa %.1f (PC 0.6) | alfa-konv %.1f | opak %.1f | skala %.1f (PC 0.3) ms"
+                       % (t_py, t_ba, t_bc, t_bo, t_sc))
+            f = lambda s: "%d/%s" % (s.get_bitsize(), ",".join("%x" % m for m in s.get_masks()))
+            out.append("format: layar %s | low %s | alfa %s | konv %s | driver %s" % (
+                f(self.screen), f(self.low), f(a), f(b), pygame.display.get_driver()))
+        except Exception as e:
+            out.append("uji gagal: %r" % (e,))
+        return out
+
+    def profil_otomatis(self, mulai):
+        """Frame lambat (rata-rata > 60 ms): ukur 40 frame dengan cProfile sekali per layar, lalu tampilkan
+        6 fungsi terberat di bawah angka FPS (untuk difoto) dan tulis ke log."""
+        if not self.settings.get("fps"):
+            return
+        nama = type(self.scene).__name__
+        pr = getattr(self, "_profil", None)
+        if mulai:
+            k = getattr(self, "_kin", None)
+            sudah = self.__dict__.setdefault("_profil_selesai", set())
+            if pr is None and k and k["rata"] > 60 and nama not in sudah:
+                import cProfile
+                self._profil = pr = [cProfile.Profile(), 0, nama]
+                sudah.add(nama)
+                self._profil_teks = ["mengukur " + nama + " ..."]
+            if pr is not None:
+                pr[0].enable()
+            return
+        if pr is None:
+            return
+        pr[0].disable()
+        pr[1] += 1
+        if pr[1] < 40:
+            return
+        self._profil = None
+        import pstats
+        st = pstats.Stats(pr[0])
+        def nama_fn(fil, ln, fn):
+            if fil == "~":
+                return fn.replace("<method '", "").replace("<built-in method ", "").split("'")[0].rstrip(">")
+            return "%s:%d %s" % (os.path.basename(fil), ln, fn)
+        item = list(st.stats.items())
+        teks = ["terberat di %s (ms per frame, 40 frame):" % pr[2]]
+        for (fil, ln, fn), (cc, nc, tot, cum, _) in sorted(item, key=lambda kv: -kv[1][2])[:5]:
+            teks.append("%6.1f  %s  x%d" % (tot * 1000 / 40, nama_fn(fil, ln, fn), nc // 40))
+        teks.append("total per fungsi game:")
+        game = [kv for kv in item if kv[0][0] != "~" and os.path.basename(kv[0][0]) != "main.py"]
+        for (fil, ln, fn), (cc, nc, tot, cum, _) in sorted(game, key=lambda kv: -kv[1][3])[:6]:
+            teks.append("%6.1f  %s  x%d" % (cum * 1000 / 40, nama_fn(fil, ln, fn), nc // 40))
+        teks += self.uji_cepat()
+        self._profil_teks = teks
+        f_log = os.environ.get("MANJING_LOG")
+        if f_log:
+            try:
+                with open(f_log, "a") as fh:
+                    fh.write("PROFIL " + "\n  ".join(teks) + "\n")
+            except OSError:
+                pass
 
     def run(self):
         from intro import SplashScene
@@ -216,10 +322,13 @@ class Game:
             if SENTUH is not None:
                 ev = SENTUH.proses(ev, self.next_scene or self.scene)
             gambar = not lewati or self.frames % 2 == 1 or self.next_scene is not None
+            if gambar:
+                self.profil_otomatis(True)
             t0 = time.perf_counter()
             self.step(ev, gambar)
             t1 = time.perf_counter()
             if gambar:
+                self.profil_otomatis(False)
                 self.layar_kinerja(t1 - t0)
                 pygame.display.flip()
             t2 = time.perf_counter()

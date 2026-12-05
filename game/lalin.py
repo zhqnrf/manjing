@@ -196,7 +196,8 @@ class Traffic:
             img = hdpeople.person_view(c["rider"], dirn, 0, False)
             view.blit(img, (int(wx - 32), int(wy - 112)))
         if c["honk"] > 90:
-            f = pygame.font.Font(None, 22)
+            from engine import font as _font
+            f = _font(22)
             bunyi = "KRING! KRING!" if c["kind"] in ("ontel", "becak") else "TIN! TIN!"
             tl = f.render(bunyi, True, (255, 236, 90))
             view.blit(tl, (int(wx - tl.get_width() // 2), int(wy - 120)))
@@ -228,7 +229,8 @@ class Traffic:
         elif kind == "dilarang_parkir":
             pygame.draw.circle(view, (40, 90, 190), (int(bx), int(by - 84)), 13)
             pygame.draw.circle(view, (220, 40, 40), (int(bx), int(by - 84)), 13, 3)
-            f = pygame.font.Font(None, 22)
+            from engine import font as _font
+            f = _font(22)
             tl = f.render("P", True, (250, 250, 250))
             view.blit(tl, (int(bx - tl.get_width() // 2), int(by - 92)))
             pygame.draw.line(view, (220, 40, 40), (int(bx - 9), int(by - 93)), (int(bx + 9), int(by - 75)), 3)
