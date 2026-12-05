@@ -174,7 +174,7 @@ class Sentuh:
         self.scene_name = name
         g = getattr(scene, "game", None)
         self.st = getattr(g, "state", None)
-        self.ikut = bool((getattr(g, "settings", None) or {}).get("pad_ikut", True))
+        self.ikut = bool((getattr(g, "settings", None) or {}).get("pad_ikut", False))
         self.atur_keyboard(scene)
         keep = []
         for e in events:
@@ -309,7 +309,10 @@ class Sentuh:
                 self.gambar_pad(surf, px, py, pr)
         atas = {b[0] for b in lay.get("atas", [])}
         for bid, bx, by, r, lab, keys, warna in self.tombol():
-            self.gambar_tombol(surf, bx, by, r, warna, any(k in aktif for k in keys), pil=bid in atas)
+            on = any(k in aktif for k in keys)
+            self.gambar_tombol(surf, bx, by, r, warna, on, pil=bid in atas)
+            if bid == "hp":
+                self.ikon_hp(surf, bx, by + (3 if on else 0))
         n = lay.get("zona")
         if n:                                                  # sorot kartu yang sedang disentuh
             w = SW / n
@@ -317,13 +320,27 @@ class Sentuh:
                 if NUM[i] in aktif:
                     pygame.draw.rect(surf, (255, 220, 90, 70), (int(i * w), 560, int(w), SH - 560), border_radius=12)
 
+    @staticmethod
+    def ikon_hp(surf, cx, cy):
+        """Ikon ponsel kecil (pengganti tulisan HP)."""
+        badan = pygame.Rect(0, 0, 22, 34)
+        badan.center = (cx, cy)
+        pygame.draw.rect(surf, (240, 242, 248, 240), badan, border_radius=5)
+        layar = badan.inflate(-6, -12).move(0, -1)
+        pygame.draw.rect(surf, (52, 108, 190, 255), layar, border_radius=2)
+        pygame.draw.line(surf, (150, 200, 255, 255), (layar.left + 3, layar.top + 4), (layar.right - 4, layar.top + 4), 2)
+        pygame.draw.line(surf, (150, 200, 255, 255), (layar.left + 3, layar.top + 9), (layar.right - 6, layar.top + 9), 2)
+        pygame.draw.circle(surf, (52, 60, 80, 255), (cx, badan.bottom - 4), 2)
+        pygame.draw.line(surf, (52, 60, 80, 255), (cx - 3, badan.top + 2), (cx + 3, badan.top + 2), 1)
+
     def gambar_label(self, scr, lay):
         aktif = self.tahan
         atas = {b[0] for b in lay.get("atas", [])}
         for bid, bx, by, r, lab, keys, warna in self.tombol():
             on = any(k in aktif for k in keys)
             besar = 30 if r >= 60 else (24 if r >= 44 or bid in atas else 20)
-            text(scr, lab, bx, by - besar // 2 - 2 + (3 if on else 0), besar, (255, 255, 255), "center")
+            if bid != "hp":                                            # HP: ikon, bukan tulisan
+                text(scr, lab, bx, by - besar // 2 - 2 + (3 if on else 0), besar, (255, 255, 255), "center")
             if bid == "hp" and getattr(self, "st", None):             # lencana pesan belum dibaca
                 try:
                     import phone

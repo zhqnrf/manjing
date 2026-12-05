@@ -174,6 +174,32 @@ class Game:
                  YELLOW, "center")
         self.frames += 1
 
+    def layar_kinerja(self, dt):
+        """Angka kecepatan kecil di pojok kiri atas (Pengaturan > Tampilkan kecepatan), diperbarui tiap detik.
+        Bisa difoto layar untuk dikirim saat game terasa lambat."""
+        if not self.settings.get("fps"):
+            return
+        k = getattr(self, "_kin", None)
+        now = time.perf_counter()
+        if k is None:
+            k = self._kin = {"mulai": now, "n": 0, "ms": 0.0, "maks": 0.0, "flip": 0.0, "surf": None}
+        k["n"] += 1
+        k["ms"] += dt * 1000
+        k["maks"] = max(k["maks"], dt * 1000)
+        k["flip"] += getattr(self, "_flip_ms", 0)
+        if now - k["mulai"] >= 1 or k["surf"] is None:
+            n = max(1, k["n"])
+            s = "%d fps | gambar %.0f ms (maks %.0f) | flip %.0f ms | %s" % (
+                round(n / max(0.001, now - k["mulai"])), k["ms"] / n, k["maks"], k["flip"] / n,
+                type(self.scene).__name__.replace("Scene", ""))
+            from engine import font
+            tx = font(24).render(s, True, (255, 255, 255))
+            surf = pygame.Surface((tx.get_width() + 12, tx.get_height() + 6), pygame.SRCALPHA)
+            surf.fill((0, 0, 0, 150))
+            surf.blit(tx, (6, 3))
+            k.update(mulai=now, n=0, ms=0.0, maks=0.0, flip=0.0, surf=surf)
+        self.screen.blit(k["surf"], (4, 4))
+
     def run(self):
         from intro import SplashScene
         self.change(SplashScene(self))
@@ -194,8 +220,10 @@ class Game:
             self.step(ev, gambar)
             t1 = time.perf_counter()
             if gambar:
+                self.layar_kinerja(t1 - t0)
                 pygame.display.flip()
             t2 = time.perf_counter()
+            self._flip_ms = (t2 - t1) * 1000 if gambar else getattr(self, "_flip_ms", 0)
             if f_log:
                 ukur["n"] += 1
                 if gambar:

@@ -13,7 +13,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.25.6"
+APP_VERSION = "3.25.7"
 REPO = "zhqnrf/manjing"
 ANDROID = bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 ASSET = "Manjing.apk" if ANDROID else "Manjing.exe"
@@ -157,13 +157,30 @@ class Updater:
                 last = e
         raise last
 
+    def _apk_target(self):
+        """HP: simpan APK di folder Download (bisa dibuka lewat File Saya lalu Pasang). Kalau nama itu sudah
+        dipakai file lain yang tidak boleh ditimpa (misal dari pemasangan lama), pakai nama lain."""
+        pub = "/storage/emulated/0/Download"
+        last = None
+        for i in range(20):
+            name = "Manjing-%s%s.apk" % (self.latest or "baru", "" if i == 0 else "-%d" % i)
+            path = os.path.join(pub, name)
+            try:
+                return path, open(path, "wb")
+            except OSError as e:
+                last = e
+        raise last
+
     def _download(self):
         try:
-            self._cleanup()
-            path, f = self._open_target()
+            if ANDROID:
+                path, f = self._apk_target()
+            else:
+                self._cleanup()
+                path, f = self._open_target()
             f.close()
             req = urllib.request.Request(self.url, headers={"User-Agent": UA["User-Agent"]})
-            with urllib.request.urlopen(req, timeout=30) as r, open(path, "wb") as f:
+            with urllib.request.urlopen(req, timeout=30, context=_ssl_ctx()) as r, open(path, "wb") as f:
                 final = urlparse(r.geturl()).hostname
                 if final not in ALLOWED_HOSTS:
                     raise ValueError("unduhan dialihkan ke alamat tidak dikenal")
@@ -176,8 +193,8 @@ class Updater:
             if self.size and os.path.getsize(path) != self.size:
                 raise ValueError("ukuran file tidak cocok, coba lagi")
             with open(path, "rb") as f:
-                if f.read(2) != b"MZ":
-                    raise ValueError("file unduhan bukan program Windows")
+                if f.read(2) != (b"PK" if ANDROID else b"MZ"):
+                    raise ValueError("file unduhan rusak, coba lagi")
             self.new_path = path
             self.state = "ready"
         except Exception as e:

@@ -29,8 +29,9 @@ def klik(pos, tahan=20):
     G.step(S.proses([], G.next_scene or G.scene))
 
 
-# 0 mode "ikut jari" (bawaan): tekan di sembarang titik kiri, geser ke kanan -> jalan; lepas -> berhenti
-assert G.settings.get("pad_ikut", True)
+# 0 mode "ikut jari" (pilihan di Pengaturan; bawaan sekarang diam di pojok): tekan di kiri, geser kanan -> jalan
+assert not G.settings.get("pad_ikut", False)  # bawaan: diam
+G.settings["pad_ikut"] = True
 x0 = sc.x
 G.step(S.proses([pygame.event.Event(pygame.MOUSEBUTTONDOWN, pos=(330, 430), button=1)], G.scene))
 assert S.pad_pusat == (330, 430), S.pad_pusat

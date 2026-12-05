@@ -1,4 +1,5 @@
 """Scene dasar, menu, dialog, judul, bantuan, ending."""
+import os
 import math
 import random
 import pygame
@@ -8,6 +9,7 @@ from engine import (font, hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, G
                     load_game, save_game, delete_save, new_state, list_profiles, DIFFS, PROFILES,
                     save_settings, wipe_all, DEFAULT_SETTINGS)
 import sprites as sp
+from updater import ANDROID as ANDROID_HP
 import data
 
 
@@ -1153,6 +1155,7 @@ class SettingsScene(Scene):
         rows = list(self.BARIS)
         if AKTIF:
             rows.insert(rows.index(("hints", "Tampilkan petunjuk 'Tujuan'")) + 1, ("pad_ikut", "Tombol arah sentuh"))
+            rows.insert(rows.index(("pad_ikut", "Tombol arah sentuh")) + 1, ("fps", "Tampilkan kecepatan (FPS)"))
         from engine import ANDROID
         if ANDROID:                                     # di HP selalu layar penuh
             rows = [r for r in rows if r[0] != "fullscreen"]
@@ -1212,12 +1215,12 @@ class SettingsScene(Scene):
         elif key == "text_speed" and (d or ok):
             self.s[key] = (self.s[key] + (d or 1)) % 3
             self.apply()
-        elif key in ("fullscreen", "shake", "hints") and (d or ok):
+        elif key in ("fullscreen", "shake", "hints", "fps") and (d or ok):
             self.s[key] = not self.s[key]
             self.apply()
             self.sfx.play("select")
         elif key == "pad_ikut" and (d or ok):
-            self.s[key] = not self.s.get(key, True)
+            self.s[key] = not self.s.get(key, False)
             self.apply()
             self.sfx.play("select")
         elif key == "reset" and ok:
@@ -1255,7 +1258,7 @@ class SettingsScene(Scene):
     # ikon & warna per kategori
     IKON = {"music": ("M", (214, 126, 44)), "lagu": ("L", (214, 126, 44)), "sfx": ("S", (214, 126, 44)),
             "fullscreen": ("[]", (58, 112, 196)), "text_speed": ("T", (58, 112, 196)), "shake": ("~", (58, 112, 196)),
-            "hints": ("!", (58, 112, 196)), "pad_ikut": ("+", (132, 82, 186)), "reset": ("<", (110, 116, 140)),
+            "hints": ("!", (58, 112, 196)), "pad_ikut": ("+", (132, 82, 186)), "fps": ("#", (132, 82, 186)), "reset": ("<", (110, 116, 140)),
             "wipe": ("X", (186, 66, 70)), "back": ("<-", (58, 158, 92))}
 
     def sakelar(self, scr, x, y, on, sel):
@@ -1325,10 +1328,10 @@ class SettingsScene(Scene):
                 from engine import TRACK_TITLE
                 v = self.s.get("lagu", "auto")
                 self.pil(scr, vx, vy, TRACK_TITLE.get(v, "Otomatis (ikut tempat)"), sel)
-            elif key in ("fullscreen", "shake", "hints"):
+            elif key in ("fullscreen", "shake", "hints", "fps"):
                 self.sakelar(scr, vx, vy, bool(self.s[key]), sel)
             elif key == "pad_ikut":
-                self.pil(scr, vx, vy, "Ikut jari" if self.s.get(key, True) else "Tetap di pojok", sel)
+                self.pil(scr, vx, vy, "Ikut jari" if self.s.get(key, False) else "Tetap di pojok", sel)
             elif key in ("reset", "wipe", "back") and sel:
                 text(scr, "OK: pilih", row.right - 20, cy - 13, 24, (60, 36, 10), "right", shadow=False)
             y += rh
@@ -1651,8 +1654,8 @@ class UpdateScene(Scene):
         self.u = UPDATER
         if self.u.state in ("idle", "latest", "error"):
             self.u.check()
-        elif auto and self.u.state == "available" and is_frozen():
-            self.u.download()          # dari popup: langsung unduh
+        elif auto and self.u.state == "available" and (is_frozen() or ANDROID_HP):
+            self.u.download()          # dari popup: langsung unduh (HP: APK diunduh di dalam game)
         self.dibuka = False
 
     def update(self):
@@ -1664,17 +1667,13 @@ class UpdateScene(Scene):
             return
         if self.inp.p(CONFIRM):
             if u.state == "available":
-                from updater import ANDROID, buka_url
-                if ANDROID:
-                    self.dibuka = buka_url(u.url)
-                    if not self.dibuka:
-                        u.error = "Browser tidak bisa dibuka. Unduh Manjing.apk dari halaman rilis GitHub."
-                        u.state = "error"
-                elif is_frozen():
+                if ANDROID_HP or is_frozen():
                     u.download()
                 else:
                     u.error = "Update otomatis hanya untuk versi .exe."
                     u.state = "error"
+            elif u.state == "ready" and ANDROID_HP:
+                self.game.change(TitleScene(self.game))
             elif u.state == "ready":
                 if u.install_and_restart():
                     self.game.running = False
@@ -1705,19 +1704,33 @@ class UpdateScene(Scene):
                 for w in wrap(line.strip(), 28, SW - 300):
                     text(scr, w, 160, yy, 28, WHITE)
                     yy += 30
-            from updater import ANDROID
-            if ANDROID and self.dibuka:
-                text(scr, "Halaman unduhan dibuka di browser. Setelah selesai, buka Manjing.apk lalu Pasang.",
-                     SW // 2, SH - 140, 28, GREEN, "center")
-                text(scr, "Simpanan kamu aman (tidak terhapus saat update).", SW // 2, SH - 104, 26, WHITE, "center")
-            aksi = "unduh APK baru" if ANDROID else "unduh & pasang"
+            aksi = "unduh APK baru" if ANDROID_HP else "unduh & pasang"
             text(scr, f"Ukuran {u.size / 1048576:.1f} MB.  Enter: {aksi}   Esc: nanti saja", SW // 2,
                  SH - 70, 28, CREAM, "center")
         elif u.state == "downloading":
-            text(scr, "Mengunduh update" + dots, SW // 2, y, 38, WHITE, "center")
             frac = u.got / u.size if u.size else 0
-            bar(scr, SW // 2 - 300, y + 70, 600, 30, frac, GREEN)
-            text(scr, f"{u.got / 1048576:.1f} / {u.size / 1048576:.1f} MB", SW // 2, y + 120, 28, CREAM, "center")
+            ikon_unduh(scr, SW // 2, y + 40, self.t, frac)
+            text(scr, "Mengunduh update" + dots, SW // 2, y + 130, 38, WHITE, "center")
+            bar_jalan(scr, SW // 2 - 300, y + 190, 600, 30, frac, self.t)
+            kec = getattr(self, "_kec", None)
+            now = pygame.time.get_ticks()
+            if kec is None or now - kec[0] >= 1000:
+                self._kec = kec = (now, u.got, (u.got - kec[1]) / max(1, now - kec[0]) * 1000 if kec else 0)
+            info = f"{u.got / 1048576:.1f} / {u.size / 1048576:.1f} MB  ({frac * 100:.0f}%)"
+            if kec[2] > 0:
+                info += f"  -  {kec[2] / 1048576:.1f} MB/detik"
+            text(scr, info, SW // 2, y + 236, 28, CREAM, "center")
+            text(scr, "Jangan tutup game sampai selesai.", SW // 2, SH - 70, 26, GREY, "center")
+        elif u.state == "ready" and ANDROID_HP:
+            ikon_unduh(scr, SW // 2, y + 30, self.t, 1.0, selesai=True)
+            text(scr, "Unduhan selesai!", SW // 2, y + 110, 44, GREEN, "center")
+            nama = os.path.basename(u.new_path or "Manjing.apk")
+            for i, s in enumerate(("Cara pasang:",
+                                   "1. Buka aplikasi File Saya (My Files) > Download",
+                                   f"2. Sentuh {nama}",
+                                   "3. Pilih Update / Pasang. Simpanan kamu aman.")):
+                text(scr, s, SW // 2, y + 170 + i * 36, 30, YELLOW if i == 0 else WHITE, "center")
+            text(scr, "OK: kembali ke menu", SW // 2, SH - 70, 28, CREAM, "center")
         elif u.state == "ready":
             text(scr, "Update siap dipasang!", SW // 2, y, 42, GREEN, "center")
             text(scr, "Game akan tertutup sebentar lalu terbuka lagi dengan versi baru.", SW // 2, y + 60, 30,
@@ -1727,7 +1740,52 @@ class UpdateScene(Scene):
         elif u.state == "error":
             text(scr, "Gagal cek/unduh update:", SW // 2, y, 36, RED, "center")
             text(scr, u.error, SW // 2, y + 50, 30, WHITE, "center")
+            if ANDROID_HP:
+                text(scr, "Bisa juga unduh manual: github.com/zhqnrf/manjing/releases", SW // 2, y + 100, 28,
+                     CREAM, "center")
             text(scr, "Enter/Esc: kembali", SW // 2, SH - 70, 28, GREY, "center")
+
+
+def ikon_unduh(scr, cx, cy, t, frac, selesai=False):
+    """Ikon unduh beranimasi: panah memantul turun ke baki, baki terisi sesuai kemajuan."""
+    import math
+    lb = 150
+    baki = pygame.Rect(0, 0, lb, 26)
+    baki.midtop = (cx, cy + 44)
+    isi = baki.inflate(-8, -8)
+    pygame.draw.rect(scr, (40, 50, 80), baki, border_radius=8)
+    if frac > 0:
+        pygame.draw.rect(scr, (90, 210, 130), (isi.x, isi.y, max(4, int(isi.w * min(1, frac))), isi.h), border_radius=5)
+    pygame.draw.rect(scr, (230, 236, 255), baki, 3, border_radius=8)
+    if selesai:
+        pygame.draw.circle(scr, (90, 210, 130), (cx, cy), 36)
+        pygame.draw.lines(scr, (255, 255, 255), False, [(cx - 16, cy), (cx - 4, cy + 13), (cx + 18, cy - 12)], 6)
+        return
+    dy = int((t * 1.6) % 50) - 30
+    a = max(0, min(255, 255 - abs(dy + 5) * 6))
+    panah = pygame.Surface((60, 80), pygame.SRCALPHA)
+    pygame.draw.rect(panah, (255, 214, 90, a), (21, 0, 18, 44), border_radius=4)
+    pygame.draw.polygon(panah, (255, 214, 90, a), [(2, 40), (58, 40), (30, 74)])
+    scr.blit(panah, (cx - 30, cy - 40 + dy))
+    for i in range(3):                                        # titik-titik data jatuh
+        fy = (t * 3 + i * 23) % 70
+        pygame.draw.circle(scr, (150, 200, 255), (cx - 50 + i * 50, cy - 40 + int(fy)), 4)
+
+
+def bar_jalan(scr, x, y, w, h, frac, t):
+    """Bilah kemajuan dengan garis miring bergerak (tetap terlihat hidup walau unduhan lambat)."""
+    pygame.draw.rect(scr, (30, 36, 60), (x, y, w, h), border_radius=h // 2)
+    fw = max(h, int(w * max(0.0, min(1.0, frac))))
+    isi = pygame.Surface((fw, h), pygame.SRCALPHA)
+    isi.fill((70, 190, 110))
+    for gx in range(-h * 2, fw + h, 24):
+        ox = gx + (t * 2) % 24
+        pygame.draw.polygon(isi, (110, 225, 150), [(ox, h), (ox + 12, h), (ox + 12 + h, 0), (ox + h, 0)])
+    msk = pygame.Surface((fw, h), pygame.SRCALPHA)
+    pygame.draw.rect(msk, (255, 255, 255, 255), (0, 0, fw, h), border_radius=h // 2)
+    isi.blit(msk, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+    scr.blit(isi, (x, y))
+    pygame.draw.rect(scr, (230, 236, 255), (x, y, w, h), 2, border_radius=h // 2)
 
 
 # ------------------------------------------------------------------ galeri ending

@@ -776,7 +776,7 @@ def diff_of(st):
 
 # ---------------------------------------------------------------- pengaturan
 DEFAULT_SETTINGS = {"lagu": "auto", "fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
-                    "hints": True, "pad_ikut": True, "endings": []}
+                    "hints": True, "pad_ikut": False, "fps": ANDROID, "endings": []}
 
 
 def load_settings():
@@ -790,9 +790,12 @@ def load_settings():
                     s[k] = list(d[k]) if isinstance(d[k], list) else d[k]
         if isinstance(d, dict) and "fs_v2" not in d:
             s["fullscreen"] = True          # versi lama: default jendela kecil -> sekarang layar penuh
+        if isinstance(d, dict) and "pad_v2" not in d:
+            s["pad_ikut"] = False         # sejak v3.25.7: tombol arah sentuh default diam di pojok
     except (OSError, ValueError):
         pass
     s["fs_v2"] = True
+    s["pad_v2"] = True
     s["endings"] = list(s.get("endings", []))
     try:
         pass

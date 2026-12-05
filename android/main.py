@@ -40,6 +40,25 @@ for _p in (F_PUB, F_LOGCAT):
             os.replace(_p, _p.replace(".txt", "_sebelumnya.txt"))
     except OSError:
         pass
+
+
+def pilih_log(nama):
+    """File log di Download yang benar-benar bisa ditulis. File dengan nama sama yang dibuat pemasangan lama
+    (sebelum uninstall) tidak boleh ditimpa oleh aplikasi baru, jadi pakai nama lain (manjing_log_2.txt, ...)."""
+    for i in range(1, 30):
+        p = os.path.join(PUB, nama if i == 1 else nama.replace(".txt", "_%d.txt" % i))
+        try:
+            with open(p, "a"):
+                pass
+            return p
+        except OSError:
+            continue
+    return os.path.join(DIR, nama)                # cadangan: folder aplikasi
+
+
+F_PUB = pilih_log("manjing_log.txt")
+F_LOGCAT = pilih_log("manjing_logcat.txt")
+os.environ["MANJING_LOG"] = F_PUB
 try:
     import platform
     jejak("Manjing mulai | Python %s | %s | %s" % (sys.version.split()[0], platform.machine(), platform.platform()))
