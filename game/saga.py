@@ -59,6 +59,27 @@ ENDINGS = [
     ("desa", "Pulang Membangun Rejoso", "Memperbaiki seluruh rumah Ibu, lalu menerima tawaran Pak Kades memimpin BUMDes."),
 ]
 
+# clue di Galeri untuk ending yang belum terbuka (cukup mengarahkan, tidak membongkar semuanya)
+CLUE = {
+    "pulang": "Clue: 21 hari pertama tanpa kerja tetap... kapal pulang sudah menunggu.",
+    "rani": "Clue: di Alun-Alun Bandung, Rani minta pesta mewah. Bagaimana kalau kamu menurutinya?",
+    "pinjol": "Clue: biarkan utang Bapak berbunga terus sampai Rp 10 juta.",
+    "dipecat": "Clue: dua minggu berturut-turut hampir tidak pernah masuk kerja.",
+    "jodoh": "Clue: main sebagai tokoh cewek. Juragan Harto datang melamar demi utang Bapak.",
+    "berbakti": "Clue: saat siap melamar Laras di kedai, pilih menunda demi rumah Ibu.",
+    "pacaran": "Clue: tokoh cewek, tunda menikah dan bangun rumah Bapak-Ibu dulu. Kekasihmu setia menunggu.",
+    "rumah": "Clue: menikah dengan Laras, bangun rumah di Tanah Kavling, lalu pilih tinggal berdua.",
+    "juragan": "Clue: sering bantu kedai Laras setelah menikah, lalu resign dari kantor.",
+    "utuh": "Clue: berkali-kali tegas menolak uang judi Bapak. Mungkin Bapak bisa berubah.",
+    "bucin": "Clue: turuti SEMUA permintaan Rani, berkali-kali, apa pun akibatnya.",
+    "darah": "Clue: Pos Ronda Rejoso, sore atau malam. Amarah pada Bapak yang meledak.",
+    "pundak": "Clue: kerja terus sampai energi habis, jarang makan, tidak pernah pulang ke rumah Ibu.",
+    "serumah": "Clue: setelah syukuran rumah impian, rumah itu bisa untuk lebih banyak orang. Ibu dan Dinda, misalnya.",
+    "singgah": "Clue: setelah syukuran, ingat dulu kamu tidur di emperan masjid kota. Anak desa lain butuh tempat singgah.",
+    "rantau": "Clue: setelah syukuran, titipkan rumah ke Ibu. Kota masih memanggil, kali ini berdua.",
+    "desa": "Clue: perbaiki semua isi rumah Ibu di Rejoso, jaga reputasi, lalu temui Pak Kades.",
+}
+
 MAIN2 = [
     ("Bab 2: Beban di Pundak", "Masuk kerja tiap hari & lunasi utang pinjol Bapak (HP: tombol H)."),
     ("Bab 3: Rani Minta Kepastian", "Temui Rani di Alun-Alun Bandung. Dia ingin bicara serius."),

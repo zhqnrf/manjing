@@ -1794,6 +1794,8 @@ def bar_jalan(scr, x, y, w, h, frac, t):
 # ------------------------------------------------------------------ galeri ending
 class GalleryScene(Scene):
     pilih = 0                     # diingat antar kunjungan (kembali dari menonton ke kartu yang sama)
+    atas = 0                      # baris teratas yang tampil (daftar bisa digulir)
+    BARIS = 6                     # baris kartu yang muat di layar
 
     def __init__(self, game):
         super().__init__(game)
@@ -1839,12 +1841,22 @@ class GalleryScene(Scene):
         text(scr, "GALERI ENDING", SW // 2, 18, 56, YELLOW, "center")
         text(scr, f"Terbuka {sum(1 for e in saga.ENDINGS if e[0] in got)} dari {len(saga.ENDINGS)}", SW // 2, 78, 28,
              CREAM, "center")
-        y = 122
+        n = len(saga.ENDINGS)
+        nbaris = (n + 1) // 2
+        baris = GalleryScene.pilih // 2                    # gulir supaya kartu terpilih selalu terlihat
+        if baris < GalleryScene.atas:
+            GalleryScene.atas = baris
+        elif baris >= GalleryScene.atas + self.BARIS:
+            GalleryScene.atas = baris - self.BARIS + 1
+        GalleryScene.atas = max(0, min(GalleryScene.atas, nbaris - self.BARIS))
+        atas = GalleryScene.atas
         for i, (eid, title, desc) in enumerate(saga.ENDINGS):
             ok = eid in got
+            b = i // 2 - atas
+            if not 0 <= b < self.BARIS:
+                continue
             x = 110 if i % 2 == 0 else SW // 2 + 20
-            if i % 2 == 0 and i:
-                y += 74
+            y = 122 + b * 80
             r = pygame.Rect(x, y, SW // 2 - 130, 68)
             sel = i == GalleryScene.pilih
             panel(scr, r, color=(70, 60, 30) if sel else ((40, 40, 70) if ok else (30, 30, 40)), alpha=240)
@@ -1854,9 +1866,20 @@ class GalleryScene(Scene):
                     pill(scr, pygame.Rect(r.right - 150, r.y + 8, 136, 26), (58, 158, 92), False)
                     text(scr, "OK: tonton", r.right - 82, r.y + 11, 20, WHITE, "center", shadow=False)
             text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 6, 27, YELLOW if ok else GREY)
-            for k, line in enumerate(wrap(desc if ok else "Belum terbuka. Coba pilihan lain dalam cerita.", 20,
-                                          r.w - 40)[:2]):
-                text(scr, line, r.x + 20, r.y + 34 + k * 16, 17, WHITE if ok else GREY)
+            ket = desc if ok else saga.CLUE.get(eid, "Belum terbuka. Coba pilihan lain dalam cerita.")
+            for k, line in enumerate(wrap(ket, 20, r.w - 40)[:2]):
+                text(scr, line, r.x + 20, r.y + 34 + k * 16, 17, WHITE if ok else (200, 190, 150))
+        if nbaris > self.BARIS:                            # penanda gulir
+            if atas > 0:
+                pygame.draw.polygon(scr, YELLOW, [(SW // 2 - 12, 114), (SW // 2 + 12, 114), (SW // 2, 104)])
+            if atas + self.BARIS < nbaris:
+                yb = 122 + self.BARIS * 80 - 4
+                pygame.draw.polygon(scr, YELLOW, [(SW // 2 - 14, yb), (SW // 2 + 14, yb), (SW // 2, yb + 12)])
+            tinggi = self.BARIS * 80 - 12
+            pygame.draw.rect(scr, (50, 50, 70), (SW - 70, 122, 8, tinggi), border_radius=4)
+            th = max(30, tinggi * self.BARIS // nbaris)
+            ty = 122 + (tinggi - th) * atas // max(1, nbaris - self.BARIS)
+            pygame.draw.rect(scr, YELLOW, (SW - 70, ty, 8, th), border_radius=4)
         if self.msg:
-            text(scr, self.msg, SW // 2, SH - 70, 24, ORANGE, "center")
-        text(scr, "Panah: pilih ending   Enter: tonton lagi   Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")
+            text(scr, self.msg, SW // 2, SH - 74, 24, ORANGE, "center")
+        text(scr, "Panah: pilih & gulir   Enter: tonton lagi   Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")
