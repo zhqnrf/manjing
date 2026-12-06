@@ -37,19 +37,31 @@ for gd in ("l", "p"):
     assert sc.menu.options[0][1] == "baju", sc.menu.options
     sc.menu.on_pick("baju")
     assert sc.menu and "TOKO BAJU" in sc.menu.title, sc.menu and sc.menu.title
-    vs = [o[1] for o in sc.menu.options]
-    assert "kaos_merah" in vs and "jaket_kulit" in vs
-    assert ("rok_batik" in vs) == (gd == "p") and ("peci" in vs) == (gd == "l") and ("hijab" in vs) == (gd == "p")
+    assert [o[1] for o in sc.menu.options][:3] == ["atas", "bawah", "aks"]
+    mal = gedung(sc, "jakarta", "mal")
+    semua = []
+    for sl in ("atas", "bawah", "aks"):
+        sc.menu.on_pick(sl)
+        assert sc.menu.title.endswith(baju.SLOT_NAMA[sl].upper()), sc.menu.title
+        assert len(sc.menu.options) <= 13, (sl, len(sc.menu.options))       # muat di layar
+        semua += [o[1] for o in sc.menu.options]
+        sc.menu.on_pick("kembali")
+        assert "TOKO BAJU" in sc.menu.title and " - " not in sc.menu.title
+    assert "kaos_merah" in semua and "jaket_kulit" in semua
+    assert ("rok_batik" in semua) == (gd == "p") and ("peci" in semua) == (gd == "l") and ("hijab" in semua) == (gd == "p")
+    sc.menu.on_pick("atas")
     jas = next(o for o in sc.menu.options if o[1] == "jas")
     assert not jas[2], "jas khusus manajer"
-    # beli jaket kulit -> langsung dipakai, uang berkurang, kembali ke toko
+    # beli jaket kulit -> langsung dipakai, uang berkurang, kembali ke kategori yang sama
     sc.menu.on_pick("jaket_kulit"); habis(sc)
     assert st["money"] == 3000000 - 600000
     assert data.PLAYER_LOOK["top"] == "jaket" and data.PLAYER_LOOK["shirt"] == (36, 32, 32)
-    assert sc.menu and "TOKO BAJU" in sc.menu.title
+    assert sc.menu and sc.menu.title.endswith("BAJU") and " - " in sc.menu.title
     assert "jaket_kulit" not in [o[1] for o in sc.menu.options]                 # sudah punya
+    baju.menu_toko(sc, mal, "bawah")
     sc.menu.on_pick("jeans"); habis(sc)
     assert data.PLAYER_LOOK["pants"] == (60, 90, 140) and data.PLAYER_LOOK["skirt"] is False
+    baju.menu_toko(sc, mal, "aks")
     sc.menu.on_pick("kacamata"); habis(sc)
     assert data.PLAYER_LOOK["glasses"]
     assert portrait.SPECS[portrait.PLAYER_KEY]["cloth"] == (36, 32, 32) and portrait.SPECS[portrait.PLAYER_KEY]["glasses"]
@@ -89,7 +101,7 @@ for gd in ("l", "p"):
     for _ in range(20):
         G.step([])
     sc.talk = None; sc.menu = None
-    baju.menu_toko(sc, {"id": "mal"})
+    baju.menu_toko(sc, {"id": "mal"}, "atas")
     assert next(o for o in sc.menu.options if o[1] == "jas")[2]
     sc.menu = None
     # Balikpapan: mal langsung ke butik

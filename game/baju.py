@@ -100,27 +100,42 @@ def pakai(st, iid):
     terapkan(st)
 
 
-def menu_toko(scene, b=None):
-    """Toko baju: beli (langsung dipakai) atau ganti baju yang sudah dimiliki."""
+def menu_toko(scene, b=None, slot=None):
+    """Toko baju: pilih kategori (Baju / Bawahan / Aksesori), beli (langsung dipakai), atau ganti baju."""
     from scenes import Menu
     import jabatan
     st = scene.st
     d = data(st)
     lv = jabatan.level(st) if st.get("job") else 0
-    opts = [("Ganti baju (lemari)", "lemari")]
-    for iid, slot, nama, harga, ubah, g, syarat in KATALOG:
-        if harga == 0 or not cocok(st, BY_ID[iid]) or iid in d["punya"]:
+    nama_toko = TOKO.get((b or {}).get("id") or (b or {}).get("b", {}).get("id"), "Toko Baju")
+    info = ["Dipakai: " + ringkas(st)]
+    if slot is None:                                       # halaman depan toko: kategori
+        def jual(sl):
+            return [k for k in KATALOG if k[1] == sl and k[3] and cocok(st, k) and k[0] not in d["punya"]]
+        opts = [(f"{SLOT_NAMA[sl]} ({len(jual(sl))} pilihan)", sl, bool(jual(sl))) for sl in ("atas", "bawah", "aks")]
+        opts += [("Ganti baju (lemari)", "lemari"), ("Selesai", "no")]
+
+        def pick0(v):
+            if v == "lemari":
+                menu_lemari(scene, lambda: menu_toko(scene, b))
+            elif v in SLOT_NAMA:
+                menu_toko(scene, b, v)
+        scene.menu = Menu(nama_toko.upper(), opts, pick0, lambda: None,
+                          info + ["Baju yang dibeli bisa diganti lagi di toko, rumah, atau kos."], width=1000)
+        return
+    opts = []
+    for iid, sl, nama, harga, ubah, g, syarat in KATALOG:
+        if sl != slot or harga == 0 or not cocok(st, BY_ID[iid]) or iid in d["punya"]:
             continue
         if syarat and lv < syarat:
             opts.append((f"{nama} ({rupiah(harga)}) - khusus Manajer ke atas", iid, False))
             continue
-        opts.append((f"[{SLOT_NAMA[slot]}] {nama} ({rupiah(harga)})", iid, st["money"] >= harga))
-    opts.append(("Selesai", "no"))
-    nama_toko = TOKO.get((b or {}).get("id") or (b or {}).get("b", {}).get("id"), "Toko Baju")
+        opts.append((f"{nama} ({rupiah(harga)})", iid, st["money"] >= harga))
+    opts.append(("Kembali", "kembali"))
 
     def pick(v):
-        if v == "lemari":
-            menu_lemari(scene, lambda: menu_toko(scene, b))
+        if v == "kembali":
+            menu_toko(scene, b)
             return
         it = BY_ID.get(v)
         if not it:
@@ -132,10 +147,9 @@ def menu_toko(scene, b=None):
         siapa = "Mbak Dayang" if "Balikpapan" in nama_toko else "Sari"
         scene.say([(siapa, "[senyum]Wah, cocok banget! Langsung dipakai ya, Kak?"),
                    ("", f"Kamu membeli {it[2]} ({rupiah(it[3])}) dan langsung memakainya.")],
-                  lambda: menu_toko(scene, b))
-    scene.menu = Menu(nama_toko.upper(), opts, pick, lambda: None,
-                      ["Dipakai: " + ringkas(st), "Baju yang dibeli bisa diganti lagi di toko, rumah, atau kos."],
-                      width=1060)
+                  lambda: menu_toko(scene, b, slot))
+    scene.menu = Menu(f"{nama_toko.upper()} - {SLOT_NAMA[slot].upper()}", opts, pick, lambda: menu_toko(scene, b),
+                      info + [f"Uang: {rupiah(st['money'])}"], width=1000)
 
 
 def menu_lemari(scene, lalu=None):

@@ -87,7 +87,19 @@ class Menu:
         lines = []
         for s in self.info:
             lines += wrap(s, 28, self.width - 60)
-        h = 90 + len(lines) * 26 + len(self.options) * 40
+        n = len(self.options)
+        muat = max(3, (SH - 70 - 90 - len(lines) * 26) // 40)      # pilihan yang muat di layar; sisanya digulir
+        if n > muat:
+            atas = getattr(self, "atas", 0)
+            if self.i < atas:
+                atas = self.i
+            elif self.i >= atas + muat:
+                atas = self.i - muat + 1
+            self.atas = atas = max(0, min(atas, n - muat))
+            tampil = range(atas, atas + muat)
+        else:
+            atas, tampil = 0, range(n)
+        h = 90 + len(lines) * 26 + len(tampil) * 40
         x = (SW - self.width) // 2
         y = getattr(self, "top", None) or (SH - h) // 2
         if getattr(self, "bottom", False):
@@ -101,7 +113,9 @@ class Menu:
             yy += 26
         if lines:
             yy += 8
-        for k, (label, value, ok) in enumerate(self.options):
+        y_opsi = yy
+        for k in tampil:
+            label, value, ok = self.options[k]
             sel = k == self.i
             col = ((30, 20, 30) if sel else WHITE) if ok else (110, 110, 120)
             if sel:
@@ -121,6 +135,18 @@ class Menu:
                 pygame.draw.rect(scr, tuple(min(255, v + 60) for v in bc), (bx + 10, yy + 4, bw - 20, 4), border_radius=2)
                 text(scr, bt, bx + bw // 2, yy + 6, 20, WHITE, "center", shadow=False)
             yy += 40
+        if n > len(tampil):                                          # penanda masih ada pilihan di atas/bawah
+            cx = x + self.width - 50
+            for naik, ada in ((True, atas > 0), (False, atas + len(tampil) < n)):
+                if not ada:
+                    continue
+                if naik:
+                    ujung, alas = y_opsi - 2, y_opsi + 14
+                else:
+                    ujung, alas = y_opsi + len(tampil) * 40 - 8, y_opsi + len(tampil) * 40 - 24
+                pygame.draw.polygon(scr, (20, 16, 30), [(cx - 15, alas), (cx + 15, alas), (cx, ujung)])
+                pygame.draw.polygon(scr, YELLOW, [(cx - 11, alas + (-1 if naik else 1)), (cx + 11, alas + (-1 if naik else 1)),
+                                                  (cx, ujung + (3 if naik else -3))])
 
 
 # ------------------------------------------------------------ latar cerita
