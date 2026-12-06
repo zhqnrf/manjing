@@ -744,11 +744,16 @@ class StreetScene(Scene):
                 self.narik_ojol(b)
             elif v == "dealer":
                 self.dealer()
+            elif v == "modif":
+                import modif
+                modif.bengkel(self)
         info = ["Bang Jali juga jual-beli motor & mobil bekas."]
         if own:
             info.append(f"Kendaraanmu: {own['name']}. Narik pakai motor sendiri: tanpa setoran, bayaran +25%.")
-        self.menu = Menu(b["name"].upper(), [("Narik ojol (-25 energi)", "narik"), ("Dealer motor & mobil", "dealer"),
-                                             ("Batal", "no")], pick, lambda: None, info)
+        opsi = [("Narik ojol (-25 energi)", "narik"), ("Dealer motor & mobil", "dealer")]
+        if own:
+            opsi.append(("Bengkel modif: cat, velg, knalpot, kirim pulang", "modif"))
+        self.menu = Menu(b["name"].upper(), opsi + [("Batal", "no")], pick, lambda: None, info)
 
     def dealer(self):
         """Beli/jual kendaraan pribadi (Bang Jali)."""
@@ -773,6 +778,7 @@ class StreetScene(Scene):
                 tukar = world.KENDARAAN[cur]["price"] // 2 if cur else 0
                 st["money"] -= k["price"] - tukar
                 st["kendaraan"] = kid
+                st["modif"] = {}
                 st["naik"] = True
                 self.sfx.play("coin")
                 save_game(st)
@@ -783,6 +789,7 @@ class StreetScene(Scene):
                 k = world.KENDARAAN[cur]
                 st["money"] += k["price"] // 2
                 st["kendaraan"] = None
+                st["modif"] = {}
                 st["naik"] = False
                 self.sfx.play("coin")
                 save_game(st)

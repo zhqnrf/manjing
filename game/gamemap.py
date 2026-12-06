@@ -195,6 +195,9 @@ class BigMap:
         self.scene = scene
         bs = scene.city["buildings"]
         near = min(range(len(bs)), key=lambda i: abs(bs[i]["x"] + bs[i]["w"] / 2 - scene.px))
+        wp = scene.st.get("waypoint")
+        if wp:
+            near = next((i for i, b in enumerate(bs) if b["id"] == wp[1]), near)
         self.i = near
 
     def update(self, inp, sfx):
@@ -215,7 +218,7 @@ class BigMap:
             else:
                 st["waypoint"] = [st["city"], b["id"]]
             sfx.play("select")
-        elif inp.p(pygame.K_BACKSPACE):
+        elif inp.p(pygame.K_BACKSPACE, pygame.K_g, pygame.K_DELETE):
             st["waypoint"] = None
         elif inp.p(pygame.K_p, pygame.K_ESCAPE, pygame.K_TAB):
             return True

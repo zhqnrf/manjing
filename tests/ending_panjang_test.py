@@ -37,6 +37,8 @@ for gd in ("l", "p"):
             import gender
             ujung = gender.tx(akhir)[-18:]
             assert any(ujung in t for t in teks), (gd, eid, ujung, teks[-2:])
+        if eid in ("rumah", "utuh", "berbakti", "pacaran"):
+            assert not any("ijab kabul" in t or "Enam bulan kemudian" in t for t in teks), (gd, eid)   # tidak nikah lagi
         if gd == "p":
             for t in teks:
                 assert G.state["gender"] == "p" and " Rani" not in t and "Laras" not in t, (eid, t)

@@ -268,3 +268,12 @@ EPILOG = {
          {"tokoh": ["Laras", "{N}", "Ibu", "Dinda"], "suasana": "senang"}),
     ],
 }
+
+
+def dobel(ln):
+    """Baris lama END_TEXT yang kini dobel dengan alur Bab 6: akad nikah (pemain sudah menikah sebelum membangun rumah)
+    dan pengumuman 'Enam/Delapan bulan kemudian rumah berdiri' (sudah diganti pembangunan bertahap + syukuran)."""
+    bg, _, tx = ln[0], ln[1], ln[2]
+    if bg == "masjid":
+        return True
+    return tx.startswith(("Enam bulan kemudian", "Delapan bulan kemudian")) or tx.startswith("Selamat datang di rumah kita")

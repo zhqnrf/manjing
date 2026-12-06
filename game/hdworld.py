@@ -409,11 +409,11 @@ def lamp_img():
     return s
 
 
-def car_img(v):
-    key = ("car", v)
+def car_img(v, col=None, velg=False, stiker=False):
+    key = ("car", v, col, velg, stiker)
     if key in _cache:
         return _cache[key]
-    col = [(206, 64, 64), (64, 120, 206), (236, 236, 236), (240, 196, 60)][v]
+    col = col or [(206, 64, 64), (64, 120, 206), (236, 236, 236), (240, 196, 60)][v]
     s = pygame.Surface((80, 56), pygame.SRCALPHA)
     pygame.draw.ellipse(s, (0, 0, 0, 70), (4, 40, 74, 14))
     pygame.draw.rect(s, sh(col, -50), (4, 22, 72, 22), border_radius=10)
@@ -422,9 +422,12 @@ def car_img(v):
     pygame.draw.rect(s, sh(col, -20), (16, 4, 46, 20), border_radius=9)
     pygame.draw.rect(s, (170, 214, 240), (20, 7, 18, 12), border_radius=5)
     pygame.draw.rect(s, (170, 214, 240), (42, 7, 16, 12), border_radius=5)
+    if stiker:
+        pygame.draw.rect(s, (250, 250, 250), (6, 30, 68, 3))
+        pygame.draw.rect(s, (30, 30, 34), (6, 34, 68, 2))
     for wx in (16, 62):
         pygame.draw.circle(s, (36, 36, 40), (wx, 44), 8)
-        pygame.draw.circle(s, (150, 150, 158), (wx, 44), 3)
+        pygame.draw.circle(s, (236, 190, 60) if velg else (150, 150, 158), (wx, 44), 5 if velg else 3)
     pygame.draw.rect(s, (255, 240, 170), (70, 26, 6, 5), border_radius=2)
     _cache[key] = s = _outline(s)
     return s
@@ -709,20 +712,22 @@ def draw_station_train(view, b, cx, cy, t):
 
 
 # ------------------------------------------------------------------ kendaraan pribadi pemain
-def ride_img(kind, d):
-    """Motor/mobil milik pemain dilihat dari samping (kiri/kanan) atau depan/belakang (atas/bawah)."""
+def ride_img(kind, d, gaya=None):
+    """Motor/mobil milik pemain dilihat dari samping (kiri/kanan) atau depan/belakang (atas/bawah).
+    gaya = (warna, velg, stiker) hasil modif di bengkel (modif.gaya)."""
     side = d in ("kiri", "kanan")
-    key = ("ride", kind, d)
+    key = ("ride", kind, d, gaya)
+    warna, velg, stiker = gaya or (None, False, False)
     if key in _cache:
         return _cache[key]
     if kind == "mobil":
         if side:
-            s = car_img(0).copy()
+            s = car_img(0, warna, velg, stiker).copy()
             if d == "kiri":
                 s = pygame.transform.flip(s, True, False)
         else:
             s = pygame.Surface((60, 56), pygame.SRCALPHA)
-            col = (206, 64, 64)
+            col = warna or (206, 64, 64)
             pygame.draw.ellipse(s, (0, 0, 0, 70), (4, 44, 52, 10))
             pygame.draw.rect(s, sh(col, -40), (6, 26, 48, 22), border_radius=8)
             pygame.draw.rect(s, col, (6, 20, 48, 22), border_radius=8)
@@ -740,14 +745,16 @@ def ride_img(kind, d):
                 pygame.draw.rect(s, (36, 36, 40), (wx, 42, 7, 10), border_radius=3)
             s = _outline(s)
     else:
-        col = (60, 110, 200)
+        col = warna or (60, 110, 200)
         if side:
             s = pygame.Surface((64, 44), pygame.SRCALPHA)
             pygame.draw.ellipse(s, (0, 0, 0, 70), (6, 36, 54, 8))
             for wx in (14, 50):
                 pygame.draw.circle(s, (34, 34, 38), (wx, 32), 9)
-                pygame.draw.circle(s, (160, 160, 168), (wx, 32), 4)
+                pygame.draw.circle(s, (236, 190, 60) if velg else (160, 160, 168), (wx, 32), 6 if velg else 4)
             pygame.draw.polygon(s, col, [(12, 26), (26, 16), (46, 16), (56, 24), (52, 30), (18, 30)])
+            if stiker:
+                pygame.draw.line(s, (250, 250, 250), (18, 26), (52, 22), 2)
             pygame.draw.polygon(s, sh(col, 40), [(26, 16), (46, 16), (44, 20), (28, 20)])
             pygame.draw.rect(s, (30, 30, 34), (22, 12, 22, 5), border_radius=2)            # jok
             pygame.draw.line(s, (90, 90, 96), (50, 18), (54, 6), 3)                          # setang
@@ -768,13 +775,13 @@ def ride_img(kind, d):
     return s
 
 
-def draw_ride(view, kind, x, y, d, t, moving):
+def draw_ride(view, kind, x, y, d, t, moving, gaya=None):
     """Gambar kendaraan di bawah kaki pemain (x, y = titik kaki di layar tampilan)."""
     if kind == "ontel":
         import lalin
         lalin.gambar_ontel(view, x, y + 10, d, t, moving)
         return
-    img = ride_img(kind, d)
+    img = ride_img(kind, d, gaya)
     bob = 1 if moving and (t // 3) % 2 else 0
     w, h = img.get_size()
     view.blit(img, (int(x - w // 2), int(y - h + 8 + bob)))

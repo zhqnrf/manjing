@@ -840,13 +840,18 @@ class IslandScene(citymod.StreetScene):
             return
         if self.inp.p(pygame.K_v):
             self.toggle_ride()
+        if self.inp.p(pygame.K_g) and st.get("waypoint"):
+            st["waypoint"] = None
+            self.toast("Tanda GPS dimatikan.")
         dx = (1 if self.inp.h(RIGHT) else 0) - (1 if self.inp.h(LEFT) else 0)
         dy = (1 if self.inp.h(DOWN) else 0) - (1 if self.inp.h(UP) else 0)
         run = self.inp.h(pygame.K_LSHIFT, pygame.K_RSHIFT)
         spd = 2.0 if run else 1.25
         kd = world.KENDARAAN.get(st.get("kendaraan") or "") if st.get("naik") else None
         if kd:
-            spd = (2.2 if st.get("city") == "desa" else kd["speed"]) + (0.5 if run else 0)   # desa: sepeda ontel
+            import modif
+            ontel = st.get("city") == "desa" and not modif.boleh_di_desa(st)
+            spd = (2.2 if ontel else kd["speed"] + modif.bonus_cepat(st)) + (0.5 if run else 0)   # desa: sepeda ontel
             if dx or dy:
                 st["flags"]["naik_hari"] = True
         if dx and dy:
@@ -1091,14 +1096,16 @@ class IslandScene(citymod.StreetScene):
                 lk, wx, wy, d, fr, mv = obj
                 img = hdpeople.person_view(lk, d, fr, mv)
                 ride = st.get("kendaraan") if (me and st.get("naik")) else None
-                if ride and st.get("city") == "desa":
-                    ride = "ontel"                            # di Desa Rejoso naik sepeda ontel
+                import modif
+                if ride and st.get("city") == "desa" and not modif.boleh_di_desa(st):
+                    ride = "ontel"                            # di Desa Rejoso naik sepeda ontel (kecuali kendaraan dikirim pulang)
+                gaya = modif.gaya(st) if ride in ("motor", "mobil") else None
                 fy = wy                                       # titik kaki asli (untuk kendaraan)
                 if ride:
                     import hdworld as hwk
                     side = d in ("kiri", "kanan")
                     if side or ride == "mobil":
-                        hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)
+                        hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv, gaya)
                     if ride == "mobil":
                         continue                              # pemain di dalam mobil
                     img = hdpeople.person_view(lk, d, 0, False)
@@ -1110,7 +1117,7 @@ class IslandScene(citymod.StreetScene):
                     view.blit(_hd_shadow(), (wx - cx - 16, wy - cy - 6))
                 view.blit(img, (wx - cx - 32, wy - cy - 102))
                 if ride in ("motor", "ontel") and d not in ("kiri", "kanan"):
-                    hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv)   # motor di depan kaki (tampak depan/belakang)
+                    hwk.draw_ride(view, ride, wx - cx, fy - cy, d, self.t, mv, gaya)   # motor di depan kaki (tampak depan/belakang)
                 if bau:                                       # ...dan lalat + uap bau
                     aktivitas.draw_bau(view, wx - cx, wy - cy - 100, self.t, bau)
             elif kind == "ayam":
@@ -1285,8 +1292,17 @@ def target_info(scene):
     wp = st.get("waypoint")
     if wp:
         b = isl.building_by_id(wp[1])
+        if b and b["city"] == st["city"]:
+            px, py = door_px(b)
+            if math.hypot(px - scene.x, py - scene.y) < 70:      # sudah sampai: tanda GPS selesai
+                st["waypoint"] = None
+                if hasattr(scene, "toast"):
+                    scene.toast("Sampai di " + b["b"]["name"] + ". Tanda GPS selesai.")
+                b = None
         if b:
-            return route_step(isl, st["city"], b, "Tanda GPS: " + b["b"]["name"])
+            return route_step(isl, st["city"], b, "Tanda GPS: " + b["b"]["name"] + "  [G] matikan")
+        if not b:
+            st["waypoint"] = None
     if st["flags"].get("lelah", 0) >= 7:                 # sakit parah: arahkan ke klinik/RS terdekat
         kl = [b for b in isl.buildings if b["type"] == "klinik"]
         if kl:
@@ -1531,6 +1547,9 @@ class BigIslandMap:
         self.list = sorted(scene.isl.buildings, key=lambda b: (world.CITY_ORDER.index(b["city"]), b["x"]))
         here = min(range(len(self.list)), key=lambda i: math.hypot(door_px(self.list[i])[0] - scene.x,
                                                                     door_px(self.list[i])[1] - scene.y))
+        wp = scene.st.get("waypoint")
+        if wp:                                            # ada tanda GPS: kursor langsung di situ, Enter = matikan
+            here = next((i for i, b in enumerate(self.list) if b["b"]["id"] == wp[1]), here)
         self.i = here
 
     def update(self, inp, sfx):
@@ -1546,8 +1565,9 @@ class BigIslandMap:
             wp = st.get("waypoint")
             st["waypoint"] = None if (wp and wp[1] == b["b"]["id"]) else [b["city"], b["b"]["id"]]
             sfx.play("select")
-        elif inp.p(pygame.K_BACKSPACE):
+        elif inp.p(pygame.K_BACKSPACE, pygame.K_g, pygame.K_DELETE):
             st["waypoint"] = None
+            sfx.play("select")
         elif inp.p(pygame.K_p, pygame.K_ESCAPE, pygame.K_TAB):
             return True
         return False
@@ -1609,5 +1629,5 @@ class BigIslandMap:
             row_y = iy + (n % 5) * 26
             gm.icon(scr, col_x + 10, row_y + 10, t_, 10)
             text(scr, name, col_x + 28, row_y, 22, CREAM)
-        text(scr, "Pilih tempat: Panah/WASD   Enter: pasang/hapus tanda GPS   P/Esc: tutup",
+        text(scr, "Pilih tempat: Panah/WASD   Enter: pasang/hapus GPS   G/Backspace: matikan GPS   P/Esc: tutup",
              r.x + 20, r.bottom - 34, 24, GREY)

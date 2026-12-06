@@ -110,7 +110,7 @@ for _ in range(400):
 d = G.next_scene or G.scene
 assert nama() == "DialogScene", nama()
 teks = " ".join(ln[2] for ln in d.lines)
-assert len(d.lines) >= 25 and "Tumpeng" in teks and "Lima tahun kemudian" in teks, (len(d.lines), teks[:200])
+assert len(d.lines) >= 20 and "Hari akad" not in teks and "Tumpeng" in teks and "Lima tahun kemudian" in teks, (len(d.lines), teks[:200])
 for _ in range(400):
     if nama() != "DialogScene":
         break

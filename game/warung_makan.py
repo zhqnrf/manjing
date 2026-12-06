@@ -184,7 +184,8 @@ def menu_warung(scene, b, kerja):
     if ayam_ok:
         opts += ayam.opsi_pasar(st)
     import sampingan
-    opts = [(lbl, v) for lbl, v in sampingan.opsi_warung(st, kota)] + opts
+    import misi_kota
+    opts = [(lbl, v) for lbl, v in sampingan.opsi_warung(st, kota) + misi_kota.opsi_warung(st, kota)] + opts
     opts.append(("Batal", None))
     info = ["Isi perut, dengar cerita orang, atau bantu jaga warung."]
     if ayam_ok:
@@ -200,6 +201,9 @@ def menu_warung(scene, b, kerja):
         elif v and v.startswith("sq_"):
             import sampingan
             sampingan.pilih(scene, v)
+        elif v and v.startswith("mk_"):
+            import misi_kota
+            misi_kota.pilih(scene, v)
         elif v:
             ayam.pilih_pasar(scene, v)
     scene.menu = Menu(b["name"].upper(), opts, pilih, lambda: None, info)

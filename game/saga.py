@@ -435,6 +435,8 @@ def new_day(st):
     bangun_rumah.new_day(st, ev, out)
     import sampingan
     sampingan.new_day(st, ev)
+    import misi_kota
+    misi_kota.new_day(st, ev)
     # kejadian acak
     if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
         ev.append("bapak_minta")
@@ -819,6 +821,10 @@ def run_event(scene, ev):
     if ev in rani_ev:
         rani_ev[ev](scene)
         return
+    if ev.startswith("mk_"):
+        import misi_kota
+        misi_kota.event(scene, ev)
+        return
     if ev.startswith("sq_"):
         import sampingan
         sampingan.event(scene, ev)
@@ -1031,12 +1037,18 @@ def at_pasar(scene, b):
     opts = [("Bantu Ibu jualan", "bantu", st["energy"] >= 20), ("Ngobrol dengan Ibu", "ngobrol")]
     import ayam
     opts += ayam.opsi_pasar(st)
+    import modif
+    opts += modif.opsi_pasar(st)
     if f.get("cincin_janji") and not f.get("cincin_tebus"):
         opts.insert(0, (f"Tebus cincin kawin Ibu di toko emas ({rupiah(CINCIN)})", "cincin", st["money"] >= CINCIN))
     opts.append(("Batal", "no"))
 
     def pick(v):
         if ayam.pilih_pasar(scene, v):
+            return
+        if v in ("ibu_jalan", "ibu_hadiah"):
+            import modif
+            modif.pilih_pasar(scene, v)
             return
         if v == "bantu":
             from minigames import WarungScene
@@ -1515,6 +1527,7 @@ def ending(scene, eid):
         lines = list(gender.JODOH_END)
     import bangun_rumah
     if eid in bangun_rumah.EPILOG:                # ending rumah: dibuka syukuran pindahan, ditutup epilog bertahun-tahun
+        lines = [ln for ln in lines if not bangun_rumah.dobel(ln)]   # akad & "enam bulan kemudian, rumah berdiri" sudah lewat
         lines = bangun_rumah.syukuran(st, eid) + lines[:-1] + bangun_rumah.EPILOG[eid] + lines[-1:]
     import ending_panjang                         # ending lain: babak bertahun-tahun kemudian
     lines = ending_panjang.sisip(eid, lines)
