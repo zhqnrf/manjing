@@ -504,10 +504,14 @@ class StreetScene(Scene):
             opts.insert(1, ("Masak sambal teri bareng Ibu", "masak"))
         if f.get("ibu_minta") and not f.get("kirim"):
             opts.append(("Kasih Ibu Rp 100.000 untuk adik", "give", st["money"] >= 100000))
+        import ayam
+        opts += ayam.opsi_rumah(st)
         opts += [("Simpan game", "save"), ("Batal", "no")]
 
         def pick(v):
-            if v == "sleep":
+            if v == "kandang":
+                ayam.menu_kandang(self)
+            elif v == "sleep":
                 self.sleep(0, 100, "rumah")
             elif v == "talk":
                 if st.get("mq", 0) == 0:
@@ -690,6 +694,19 @@ class StreetScene(Scene):
 
     def at_warung(self, b):
         st = self.st
+        import ayam
+        if st.get("city") != "desa" and st.get("city") in ayam.KALANGAN and not b.get("_ayam_lewat") and \
+                (st["flags"].get("ayam_kenal") or st.get("ayam") or st.get("kandang")):
+            opts = [("Jaga warung (kerja)", "kerja")] + ayam.opsi_pasar(st) + [("Batal", None)]
+
+            def pilih(v):
+                if v == "kerja":
+                    self.at_warung(dict(b, _ayam_lewat=True))
+                elif v:
+                    ayam.pilih_pasar(self, v)
+            self.menu = Menu(b["name"].upper(), opts, pilih, lambda: None,
+                             [f"Di {ayam.KALANGAN[st['city']]['tempat']} ada {ayam.KALANGAN[st['city']]['nama']}."])
+            return
         if not self.can_work(20):
             return
         from minigames import WarungScene

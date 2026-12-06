@@ -54,18 +54,19 @@ assert st["ayam"]["kuat"] == k0 + 1 and not pakan[2], (st["ayam"]["kuat"], pakan
 sc.menu = None
 print("2 beri jagung: kekuatan +1, sekali sehari: ok")
 
-# 3 kalangan: kenalan Kang Asep, lalu menu tanding
+# 3 kalangan Rejoso: kenalan raja kampung Bang Jali (Kang Asep sekarang di Balikpapan), lalu menu tanding
 ayam.di_kalangan(sc)
-assert sc.talk and any("Asep" in str(ln) for ln in sc.talk["lines"]), sc.talk
+assert sc.talk and any("Bang Jali" in str(ln) for ln in sc.talk["lines"]), sc.talk
+assert not any("Asep" in str(ln[0]) for ln in sc.talk["lines"]), sc.talk
 lewati_bicara()
 jalan()
 assert sc.menu and sc.menu.title == "KALANGAN AYAM REJOSO", sc.menu and sc.menu.title
 assert "Si Blirik" in sc.menu.options[0][0]
 sc.menu = None
-print("3 kalangan: kenalan Kang Asep, lawan pertama Si Blirik: ok")
+print("3 kalangan Rejoso: kenalan Bang Jali, lawan pertama Si Blirik: ok")
 
 # 4 kalahkan semua sampai Raja Kalangan (hasil tanding disimulasikan menang)
-for i, lw in enumerate(ayam.LAWAN):
+for i, lw in enumerate(ayam.KALANGAN["desa"]["lawan"]):
     st["slot"] = 0
     lw2, idx = ayam.lawan_berikut(st)
     assert lw2 is lw and idx == i, (lw2["ayam"], idx)
@@ -81,13 +82,13 @@ for i, lw in enumerate(ayam.LAWAN):
             if nm not in ("ResultScene", "DialogScene") and _ > 20:
                 break
     sc = G.scene if hasattr(G.scene, "isl") else sc
-assert st["flags"].get("raja_kalangan") and st["ayam"]["menang"] == 4, (st["flags"].get("raja_kalangan"), st["ayam"])
-print("4 kalahkan 3 jagoan + Kang Asep -> Raja Kalangan Rejoso: ok")
+assert "desa" in ayam.juara_kota(st) and st["ayam"]["menang"] == 5, (ayam.juara_kota(st), st["ayam"])
+print("4 kalahkan 4 jagoan + Bang Jali -> Raja Kalangan Rejoso: ok")
 
 # 5 minigame: ayam kuat bisa menang lawan pertama dengan main wajar
 hasil = []
 a = dict(st["ayam"], kuat=20)
-G.change(ayam.AduAyamScene(G, a, ayam.LAWAN[0], hasil.append))
+G.change(ayam.AduAyamScene(G, a, ayam.KALANGAN["desa"]["lawan"][0], hasil.append))
 for f in range(6000):
     s = G.scene
     if hasil:

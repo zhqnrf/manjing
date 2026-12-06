@@ -13,7 +13,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.25.10"
+APP_VERSION = "3.26.0"
 REPO = "zhqnrf/manjing"
 ANDROID = bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 ASSET = "Manjing.apk" if ANDROID else "Manjing.exe"
@@ -228,10 +228,21 @@ class Updater:
                 pass
             return False
         try:
-            subprocess.Popen([exe], cwd=d, close_fds=True, creationflags=0x00000008 | 0x00000200)
+            subprocess.Popen([exe], cwd=d, close_fds=True, creationflags=0x00000008 | 0x00000200,
+                             env=self.env_bersih())
         except OSError:
             return False
         return True
+
+    @staticmethod
+    def env_bersih():
+        """Lingkungan untuk membuka exe baru. Tanpa ini exe baru mewarisi _PYI_* dari game lama, mengira dirinya
+        proses anak, lalu memuat python314.dll dari folder _MEI milik game lama yang sudah dihapus
+        ('Failed to load Python DLL')."""
+        env = {k: v for k, v in os.environ.items()
+               if not (k.upper().startswith("_PYI_") or k.upper().startswith("_MEIPASS"))}
+        env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+        return env
 
     def install_and_restart(self):
         """Hanya untuk .exe: ganti file lalu buka ulang. Mengembalikan True kalau game harus keluar."""
@@ -272,7 +283,7 @@ class Updater:
             try:
                 subprocess.Popen(["cmd", "/c", bat], creationflags=flags, close_fds=True,
                                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                 stderr=subprocess.DEVNULL)
+                                 stderr=subprocess.DEVNULL, env=self.env_bersih())
                 return True
             except OSError:
                 continue

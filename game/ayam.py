@@ -1,8 +1,9 @@
-"""Adu ayam di kalangan belakang Pasar Desa Rejoso.
+"""Adu ayam: kalangan di setiap kota (Rejoso di belakang pasar, kota lain di belakang warung).
 
-Beli ayam jago di pasar desa, beri pakan tiap hari supaya kuat, lalu tanding persahabatan (tanpa taruhan,
-hadiah dari kas panitia) melawan tiga jagoan kampung. Setelah itu baru boleh menantang Kang Asep, sang Raja
-Kalangan, dan ayam andalannya Raja Brewok. Ayam peliharaan ikut berjalan di belakang pemain."""
+Beli ayam jago (tiap kota menjual jenis khasnya), beri pakan tiap hari supaya kuat, lalu tanding persahabatan
+(tanpa taruhan, hadiah dari kas panitia) melawan empat jagoan dan raja kalangan kota itu. Raja terakhir, Kang Asep
+dan Raja Brewok, ada di Balikpapan: hanya mau ditantang oleh juara semua kalangan lain.
+Hanya satu ayam yang dibawa (ikut berjalan di belakang pemain); sisanya dititipkan di kandang rumah Rejoso."""
 import math
 import random
 
@@ -17,20 +18,79 @@ JENIS = [
      "ekor": (40, 60, 44), "ket": "Murah, kuat sedang. Butuh banyak latihan."},
     {"id": "bangkok", "nama": "Ayam Bangkok", "harga": 450000, "kuat": 14, "warna": (52, 48, 56),
      "ekor": (30, 90, 70), "ket": "Mahal, badan tegap, pukulan berat."},
+    {"id": "sentul", "nama": "Ayam Sentul", "harga": 300000, "kuat": 12, "warna": (150, 150, 160),
+     "ekor": (60, 62, 74), "ket": "Jago abu-abu khas Ciamis. Lincah dan tahan banting."},
+    {"id": "saigon", "nama": "Ayam Saigon", "harga": 650000, "kuat": 16, "warna": (196, 120, 70),
+     "ekor": (50, 40, 34), "ket": "Badan besar, leher panjang. Pukulannya keras."},
+    {"id": "birma", "nama": "Ayam Birma", "harga": 800000, "kuat": 18, "warna": (214, 160, 60),
+     "ekor": (36, 70, 50), "ket": "Gesit dan cerdik, jarang kena pukul."},
+    {"id": "bali", "nama": "Ayam Bali", "harga": 500000, "kuat": 15, "warna": (236, 232, 220),
+     "ekor": (200, 150, 60), "ket": "Bulu putih keemasan, tenang tapi mematikan."},
+    {"id": "nunukan", "nama": "Ayam Nunukan", "harga": 700000, "kuat": 17, "warna": (190, 70, 40),
+     "ekor": (120, 40, 30), "ket": "Jago merah dari Kalimantan Utara. Kuat dan setia."},
+    {"id": "shamo", "nama": "Ayam Shamo", "harga": 1200000, "kuat": 20, "warna": (70, 40, 36),
+     "ekor": (30, 30, 34), "ket": "Raksasa tegak dari Jepang. Paling kuat, paling mahal."},
 ]
 PAKAN = 15000                 # jagung sekali sehari: kekuatan +1
-KUAT_MAX = 30
+KUAT_MAX = 40
 ENERGI_TANDING = 15
-LAWAN = [
-    {"pemilik": "Pak Darmo", "ayam": "Si Blirik", "kuat": 9, "hadiah": 50000, "warna": (200, 196, 186),
-     "ekor": (70, 70, 70)},
-    {"pemilik": "Cak Mat", "ayam": "Jalak Kuning", "kuat": 14, "hadiah": 100000, "warna": (232, 196, 90),
-     "ekor": (120, 80, 30)},
-    {"pemilik": "Bang Jali", "ayam": "Wido Hitam", "kuat": 19, "hadiah": 200000, "warna": (40, 36, 40),
-     "ekor": (20, 20, 24)},
-    {"pemilik": "Kang Asep", "ayam": "Raja Brewok", "kuat": 24, "hadiah": 500000, "warna": (170, 46, 36),
-     "ekor": (24, 70, 60), "raja": True},
-]
+
+
+def _l(pemilik, ayam, kuat, hadiah, warna, ekor, **lain):
+    return dict(pemilik=pemilik, ayam=ayam, kuat=kuat, hadiah=hadiah, warna=warna, ekor=ekor, **lain)
+
+
+# kalangan tiap kota: empat jagoan lalu raja kalangan kota itu. Kang Asep = raja terakhir (Balikpapan).
+# Hadiah sengaja kecil (kas panitia, bukan taruhan): adu ayam untuk gengsi, bukan cari uang.
+KALANGAN = {
+    "desa": {"nama": "Kalangan Rejoso", "tempat": "belakang Pasar Desa", "jual": ["kampung", "bangkok"],
+             "lawan": [_l("Pak Darmo", "Si Blirik", 7, 10000, (200, 196, 186), (70, 70, 70)),
+                       _l("Lek Gimin", "Kutilang", 9, 15000, (226, 120, 60), (60, 50, 40)),
+                       _l("Cak Mat", "Jalak Kuning", 12, 20000, (232, 196, 90), (120, 80, 30)),
+                       _l("Mas Paijo", "Gagak Ireng", 15, 30000, (30, 30, 36), (50, 40, 70)),
+                       _l("Bang Jali", "Wido Hitam", 19, 75000, (40, 36, 40), (20, 20, 24), raja=True)]},
+    "bandung": {"nama": "Kalangan Bandung", "tempat": "belakang warung", "jual": ["sentul"],
+                "lawan": [_l("Mang Ujang", "Si Jalu Ciamis", 13, 20000, (150, 150, 160), (60, 62, 74)),
+                          _l("Kang Ade", "Kasep", 15, 25000, (210, 150, 90), (70, 50, 40)),
+                          _l("Kang Dadang", "Hideung", 17, 30000, (34, 32, 38), (24, 60, 50)),
+                          _l("Teh Euis", "Si Geulis", 19, 40000, (236, 220, 200), (180, 120, 60)),
+                          _l("Abah Engkus", "Sentul Perak", 23, 100000, (196, 198, 208), (90, 92, 110), raja=True)]},
+    "jakarta": {"nama": "Kalangan Jakarta", "tempat": "belakang warung", "jual": ["saigon"],
+                "lawan": [_l("Bang Mamat", "Si Pitung", 16, 25000, (196, 120, 70), (50, 40, 34)),
+                          _l("Bang Somad", "Ondel", 18, 30000, (220, 80, 60), (240, 200, 80)),
+                          _l("Koh Ahong", "Naga Merah", 20, 40000, (200, 50, 40), (60, 30, 24)),
+                          _l("Mpok Ijah", "Si Kembang", 22, 50000, (240, 180, 190), (120, 60, 80)),
+                          _l("Bang Rojali", "Jawara Betawi", 26, 125000, (60, 44, 40), (180, 140, 40), raja=True)]},
+    "surabaya": {"nama": "Kalangan Surabaya", "tempat": "belakang warung", "jual": ["birma"],
+                 "lawan": [_l("Cak Kirun", "Arek Suroboyo", 19, 30000, (214, 160, 60), (36, 70, 50)),
+                           _l("Cak Mukidi", "Rujak Cingur", 21, 35000, (170, 100, 60), (80, 50, 30)),
+                           _l("Cak Sholeh", "Bledek Ijo", 23, 45000, (90, 110, 60), (30, 70, 40)),
+                           _l("Ning Sri", "Si Merak", 25, 55000, (60, 120, 150), (40, 90, 60)),
+                           _l("Pak Haji Mansur", "Macan Kenjeran", 29, 150000, (226, 150, 50), (40, 30, 26),
+                              raja=True)]},
+    "nusa": {"nama": "Kalangan Nusa Indah", "tempat": "belakang warung", "jual": ["bali"],
+             "lawan": [_l("Pak Made", "Si Bagus", 18, 30000, (236, 232, 220), (200, 150, 60)),
+                       _l("Pak Wayan", "Garuda Kecil", 20, 35000, (190, 140, 70), (90, 60, 30)),
+                       _l("Bli Komang", "Barong", 22, 45000, (190, 60, 40), (220, 180, 60)),
+                       _l("Bu Ketut", "Si Jegeg", 24, 55000, (250, 240, 230), (230, 190, 90)),
+                       _l("Pak Lalu", "Raja Segara", 28, 150000, (60, 110, 170), (30, 50, 90), raja=True)]},
+    "samarinda": {"nama": "Kalangan Samarinda", "tempat": "belakang warung", "jual": ["nunukan"],
+                  "lawan": [_l("Daeng Rahman", "Si Mahakam", 22, 35000, (190, 70, 40), (120, 40, 30)),
+                            _l("Pak Arif", "Tepian", 24, 45000, (150, 120, 80), (60, 50, 40)),
+                            _l("Pak Hasan", "Enggang Hitam", 26, 55000, (30, 28, 32), (230, 200, 120)),
+                            _l("Bu Aminah", "Si Anggrek", 28, 65000, (220, 160, 220), (110, 60, 120)),
+                            _l("Haji Udin", "Pesut Emas", 32, 200000, (230, 190, 90), (150, 100, 40), raja=True)]},
+    "balikpapan": {"nama": "Kalangan Balikpapan", "tempat": "belakang warung", "jual": ["shamo"],
+                   "lawan": [_l("Om Robert", "Si Baja", 25, 40000, (110, 110, 120), (40, 40, 46)),
+                             _l("Pak Gusti", "Bekantan", 27, 50000, (200, 120, 80), (90, 60, 40)),
+                             _l("Bang Togar", "Sigale", 29, 60000, (120, 60, 40), (40, 30, 30)),
+                             _l("Pak Yohanes", "Kilang Api", 31, 75000, (240, 120, 40), (60, 40, 30)),
+                             _l("Kang Asep", "Raja Brewok", 36, 500000, (170, 46, 36), (24, 70, 60),
+                                raja=True, asep=True)]},
+}
+KOTA_URUT = ["desa", "bandung", "jakarta", "surabaya", "nusa", "samarinda", "balikpapan"]
+LAWAN = KALANGAN["desa"]["lawan"] + [KALANGAN["balikpapan"]["lawan"][-1]]     # kompatibel: LAWAN[-1] = Kang Asep
+ASEP = KALANGAN["balikpapan"]["lawan"][-1]
 
 
 # ================================================================== gambar ayam jago
@@ -145,9 +205,36 @@ def ayamku(st):
     return st.get("ayam")
 
 
-def lawan_berikut(st):
-    i = st["flags"].get("kalangan_menang", 0)
-    return LAWAN[min(i, len(LAWAN) - 1)], i
+def kandang(st):
+    return st.setdefault("kandang", [])
+
+
+def menang_kota(st, kota):
+    """Jumlah lawan yang sudah dikalahkan di kalangan kota itu (simpanan lama: 'kalangan_menang' = Rejoso)."""
+    f = st["flags"]
+    k = f.setdefault("kalangan_kota", {})
+    if "desa" not in k and f.get("kalangan_menang"):
+        n = len(KALANGAN["desa"]["lawan"])
+        k["desa"] = n if f.get("raja_kalangan") else min(n - 1, f["kalangan_menang"])
+    return k.get(kota, 0)
+
+
+def juara_kota(st):
+    """Kota-kota yang raja kalangannya sudah dikalahkan."""
+    return [k for k in KOTA_URUT if menang_kota(st, k) >= len(KALANGAN[k]["lawan"])]
+
+
+def boleh_asep(st):
+    """Kang Asep hanya mau ditantang juara semua kalangan lain."""
+    jr = juara_kota(st)
+    return all(k in jr for k in KOTA_URUT if k != "balikpapan")
+
+
+def lawan_berikut(st, kota=None):
+    kota = kota if kota in KALANGAN else (st.get("city") if st.get("city") in KALANGAN else "desa")
+    ls = KALANGAN[kota]["lawan"]
+    i = menang_kota(st, kota)
+    return ls[min(i, len(ls) - 1)], i
 
 
 def beli(st, jenis_id, nama):
@@ -155,6 +242,7 @@ def beli(st, jenis_id, nama):
     st["money"] -= j["harga"]
     st["ayam"] = {"nama": nama, "jenis": j["id"], "kuat": j["kuat"], "warna": list(j["warna"]),
                   "ekor": list(j["ekor"]), "menang": 0, "kalah": 0, "pakan": -1}
+    st["flags"]["ayam_kenal"] = True
 
 
 def beri_pakan(st):
@@ -168,17 +256,24 @@ def beri_pakan(st):
 NAMA_AYAM = ["Jalu", "Si Gagah", "Kliwon", "Bledek", "Si Jambul"]
 
 
+def jual_di(kota):
+    return [j for j in JENIS if j["id"] in KALANGAN.get(kota, KALANGAN["desa"])["jual"]]
+
+
 def opsi_pasar(st):
-    """Pilihan tambahan di menu Pasar Desa."""
+    """Pilihan ayam di menu Pasar Desa (Rejoso) dan menu warung di kota lain."""
+    kota = st.get("city") if st.get("city") in KALANGAN else "desa"
     a = ayamku(st)
     out = []
+    murah = min(j["harga"] for j in jual_di(kota))
     if not a:
-        out.append(("Beli ayam jago (mulai Rp 150.000)", "ayam_beli", st["money"] >= JENIS[0]["harga"]))
+        out.append((f"Beli ayam jago (mulai {rupiah(murah)})", "ayam_beli", st["money"] >= murah))
     else:
+        out.append((f"Beli ayam jago lain (titipkan dulu {a['nama']} di kandang rumah Rejoso)", "ayam_beli", False))
         sudah = a.get("pakan") == st["day"]
         out.append((f"Beri jagung untuk {a['nama']} ({rupiah(PAKAN)})" + (" - sudah hari ini" if sudah else ""),
                     "ayam_pakan", st["money"] >= PAKAN and not sudah))
-        out.append(("Ke kalangan adu ayam (belakang pasar)", "kalangan", True))
+    out.append((f"Ke kalangan adu ayam ({KALANGAN[kota]['tempat']})", "kalangan", True))
     return out
 
 
@@ -203,8 +298,11 @@ def pilih_pasar(scene, v):
 def menu_beli(scene):
     from scenes import Menu
     st = scene.st
+    kota = st.get("city") if st.get("city") in KALANGAN else "desa"
+    dijual = jual_di(kota)
+    penjual = "Pak Darmo" if kota == "desa" else KALANGAN[kota]["lawan"][0]["pemilik"]
     opts = [(f"{j['nama']} - {rupiah(j['harga'])} (kekuatan {j['kuat']})", j["id"], st["money"] >= j["harga"])
-            for j in JENIS] + [("Batal", None)]
+            for j in dijual] + [("Batal", None)]
 
     def pick(v):
         if not v:
@@ -212,54 +310,132 @@ def menu_beli(scene):
         nama = NAMA_AYAM[(st["day"] + len(v)) % len(NAMA_AYAM)]
         beli(st, v, nama)
         scene.sfx.play("coin")
-        scene.say([("Pak Darmo", "[senyum]Pilihan bagus! Jago yang ini galak tapi nurut sama yang ngasih makan."),
-                   ("Pak Darmo", f"Mau dikasih nama apa? ...{nama}? Wah, cocok!"),
+        scene.say([(penjual, "[senyum]Pilihan bagus! Jago yang ini galak tapi nurut sama yang ngasih makan."),
+                   (penjual, f"Mau dikasih nama apa? ...{nama}? Wah, cocok!"),
                    ("", f"{nama} kini ikut ke mana pun kamu pergi (bisa dimatikan di Pengaturan). Beri jagung tiap hari di pasar."),
-                   ("", "Kalangan adu ayam ada di belakang pasar. Kang Asep, sang Raja Kalangan, biasa nongkrong di sana.")])
-    scene.menu = Menu("BELI AYAM JAGO", opts, pick, lambda: None, [j["ket"] for j in JENIS], width=900)
+                   ("", "Setiap kota punya kalangan adu ayam. Ayam lain bisa dititipkan di kandang rumah Rejoso.")])
+    scene.menu = Menu("BELI AYAM JAGO", opts, pick, lambda: None, [j["ket"] for j in dijual], width=900)
+
+
+def opsi_rumah(st):
+    """Pilihan kandang ayam di menu rumah Rejoso."""
+    if not (ayamku(st) or kandang(st)):
+        return []
+    return [(f"Kandang ayam ({len(kandang(st))} ekor di kandang)", "kandang", True)]
+
+
+def menu_kandang(scene):
+    """Titip ayam yang dibawa ke kandang, atau ambil/tukar ayam dari kandang (hanya satu yang dibawa)."""
+    from scenes import Menu
+    st = scene.st
+    a = ayamku(st)
+    kd = kandang(st)
+    hari = st["day"]
+    opts = []
+    if a:
+        opts.append((f"Titipkan {a['nama']} di kandang", "titip"))
+    for i, k in enumerate(kd):
+        aksi = "Tukar dengan" if a else "Bawa"
+        opts.append((f"{aksi} {k['nama']} ({nama_jenis(k)}, kekuatan {k['kuat']})", "ambil:%d" % i))
+    lapar = [k for k in kd if k.get("pakan") != hari]
+    if lapar:
+        opts.append((f"Beri jagung semua ayam di kandang ({rupiah(PAKAN * len(lapar))})", "pakan_kandang",
+                     st["money"] >= PAKAN * len(lapar)))
+    opts.append(("Batal", None))
+    info = ["Ayam yang dibawa: " + (f"{a['nama']} (kekuatan {a['kuat']})" if a else "tidak ada"),
+            "Hanya satu ayam yang bisa dibawa merantau. Yang lain aman di kandang rumah."]
+
+    def pick(v):
+        if v == "titip":
+            kd.append(st.pop("ayam"))
+            st["ayam"] = None
+            scene.toast(f"{a['nama']} masuk kandang. Ibu yang bantu jaga.")
+        elif v and v.startswith("ambil:"):
+            k = kd.pop(int(v.split(":")[1]))
+            if a:
+                kd.append(a)
+            st["ayam"] = k
+            scene.toast(f"{k['nama']} ikut denganmu" + (f", {a['nama']} istirahat di kandang." if a else "."))
+        elif v == "pakan_kandang":
+            for k in lapar:
+                st["money"] -= PAKAN
+                k["pakan"] = hari
+                k["kuat"] = min(KUAT_MAX, k["kuat"] + 1)
+            scene.toast(f"{len(lapar)} ayam di kandang makan jagung. Kekuatan masing-masing +1.")
+    scene.menu = Menu("KANDANG AYAM", opts, pick, lambda: None, info, width=1000)
+
+
+def nama_jenis(a):
+    return next((j["nama"] for j in JENIS if j["id"] == a.get("jenis")), "Ayam")
 
 
 def di_kalangan(scene):
     from scenes import Menu
     st = scene.st
     f = st["flags"]
+    f["ayam_kenal"] = True
+    kota = st.get("city") if st.get("city") in KALANGAN else "desa"
+    K = KALANGAN[kota]
+    raja = K["lawan"][-1]
+    kunci = "kalangan_kenal" if kota == "desa" else "kalangan_kenal_" + kota
     a = ayamku(st)
-    if not f.get("kalangan_kenal"):
-        f["kalangan_kenal"] = True
-        scene.say([("Kang Asep", "[senyum]Lho, anaknya Ibu penjual sayur, ya? Kenalkan, saya Asep. Orang sini manggil saya Raja Kalangan."),
-                   ("Kang Asep", "Di sini tanding persahabatan. Tidak ada taruhan, Pak Kades sudah wanti-wanti. Hadiahnya dari kas panitia."),
-                   ("Kang Asep", "Kalahkan dulu tiga jagoan kampung: Pak Darmo, Cak Mat, Bang Jali."),
-                   ("Kang Asep", "[ketawa]Baru boleh menantang Raja Brewok, ayam saya. Belum pernah kalah, lho!")],
-                  lambda: di_kalangan(scene))
+    if not f.get(kunci):
+        f[kunci] = True
+        if raja.get("asep"):
+            baris = [("Kang Asep", "[senyum]Lho, orang Rejoso? Saya juga lahir di Rejoso, merantau ke sini dua puluh tahun lalu."),
+                     ("Kang Asep", "Orang sini manggil saya Raja Kalangan Nusantara. Tanding persahabatan, tanpa taruhan."),
+                     ("Kang Asep", f"Kalahkan dulu {len(K['lawan']) - 1} jagoan di sini. "
+                                   "Lalu jadilah juara di SEMUA kalangan lain."),
+                     ("Kang Asep", "[ketawa]Baru boleh menantang Raja Brewok, ayam saya. Belum pernah kalah, lho!")]
+        else:
+            baris = [(raja["pemilik"], f"[senyum]Selamat datang di {K['nama']}! Saya {raja['pemilik']}, raja kalangan sini."),
+                     (raja["pemilik"], "Di sini tanding persahabatan. Tidak ada taruhan, hadiahnya kecil dari kas panitia."),
+                     (raja["pemilik"], f"Kalahkan dulu {len(K['lawan']) - 1} jagoan di sini, "
+                                       f"baru boleh menantang {raja['ayam']}, ayam saya."),
+                     ("", "Kabarnya raja terakhir, Kang Asep, ada di Kalangan Balikpapan.")]
+        scene.say(baris, lambda: di_kalangan(scene))
         return
-    lw, i = lawan_berikut(st)
+    lw, i = lawan_berikut(st, kota)
+    n = len(K["lawan"])
+    juara = i >= n
     opts = []
-    juara = f.get("raja_kalangan")
+    kunci_asep = lw.get("asep") and not juara and not boleh_asep(st)
     if a:
         siap = st["energy"] >= ENERGI_TANDING
         if juara:
-            opts.append((f"Tanding ulang lawan Kang Asep (hadiah {rupiah(100000)})", "ulang", siap))
+            opts.append((f"Tanding ulang lawan {raja['pemilik']} (latihan, tanpa hadiah)", "ulang", siap))
         else:
             label = ("TANTANG RAJA KALANGAN: " if lw.get("raja") else "Tanding: ") + \
                 f"{lw['ayam']} milik {lw['pemilik']} (kekuatan {lw['kuat']})"
-            opts.append((label, "tanding", siap))
+            opts.append((label, "tanding", siap and not kunci_asep))
     opts.append(("Batal", None))
+    if juara:
+        status = f"Kamu sudah Raja {K['nama']}!"
+    else:
+        status = f"Jagoan dikalahkan: {min(i, n - 1)}/{n - 1}" + (f" - giliran {raja['pemilik']}!" if i >= n - 1 else "")
     info = [f"Ayammu: {a['nama']}  kekuatan {a['kuat']}/{KUAT_MAX}  (menang {a['menang']}, kalah {a['kalah']})"
-            if a else "Kamu belum punya ayam jago. Beli dulu di pasar desa.",
-            f"Butuh {ENERGI_TANDING} energi. " + ("Kamu sudah Raja Kalangan Rejoso!" if juara else
-                                                   f"Jagoan dikalahkan: {min(i, 3)}/3" + (" - giliran Kang Asep!" if i >= 3 else ""))]
+            if a else "Kamu belum membawa ayam jago. Beli dulu, atau ambil dari kandang rumah Rejoso.",
+            f"Butuh {ENERGI_TANDING} energi. " + status]
+    if kunci_asep:
+        kurang = [KALANGAN[k]["nama"].replace("Kalangan ", "") for k in KOTA_URUT
+                  if k != "balikpapan" and k not in juara_kota(st)]
+        info.append("Kang Asep menunggu juara semua kalangan. Belum: " + ", ".join(kurang))
+    info.append(f"Gelar raja: {len(juara_kota(st))}/{len(KOTA_URUT)} kalangan")
 
     def pick(v):
         if v in ("tanding", "ulang"):
-            mulai(scene, LAWAN[-1] if v == "ulang" else lw, v == "ulang")
-    scene.menu = Menu("KALANGAN AYAM REJOSO", opts, pick, lambda: None, info, width=1000)
+            mulai(scene, raja if v == "ulang" else lw, v == "ulang")
+    scene.menu = Menu(K["nama"].upper().replace("KALANGAN", "KALANGAN AYAM"), opts, pick, lambda: None, info,
+                      width=1000)
 
 
 def mulai(scene, lw, ulang=False):
     st = scene.st
     st["energy"] = max(0, st["energy"] - ENERGI_TANDING)
     g = scene.game
-    g.change(AduAyamScene(g, st["ayam"], lw, lambda r: selesai(scene, lw, r, ulang)))
+    kota = st.get("city") if st.get("city") in KALANGAN else "desa"
+    g.change(AduAyamScene(g, st["ayam"], lw, lambda r: selesai(scene, lw, r, ulang),
+                          KALANGAN[kota]["nama"].upper()))
 
 
 def selesai(scene, lw, r, ulang):
@@ -272,26 +448,41 @@ def selesai(scene, lw, r, ulang):
     if r["menang"]:
         a["menang"] += 1
         a["kuat"] = min(KUAT_MAX, a["kuat"] + 1)          # makin berpengalaman
-        hadiah = 100000 if ulang else lw["hadiah"]
+        hadiah = 0 if ulang else lw["hadiah"]              # tanding ulang = latihan: tanpa uang & reputasi
         st["money"] += hadiah
-        st["rep"] += 1
+        st["rep"] += 0 if ulang else 1
+        kota = st.get("city") if st.get("city") in KALANGAN else "desa"
         if not ulang:
-            f["kalangan_menang"] = f.get("kalangan_menang", 0) + 1
-        if lw.get("raja") and not f.get("raja_kalangan"):
+            k = f.setdefault("kalangan_kota", {})
+            menang_kota(st, kota)
+            k[kota] = k.get(kota, 0) + 1
+            if kota == "desa":
+                f["kalangan_menang"] = k[kota]
+        if lw.get("asep") and not ulang and not f.get("raja_nusantara"):
+            f["raja_nusantara"] = True
             f["raja_kalangan"] = True
-            st["rep"] += 3
+            st["rep"] += 5
             from scenes import DialogScene
             g.change(DialogScene(g, [
-                ("pasar", "", f"Raja Brewok mundur, lalu lari ke pelukan Kang Asep. Penonton terdiam... lalu bersorak.",
+                ("pasar", "", "Raja Brewok mundur, lalu lari ke pelukan Kang Asep. Penonton terdiam... lalu bersorak.",
                  {"tokoh": ["Kang Asep", "{N}", "Pak Darmo", "Cak Mat"], "suasana": "senang", "mood": {"Kang Asep": "takut"}}),
-                ("pasar", "Kang Asep", "[kaget]Raja Brewok... kalah? Dua puluh tahun saya di kalangan ini, baru sekarang!"),
-                ("pasar", "Kang Asep", f"[ketawa]Hahaha! Hebat! Mulai hari ini, kamu dan {a['nama']} Raja Kalangan Rejoso!",
+                ("pasar", "Kang Asep", "[kaget]Raja Brewok... kalah? Dua puluh tahun saya di kalangan, baru sekarang!"),
+                ("pasar", "Kang Asep", f"[ketawa]Hahaha! Hebat! Anak Rejoso juga! Mulai hari ini, kamu dan {a['nama']} "
+                                       "Raja Kalangan Nusantara!",
                  {"tokoh": ["Kang Asep", "{N}", "Pak Darmo", "Cak Mat"], "suasana": "senang"}),
-                ("pasar", "", f"Hadiah {rupiah(hadiah)} dari kas panitia. Reputasi +4. Namamu jadi buah bibir se-Rejoso.")],
+                ("pasar", "", f"Hadiah {rupiah(hadiah)} dari kas panitia. Reputasi +6. Namamu jadi buah bibir se-Nusantara.")],
                 lambda: g.change(CityScene(g))))
             return
+        if lw.get("raja") and not ulang:
+            st["rep"] += 2
+            scene.result("RAJA KALANGAN!", [f"{a['nama']} mengalahkan {lw['ayam']} milik {lw['pemilik']}!",
+                                            f"Kamu kini Raja {KALANGAN[kota]['nama']}. Hadiah {rupiah(hadiah)}. Reputasi +3.",
+                                            f"Gelar raja: {len(juara_kota(st))}/{len(KOTA_URUT)}. "
+                                            "Raja terakhir, Kang Asep, menunggu di Balikpapan."])
+            return
         scene.result("MENANG!", [f"{a['nama']} mengalahkan {lw['ayam']} milik {lw['pemilik']}!",
-                                 f"Hadiah panitia {rupiah(hadiah)}. Reputasi +1."])
+                                 "Tanding latihan: tanpa hadiah." if ulang else
+                                 f"Hadiah kecil dari panitia {rupiah(hadiah)}. Reputasi +1."])
     else:
         a["kalah"] += 1
         scene.result("KALAH", [f"{a['nama']} kalah melawan {lw['ayam']}.",
@@ -347,9 +538,10 @@ class AduAyamScene(Scene):
     def track(self):
         return "gelut"
 
-    def __init__(self, game, ayam, lawan, done):
+    def __init__(self, game, ayam, lawan, done, spanduk="KALANGAN REJOSO"):
         super().__init__(game)
         self.done = done
+        self.spanduk = spanduk
         self.a = Petarung(ayam["nama"], ayam["kuat"], ayam["warna"], ayam["ekor"], 110, 1)
         self.b = Petarung(lawan["ayam"], lawan["kuat"], lawan["warna"], lawan["ekor"], 210, -1)
         self.lawan = lawan
@@ -435,7 +627,7 @@ class AduAyamScene(Scene):
         """Lawan komputer: mendekat, patuk, sesekali taji, menangkis saat diserang."""
         a = self.a
         jarak = abs(a.x - b.x)
-        pintar = b.kuat / 26
+        pintar = min(1.3, b.kuat / 26)
         kepak = False
         gerak = 0
         if a.pose in ("patuk", "taji") and jarak < 44:
@@ -537,7 +729,7 @@ class AduAyamScene(Scene):
             pygame.draw.line(scr, _campur(pucat, (90, 80, 70), 0.4), (px - 6, py - a * 0.4), (px + 6, py + a * 0.4), 1)
 
     def draw_ui_spanduk(self, scr):
-        text(scr, "KALANGAN REJOSO", 160 * S, 51 * S, 30, (250, 236, 190), "center", shadow=False)
+        text(scr, self.spanduk, 160 * S, 51 * S, 30, (250, 236, 190), "center", shadow=False)
 
     def bar(self, scr, x, y, w, frac, col):
         pygame.draw.rect(scr, (20, 18, 30), (x, y, w, 24), border_radius=12)

@@ -100,14 +100,33 @@ def at_teman(scene, b):
         scene.say([("", "Rumah Bayu sudah gelap. Dari dalam terdengar dengkuran keras."),
                    ("{N}", "(Masih sama kayak dulu. Besok saja ke sini.)")])
         return
-    opts = [("Ngobrol dengan Bayu", "talk"),
-            ("Mancing bareng di kali (-15 energi)", "mancing", st["energy"] >= 15 and st["slot"] < 3)]
+    import gender
+    if gender.is_p(st):                       # tokoh cewek: main dakon bareng Wulan di teras, bukan mancing
+        main = ("Main dakon bareng Bayu di teras (-10 energi)", "dakon", st["energy"] >= 10 and st["slot"] < 3)
+    else:
+        main = ("Mancing bareng di kali (-15 energi)", "mancing", st["energy"] >= 15 and st["slot"] < 3)
+    opts = [("Ngobrol dengan Bayu", "talk"), main]
     opts.append(("Batal", "no"))
     info = ["Sahabatmu sejak kecil. Tinggal dengan Mamaknya yang sakit."]
 
     def pick(v):
         if v == "talk":
             scene.say(talk(st))
+        elif v == "dakon":
+            g = scene.game
+
+            def mulai_dakon():
+                import gender
+                import world
+                from dakon import DakonScene
+                g.change(DakonScene(g, dakon_done(scene), gender.cast("Bayu"),
+                                    world.LOOKS.get(gender.cast("Bayu")), "MAIN DAKON BARENG " + gender.cast("Bayu").upper()))
+            if not f.get("bayu_dakon"):
+                f["bayu_dakon"] = True
+                scene.say([("Bayu", "[ketawa]Dakon? Ayo! Papannya masih ada, warisan Mbah. Bijinya kecik sawo."),
+                           ("Bayu", "Yang kalah nyapu teras, ya. Dulu kamu sering kalah, lho!")], mulai_dakon)
+            else:
+                mulai_dakon()
         elif v == "mancing":
             from minigames import TimingScene
             g = scene.game
@@ -125,6 +144,26 @@ def at_teman(scene, b):
             else:
                 start()
     scene.menu = Menu(b["name"].upper(), opts, pick, lambda: None, info)
+
+
+def dakon_done(scene):
+    def done(r):
+        st = scene.st
+        st["energy"] = max(0, st["energy"] - 10)
+        scene.next_slot()
+        a, b = r["skor"]
+        if r["menang"]:
+            hasil = "Kamu menang! Bayu manyun, lalu ngambil sapu buat nyapu teras."
+        elif r.get("seri"):
+            hasil = "Seri! Kalian nyapu teras berdua sambil ketawa."
+        else:
+            hasil = "Bayu menang! Kamu nyapu teras, Bayu ngeledek dari kursi."
+        st["flags"]["dakon_n"] = st["flags"].get("dakon_n", 0) + 1
+        import phone
+        phone.bump(st, "bayu", 8, "dakon")
+        scene.result("DAKON SELESAI", [f"Lumbungmu {a} biji, lumbung Bayu {b} biji.", hasil,
+                                        "Hati senang, rasanya seperti kecil lagi."])
+    return done
 
 
 def mancing_done(scene):
