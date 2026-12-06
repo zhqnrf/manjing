@@ -44,6 +44,8 @@ LAYOUT = {
     "FishingScene": {"pad": None, "ok": (1140, 560, 90), "back": None, "ok_label": "Tarik"},
     "TimingScene": {"pad": None, "ok": (1140, 560, 90), "back": None, "ok_label": "Tekan"},
     "TypingScene": {"pad": None, "ok": (1208, 170, 50), "back": None},
+    "AwasiTimScene": dict(KARTU, zona=4, ok=(1220, 470, 46)),
+    "RapatScene": dict(KARTU, zona=3, ok=(1220, 470, 46)),
     "FightScene": {"pad": (178, 548, 104), "ok": None, "back": (1214, 150, 40), "ikut": True,
                    "tombol": [("pukul", 1048, 604, 62, "Pukul", (K.K_f,), JINGGA),
                               ("tendang", 1188, 562, 62, "Tendang", (K.K_g,), BIRU),

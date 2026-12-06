@@ -82,7 +82,8 @@ def all_main(st):
 
 def base_salary(st):
     g = GAJI[world.COMPANIES[st["job"]]["tier"]]
-    return int(g * (1.3 if st["flags"].get("naik_jabatan") else 1.0))
+    import jabatan
+    return int(round(g * jabatan.kali(st) / 1000)) * 1000
 
 
 def job_building(st):
@@ -102,6 +103,10 @@ def job_scene(scene, job, done):
     """Minigame kerja sesuai pekerjaan. done(r) menerima r dengan kunci 'frac' (0..1)."""
     g = scene.game
     title, hint = JOBS[job]
+    import jabatan
+    js = jabatan.buat_scene(g, scene.st, done)      # Supervisor ke atas: tugas sesuai jabatan (awasi tim, rapat)
+    if js is not None:
+        return js
     from minigames import TimingScene
     if job == "barista":
         from minigames4 import CoffeeScene
@@ -282,15 +287,18 @@ def at_kantor(scene, b):
         return
     title, hint = JOBS[st["job"]]
     done_today = f.get("work_day") == st["day"]
-    opts = [("Masuk kerja (Pagi & Siang, -35 energi)", "kerja",
+    import jabatan
+    tg = {"awasi": " - awasi tim", "awasi_divisi": " - awasi divisi", "rapat": " - pimpin rapat"}.get(
+        jabatan.tugas(jabatan.level(st), st["day"]), "")
+    opts = [(f"Masuk kerja{tg} (Pagi & Siang, -35 energi)", "kerja",
              st["slot"] < 2 and st["energy"] >= 35 and not done_today)]
     if st.get("mq") == 14 and f.get("married") and st.get("kedai_help", 0) >= 6 and not f.get("rumah_ibu"):
         opts.append(("Resign & kelola kedai bersama Laras", "resign"))
     opts.append(("Resign dari pekerjaan ini", "keluar"))
     opts.append(("Batal", "no"))
-    info = [f"Minggu ini masuk {st.get('work_days', 0)}/5 hari. Total {st.get('work_total', 0)} hari kerja.",
-            f"Gaji pokok {rupiah(base_salary(st))}/minggu." + ("  (Sudah naik jabatan!)" if f.get('naik_jabatan') else
-                                                              "  Naik jabatan setelah 12 hari kerja.")]
+    info = [f"Jabatan: {jabatan.nama(st, world.COMPANIES[st['job']]['pos'])}. Gaji pokok {rupiah(base_salary(st))}/minggu.",
+            f"Minggu ini masuk {st.get('work_days', 0)}/5 hari. Total {st.get('work_total', 0)} hari kerja.",
+            jabatan.syarat_berikut(st)]
     if done_today:
         info.append("Hari ini kamu sudah masuk kerja.")
 
@@ -361,7 +369,8 @@ def work_done(scene, r):
         bau = False
     frac = r.get("frac", r["perfect"] / 12)
     frac = max(0.0, min(1.0, frac))
-    bonus = int(frac * 12) * 5000
+    import jabatan
+    bonus = int(int(frac * 12) * 5000 * jabatan.kali(st))      # bonus kinerja ikut naik bersama jabatan
     st["money"] += bonus + (r.get("money", 0) // 4 if "frac" in r else 0)
     lines = [f"Hari kerja selesai. Kinerja {int(frac * 100)}%.",
              f"Bonus kinerja {rupiah(bonus)}. Masuk minggu ini: {st['work_days']}/5 hari."]
@@ -372,9 +381,8 @@ def work_done(scene, r):
     if frac >= 0.75:
         st["rep"] += 1
         lines.append("Atasan memujimu di rapat. Reputasi +1")
-    if st["work_total"] >= 12 and not f.get("naik_jabatan"):
-        f["naik_jabatan"] = True
-        lines.append("NAIK JABATAN! Gaji pokok naik 30%. Kamu menelepon Ibu, dan Ibu menangis bangga.")
+    import jabatan
+    lines += jabatan.cek_naik(st, frac)
     scene.result("PULANG KERJA", lines)
 
 

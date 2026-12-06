@@ -385,6 +385,12 @@ def epilog(st, eid):
     out += modif.epilog(st)
     import rumah_ibu
     out += rumah_ibu.epilog(st)
+    import jabatan
+    lv = jabatan.level(st)
+    if lv >= jabatan.DIREKTUR:
+        out.append(("kantor", "", "Di kantor, namamu tertulis di pintu ruang direktur. Setiap ada pelamar dari desa, kamu sendiri yang mewawancarainya."))
+    elif lv >= 3:
+        out.append(("kantor", "", f"Kariermu terus menanjak sampai jadi {jabatan.JENJANG[lv][0]}. Ibu menyimpan kartu namamu di dompetnya."))
     if f.get("sq_tarno") == 3:
         out.append(("desa", "", "Agus akhirnya pulang dan menggarap sawah bapaknya. Kalau ketemu, dia selalu menepuk bahumu: \"Kamu yang nemuin aku.\""))
     if f.get("sq_buku") == 2:

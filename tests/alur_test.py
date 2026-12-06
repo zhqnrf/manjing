@@ -126,6 +126,10 @@ G.scene.talk = None
 G.state["flags"]["rumah_tahap"] = 5                  # Bab 6: rumah jadi -> syukuran
 saga.at_kavling(G.scene, {})
 th = G.scene.talk["then"]; G.scene.talk = None; th(); pick(0)
+if G.scene.talk:                                     # ending rumah bercabang: Laras bertanya, pilih cabang
+    th = G.scene.talk["then"]; G.scene.talk = None; th()
+if G.scene.menu and "MAU JADI APA" in G.scene.menu.title:
+    pick(0)
 for _ in range(40):
     G.step([])
 lewati_transisi()

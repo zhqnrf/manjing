@@ -1060,7 +1060,8 @@ class StreetScene(Scene):
             st["salary_day"] = st["day"] + 7
             st["zero_weeks"] = 0
             st["flags"].pop("kantor_1", None)
-            st["flags"].pop("naik_jabatan", None)
+            import jabatan
+            jabatan.reset(st)
             st["flags"].pop("nganggur", None)
             self.result("DITERIMA KERJA LAGI!", [f"Kamu diterima jadi {c['pos']} di {c['name']}.",
                                                  f"Gaji {rupiah(saga.GAJI[c['tier']])} per minggu, mulai dihitung dari besok.",

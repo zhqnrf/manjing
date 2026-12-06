@@ -748,7 +748,8 @@ class IslandScene(citymod.StreetScene):
         else:
             status, col = "Kantor tutup. Besok pagi masuk kerja.", (200, 200, 220)
         pay = st.get("salary_day")
-        label = f"{c['pos']} - {c['name']}   |   {status}" + (f"   |   Gajian hari ke-{pay}" if pay else "")
+        import jabatan
+        label = f"{jabatan.nama(st, c['pos'])} - {c['name']}   |   {status}" + (f"   |   Gajian hari ke-{pay}" if pay else "")
         w = font(24).size(label)[0] + 64
         chip = pygame.Surface((w, 34), pygame.SRCALPHA)
         pygame.draw.rect(chip, (10, 10, 30, 200), (0, 0, w, 34), border_radius=17)

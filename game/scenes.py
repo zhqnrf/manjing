@@ -1380,7 +1380,8 @@ HELP_PAGES = [
         "Cetak CV dan ikut kursus (ada ujian ngetik) untuk menaikkan Skill.",
         "Pusat Karir buka Pagi & Siang. Setelah diterima, kerja di gedung perusahaanmu sendiri.",
         "Barista meracik kopi: tahan 1-5 sampai garis resep, lalu Enter untuk menyajikan.",
-        "Gajian tiap 7 hari. Setelah 12 hari kerja, kamu naik jabatan.",
+        "Gajian tiap 7 hari. Rajin kerja & jaga reputasi: naik jabatan sampai Direktur, gaji terus naik.",
+        "Supervisor mengawasi tim, Manajer ke atas memimpin rapat: tiap jabatan tugasnya beda.",
     ]),
     ("HP & HUBUNGAN", (236, 90, 140), [
         "Tekan H atau klik ikon HP di pojok kiri bawah.",
