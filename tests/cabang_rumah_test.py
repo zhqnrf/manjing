@@ -49,6 +49,29 @@ for gd in ("l", "p"):
         if eid != "rumah":
             assert len(bangun_rumah.EPILOG[eid]) >= 8, eid
         dipakai.append(eid)
+    # "Nanti dulu": tidak tamat, rumah menunggu, syukuran bisa kapan saja
+    st = engine.new_state("Yudi", 1, 1)
+    st.update(gender=gd, city="desa", mq=15, day=80, slot=0, money=500000, job="bank", debt=0)
+    st["flags"].update(bab2=True, married=True, rani_putus=True, rumah_bangun=True, rumah_tahap=bangun_rumah.JADI)
+    gender.apply(st); G.state = st
+    G.change(city.CityScene(G))
+    for _ in range(20):
+        G.step([])
+    sc = G.scene
+    sc.talk = None; sc.menu = None
+    b = next(b for b in sc.isl.buildings if b["b"]["id"] == "kavling")
+    bangun_rumah.at_kavling(sc, b)
+    habis(sc)
+    assert [o[1] for o in sc.menu.options] == ["syukuran", "nanti"], sc.menu.options
+    sc.menu.on_pick("nanti")
+    habis(sc)
+    assert not st["flags"].get("rumah_jadi") and bangun_rumah.siap(st)
+    assert type(G.next_scene or G.scene).__name__ in ("CityScene", "IslandScene"), type(G.next_scene or G.scene).__name__
+    sc.menu = None
+    bangun_rumah.at_kavling(sc, b)                     # datang lagi: masih bisa syukuran
+    habis(sc)
+    assert sc.menu.title == "RUMAH SUDAH JADI"
+    sc.menu = None
     # jalur khusus tetap langsung tanpa pilihan
     sc = siapkan(gd, bapak_berubah=True)
     assert not sc.talk and type(G.next_scene or G.scene).__name__ == "TransisiEnding"

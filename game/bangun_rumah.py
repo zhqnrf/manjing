@@ -149,6 +149,10 @@ def at_kavling(scene, b):
     k = tahap(st)
     if k >= JADI:
         def pick(v):
+            if v == "nanti":
+                scene.say([("Ibu", "[senyum]Ya sudah, Nak. Rumahnya nggak ke mana-mana. Ibu yang jaga kuncinya."),
+                           ("", "Kapan pun siap, datang lagi ke Tanah Kavling untuk syukuran.")])
+                return
             if v == "syukuran":
                 f["rumah_jadi"] = True
                 eid = ending_rumah(st)
@@ -158,8 +162,11 @@ def at_kavling(scene, b):
                     ending(scene, eid)
         scene.say([("", "Rumah itu berdiri. Catnya masih wangi. Ibu menunggu di teras sambil memegang kunci."),
                    ("Ibu", "[nangis](terharu) Nak... ini rumah kita. Ayo, kita syukuran dulu sebelum masuk.")],
-                  lambda: _menu(scene, "RUMAH SUDAH JADI", [("Gelar syukuran pindahan", "syukuran")], pick,
-                                ["Ini akan menutup kisah rantaumu."]))
+                  lambda: _menu(scene, "RUMAH SUDAH JADI", [
+                      ("Gelar syukuran pindahan (TAMAT)", "syukuran"),
+                      ("Nanti dulu, masih mau merantau & kerja", "nanti")], pick,
+                      ["Syukuran akan menutup kisah rantaumu.",
+                       "Belum siap? Pilih 'Nanti dulu': rumah tetap menunggu, datang lagi kapan saja."]))
         return
     day = str(st["day"])
     sisa = max(0, (JADI * HARI_PER_TAHAP) - (st["day"] - f.get("rumah_mulai", st["day"])))

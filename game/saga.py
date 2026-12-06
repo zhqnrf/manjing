@@ -156,7 +156,7 @@ def objective(st):
     if mq == 14:
         import bangun_rumah
         if bangun_rumah.siap(st):
-            return "Rumah sudah jadi! Pulang ke Tanah Kavling, Desa Rejoso, untuk syukuran pindahan."
+            return "Rumah sudah jadi! Syukuran di Tanah Kavling, Desa Rejoso, kapan pun kamu siap (syukuran = tamat)."
         if bangun_rumah.sedang(st):
             k = bangun_rumah.tahap(st)
             return (f"Bab 6: rumah sedang dibangun. Tahap {k + 1}/{bangun_rumah.JADI + 1}: {bangun_rumah.TAHAP[k]}. "
