@@ -355,6 +355,8 @@ def side_quests(st):
     if f.get("beat_dimas_judi"):
         out.append(("Dimas", "Dimas terjerat judi online." + (" Dia sudah berhenti." if f.get("dimas_sembuh") else ""),
                     bool(f.get("dimas_sembuh") or f.get("dimas_kabur"))))
+    import sampingan
+    out += sampingan.side_quests(st)
     return out
 
 
@@ -375,6 +377,12 @@ def epilog(st, eid):
         out.append(("desa", "", "Setiap Lebaran, Pak Sarip dan Yusuf mampir membawa ikan asin. \"Dari tukang pos,\" kata Yusuf, tertawa."))
     if f.get("dinda_beasiswa"):
         out.append(("desa", "Dinda", "[senyum]Piala cerdas cermat itu masih Dinda pajang di ruang tamu. Di sebelahnya, foto Kakak."))
+    if f.get("sq_tarno") == 3:
+        out.append(("desa", "", "Agus akhirnya pulang dan menggarap sawah bapaknya. Kalau ketemu, dia selalu menepuk bahumu: \"Kamu yang nemuin aku.\""))
+    if f.get("sq_buku") == 2:
+        out.append(("desa", "", "Perpustakaan SD Rejoso sekarang dua lemari. Di sampul dalam buku-buku itu ada cap kecil: sumbangan perantau."))
+    if f.get("sq_rina") == 2:
+        out.append(("kota", "", "Teh Rina lulus. Di halaman ucapan terima kasih skripsinya, ada namamu."))
     if f.get("liburan"):
         out.append(("desa", "Ibu", "[senyum]Foto liburan di Nusa Indah Ibu cetak besar. Tiap tamu datang, Ibu ceritakan lagi dari awal."))
     return out

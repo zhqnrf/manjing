@@ -39,6 +39,13 @@ asli = saga.ending
 saga.ending = lambda scene, eid: akhir.append(eid)
 saga.at_kavling(sc, {})
 sc.menu.on_pick("bangun")
+assert not akhir                                    # Bab 6: rumah dibangun dulu, lalu syukuran
+import bangun_rumah
+st["flags"]["rumah_tahap"] = bangun_rumah.JADI
+sc.talk = None
+saga.at_kavling(sc, {})
+sc.talk["then"]()
+sc.menu.on_pick("syukuran")
 saga.ending = asli
 assert akhir == ["pacaran"], akhir
 assert "pacaran" in [e[0] for e in saga.ENDINGS]

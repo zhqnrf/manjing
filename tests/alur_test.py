@@ -71,6 +71,17 @@ def new_day():
         finish()
         if G.scene.menu:
             pick(0)
+        if scene() == "DiskotikScene":           # ajakan dugem acak dituruti: langsung pulang
+            d = G.next_scene or G.scene
+            d.done({"tagihan": d.tagihan, "pas": 0, "salah": 0, "pulang_awal": True, "jam": "22.30", "habis": False})
+            for _ in range(40):
+                if scene() != "ResultScene":
+                    break
+                tap(pygame.K_RETURN, 3)
+            G.change(city.CityScene(G))
+            for _ in range(10):
+                G.step([])
+            G.scene.talk = None
 
 
 # ---------------------------------------------------------------- 1. Rani: jujur -> besok putus
@@ -111,6 +122,10 @@ for _ in range(10):
 G.scene.talk = None
 G.state["money"] = saga.RUMAH + 10
 saga.at_kavling(G.scene, {}); pick(0)
+G.scene.talk = None
+G.state["flags"]["rumah_tahap"] = 5                  # Bab 6: rumah jadi -> syukuran
+saga.at_kavling(G.scene, {})
+th = G.scene.talk["then"]; G.scene.talk = None; th(); pick(0)
 for _ in range(40):
     G.step([])
 lewati_transisi()

@@ -574,8 +574,21 @@ print("menikah dengan Laras")
 st["money"] += 9000000
 go_to("kavling")
 pick("Bangun rumah")
+finish_talk()
+assert st["flags"].get("rumah_bangun") and scene() == "IslandScene", scene()
+import bangun_rumah
+for _ in range(12):                                  # Bab 6: rumah dibangun beberapa hari
+    st["day"] += 1
+    bangun_rumah.new_day(st, [], [])
+assert bangun_rumah.siap(st)
+go_to("kavling")
+for _ in range(10):
+    if G.scene.menu:
+        break
+    tap(pygame.K_RETURN, 2)
+pick("syukuran")
 lewati_transisi()
-for _ in range(40):
+for _ in range(80):
     if scene() != "DialogScene":
         break
     tap(pygame.K_RETURN, 2)

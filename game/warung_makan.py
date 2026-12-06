@@ -183,6 +183,8 @@ def menu_warung(scene, b, kerja):
                                                             or st.get("kandang"))
     if ayam_ok:
         opts += ayam.opsi_pasar(st)
+    import sampingan
+    opts = [(lbl, v) for lbl, v in sampingan.opsi_warung(st, kota)] + opts
     opts.append(("Batal", None))
     info = ["Isi perut, dengar cerita orang, atau bantu jaga warung."]
     if ayam_ok:
@@ -195,6 +197,9 @@ def menu_warung(scene, b, kerja):
             ngobrol(scene, b)
         elif v == "kerja":
             kerja()
+        elif v and v.startswith("sq_"):
+            import sampingan
+            sampingan.pilih(scene, v)
         elif v:
             ayam.pilih_pasar(scene, v)
     scene.menu = Menu(b["name"].upper(), opts, pilih, lambda: None, info)
@@ -258,6 +263,10 @@ def ngobrol(scene, b):
         lines.append(("warung", "", "Obrolan ringan bikin hati enteng. Energi +3.", adegan))
     else:
         lines.append(("warung", "", "Kalian ngobrol sebentar lagi, lalu kamu pamit.", adegan))
+    import sampingan
+    catat = sampingan.catat_ngobrol(st, kota)
+    if catat:
+        lines.append(("warung", "", "Sambil ngobrol kamu mengisi kuesioner Teh Rina. " + catat, adegan))
     g = scene.game
     from city import CityScene
     g.change(DialogScene(g, lines, lambda: g.change(CityScene(g))))

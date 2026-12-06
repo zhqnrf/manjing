@@ -145,6 +145,13 @@ def objective(st):
             need.append(f"kumpulkan {rupiah(NIKAH)}")
         return "Lamar Laras di kedai!" if not need else "Sebelum melamar: " + ", ".join(need) + "." + work
     if mq == 14:
+        import bangun_rumah
+        if bangun_rumah.siap(st):
+            return "Rumah sudah jadi! Pulang ke Tanah Kavling, Desa Rejoso, untuk syukuran pindahan."
+        if bangun_rumah.sedang(st):
+            k = bangun_rumah.tahap(st)
+            return (f"Bab 6: rumah sedang dibangun. Tahap {k + 1}/{bangun_rumah.JADI + 1}: {bangun_rumah.TAHAP[k]}. "
+                    f"Tetap kerja; kabar datang lewat HP.{work}")
         who = "Ibu" if f.get("rumah_ibu") else "kalian"
         if st["money"] < harga_rumah(st):
             return f"Tabung untuk rumah {who}: {rupiah(st['money'])} / {rupiah(harga_rumah(st))}.{work}"
@@ -165,6 +172,10 @@ def target(st):
         bekal = 0 if st["city"] == "desa" else story.ongkos(st["city"], "desa") + 50000   # jangan tiba dengan uang kurang
         if st["money"] >= CINCIN + bekal:
             return ("desa", "pasar", "Tebus cincin Ibu")
+    import bangun_rumah
+    if bangun_rumah.siap(st):                       # rumah jadi: pulang syukuran dulu
+        return ("desa", "kavling", "Syukuran rumah baru")
+    dibangun = bangun_rumah.sedang(st)
     working = st.get("job") and not f.get("resign")
     here = st["city"]
     day = str(st["day"])
@@ -175,9 +186,9 @@ def target(st):
     if here == "bandung" and buka and (mq == 11 or (mq == 12 and not f.get("laras_talk_" + day))
                                        or (mq == 13 and siap_lamar)):
         return ("bandung", "kedai", "Kedai Kue Laras")
-    if mq == 14 and here == "desa" and st["money"] >= harga_rumah(st):      # sudah di desa: bangun dulu, jangan balik kerja
+    if mq == 14 and not dibangun and here == "desa" and st["money"] >= harga_rumah(st):      # sudah di desa: bangun dulu, jangan balik kerja
         return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
-    if mq == 14 and here == "desa" and st["money"] >= harga_rumah(st) - KURANG_DIKIT and st["slot"] < 3:
+    if mq == 14 and not dibangun and here == "desa" and st["money"] >= harga_rumah(st) - KURANG_DIKIT and st["slot"] < 3:
         # tinggal sedikit lagi: cari kekurangannya di desa, jangan bolak-balik ke kota (ongkos habis di jalan)
         return ("desa", "sawah", f"Kurang {rupiah(harga_rumah(st) - st['money'])} lagi: bantu panen di desa")
     if working and st["slot"] < 2 and f.get("work_day") != st["day"]:
@@ -199,7 +210,12 @@ def target(st):
         return ("bandung", "kedai", "Kedai Kue Laras")
     if mq == 14:
         import story
-        if st["money"] >= harga_rumah(st) + story.ongkos(here, "desa") + 50000:     # cukup untuk rumah + ongkos pulang
+        import bangun_rumah
+        if bangun_rumah.siap(st):
+            return ("desa", "kavling", "Syukuran rumah baru")
+        if bangun_rumah.sedang(st):
+            pass                                   # rumah dibangun: tetap kerja (lihat di bawah)
+        elif st["money"] >= harga_rumah(st) + story.ongkos(here, "desa") + 50000:     # cukup untuk rumah + ongkos pulang
             return ("desa", "kavling", "Bangun rumah di Tanah Kavling")
         if f.get("resign"):                        # pengusaha kue: tabungan dari kedai
             return ("bandung", "kedai", "Kelola kedai, tabung untuk rumah")
@@ -408,17 +424,17 @@ def new_day(st):
     if mq >= 12 and r_.get("laras", 0) >= 60 and not f.get("beat_kebakaran"):
         f["beat_kebakaran"] = True
         ev.append("kebakaran")
-    if f.get("married") and not f.get("beat_hamil") and st["day"] >= f.get("married_day", 999) + 3:
-        f["beat_hamil"] = True
-        ev.append("hamil")
-    if f.get("married") and not f.get("beat_lebaran") and st["day"] >= f.get("married_day", 999) + 6:
-        f["beat_lebaran"] = True
-        ev.append("lebaran")
+    import rumah_tangga                    # masa awal nikah bertahap: bulan madu ... hamil (+15) ... ngidam
+    rumah_tangga.new_day(st, ev)
     if f.get("bapak_berubah_siap") and not f.get("beat_bapak_berubah") and mq >= 12:
         f["beat_bapak_berubah"] = True
         ev.append("bapak_berubah")
     import kisah
     kisah.new_day(st, since, ev, out)
+    import bangun_rumah
+    bangun_rumah.new_day(st, ev, out)
+    import sampingan
+    sampingan.new_day(st, ev)
     # kejadian acak
     if mq <= 13 and not f.get("bapak_pergi") and random.random() < 0.25:
         ev.append("bapak_minta")
@@ -802,6 +818,18 @@ def run_event(scene, ev):
                "rani_pinjol": rani_pinjol, "rani_cemburu": rani_cemburu}
     if ev in rani_ev:
         rani_ev[ev](scene)
+        return
+    if ev.startswith("sq_"):
+        import sampingan
+        sampingan.event(scene, ev)
+        return
+    if ev.startswith("rumah_"):
+        import bangun_rumah
+        bangun_rumah.event(scene, ev)
+        return
+    if ev in ("bulan_madu", "ribut_uang", "mertua", "ngidam"):
+        import rumah_tangga
+        rumah_tangga.event(scene, ev)
         return
     if ev == "end_bucin":
         import akhir
@@ -1229,12 +1257,28 @@ def propose(scene):
     g.change(DialogScene(g, lines, lambda: g.change(CityScene(g))))
 
 
+def ending_rumah(st):
+    """Ending yang didapat saat syukuran rumah selesai, sesuai jalan cerita."""
+    f = st["flags"]
+    if f.get("rumah_ibu"):
+        return "pacaran" if f.get("tetap_pacaran") else "berbakti"
+    if f.get("resign"):
+        return "juragan"
+    if f.get("bapak_berubah"):
+        return "utuh"
+    return "rumah"
+
+
 def at_kavling(scene, b):
     from scenes import Menu
     st = scene.st
     f = st["flags"]
+    import bangun_rumah
     if f.get("rumah_jadi"):
         scene.say([("", "Rumah kecil bercat kuning itu berdiri kokoh.")])
+        return
+    if bangun_rumah.sedang(st):                    # Bab 6: rumah sedang dibangun / siap syukuran
+        bangun_rumah.at_kavling(scene, b)
         return
     if st.get("mq", 0) < 14:
         scene.say([("", "Sebidang tanah kosong dengan papan: \"DIJUAL - hubungi Pak Kades\"."),
@@ -1244,15 +1288,7 @@ def at_kavling(scene, b):
     def pick(v):
         if v == "bangun":
             st["money"] -= harga_rumah(st)
-            f["rumah_jadi"] = True
-            if f.get("rumah_ibu"):
-                ending(scene, "pacaran" if f.get("tetap_pacaran") else "berbakti")
-            elif f.get("resign"):
-                ending(scene, "juragan")
-            elif f.get("bapak_berubah"):
-                ending(scene, "utuh")
-            else:
-                ending(scene, "rumah")
+            bangun_rumah.mulai(scene)               # tidak langsung tamat: dibangun bertahap, lalu syukuran
     who = "untuk Ibu" if f.get("rumah_ibu") else "untuk keluarga kecilmu"
     scene.menu = Menu("TANAH KAVLING", [(f"Bangun rumah {who} ({rupiah(harga_rumah(st))})", "bangun", st["money"] >= harga_rumah(st)),
                                         ("Batal", "no")], pick, lambda: None,
@@ -1496,6 +1532,9 @@ def ending(scene, eid):
     if eid == "jodoh":
         import gender
         lines = list(gender.JODOH_END)
+    import bangun_rumah
+    if eid in bangun_rumah.EPILOG:                # ending rumah: dibuka syukuran pindahan, ditutup epilog bertahun-tahun
+        lines = bangun_rumah.syukuran(st, eid) + lines[:-1] + bangun_rumah.EPILOG[eid] + lines[-1:]
     extra = kisah.epilog(st, eid)
     if extra:
         lines = lines[:-1] + extra + lines[-1:] if len(lines) > 1 else lines + extra

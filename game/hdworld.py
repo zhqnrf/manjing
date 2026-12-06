@@ -255,7 +255,8 @@ class HDWorld:
             view.blit(img, (obj["x"] * TS - ox - cx, obj["y"] * TS - oy - cy))
         elif kind == "kavling":
             b = obj
-            if STATE.get("flags", {}).get("rumah_jadi"):
+            fl = STATE.get("flags", {})
+            if fl.get("rumah_jadi") or fl.get("rumah_bangun"):
                 house = dict(b)
                 house["type"] = "rumah"
                 house["roof"] = "merah"
@@ -263,7 +264,23 @@ class HDWorld:
                 if key not in self.bsurf:
                     self.bsurf[key] = draw_building(house)
                 img, ox, oy, _ = self.bsurf[key]
-                view.blit(img, (b["x"] * TS - ox - cx, b["y"] * TS - oy - cy))
+                x0, y0 = b["x"] * TS - ox - cx, b["y"] * TS - oy - cy
+                k = 5 if fl.get("rumah_jadi") else min(5, fl.get("rumah_tahap", 0))
+                if k >= 5:
+                    view.blit(img, (x0, y0))
+                else:                                   # sedang dibangun: naik dari bawah + perancah bambu
+                    isi = img.get_bounding_rect()       # bagian bergambar (tanpa ruang transparan)
+                    w, bawah = img.get_width(), isi.bottom
+                    tinggi = int(isi.height * (0.05, 0.12, 0.3, 0.62, 1.0)[k])   # fondasi, dinding, atap, cat
+                    view.blit(img, (x0, y0 + bawah - tinggi), (0, bawah - tinggi, w, tinggi))
+                    bambu = (176, 140, 80)
+                    xa, xb = x0 + isi.left, x0 + isi.right
+                    for bx in range(xa + 6, xb - 4, max(24, isi.width // 5)):
+                        pygame.draw.line(view, bambu, (bx, y0 + bawah), (bx, y0 + bawah - tinggi - 18), 3)
+                    for by in range(y0 + bawah - 14, y0 + bawah - tinggi - 18, -26):
+                        pygame.draw.line(view, bambu, (xa + 4, by), (xb - 4, by), 2)
+                    for i in range(6):                  # tumpukan bata
+                        pygame.draw.rect(view, (178, 70, 50), (xa - 30 + (i % 3) * 9, y0 + bawah - 8 - (i // 3) * 6, 8, 5))
             else:
                 sx, sy = (b["x"] + b["w"] / 2) * TS - cx, (b["y"] + 2) * TS - cy
                 pygame.draw.rect(view, (120, 84, 54), (sx - 3, sy, 6, 46))
