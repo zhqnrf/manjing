@@ -46,18 +46,17 @@ def kembali_ke_peta():
     sc.talk = None
 
 
-# 0 pemain baru: warung kota langsung kerja (tanpa menu ayam)
+# 0 pemain baru: menu warung kota tanpa pilihan ayam (makan, ngobrol, kerja)
 sc.at_warung(warung("bandung"))
-assert sc.menu is None and type(G.next_scene or G.scene).__name__ in ("WarungScene", "IslandScene"), sc.menu
-G.next_scene = None
-sc.talk = None
-print("0 belum kenal ayam: warung langsung kerja: ok")
+assert [o[1] for o in sc.menu.options] == ["makan", "ngobrol", "kerja", None], sc.menu.options
+sc.menu = None
+print("0 belum kenal ayam: menu warung tanpa pilihan ayam: ok")
 
 # 1 kenal ayam -> menu warung kota punya pilihan ayam; beli jenis khas kota (Sentul di Bandung)
 st["flags"]["ayam_kenal"] = True
 sc.at_warung(warung("bandung"))
 ids = [o[1] for o in sc.menu.options]
-assert ids[0] == "kerja" and "ayam_beli" in ids and "kalangan" in ids, ids
+assert "kerja" in ids and "ayam_beli" in ids and "kalangan" in ids, ids
 sc.menu.on_pick("ayam_beli")
 assert sc.menu.title == "BELI AYAM JAGO" and [o[1] for o in sc.menu.options] == ["sentul", None], sc.menu.options
 sc.menu.on_pick("sentul")

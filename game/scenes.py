@@ -209,7 +209,7 @@ def _place(name):
 
 
 for _n in ("kedai", "masjid", "kantor", "kos", "kapal", "gedung", "rumah_baru", "juragan", "kontrakan",
-           "rs", "makam", "rusak", "penjara", "pasar", "gudang", "dapur", "kafe", "klinik", "balai"):
+           "rs", "makam", "rusak", "penjara", "pasar", "gudang", "dapur", "kafe", "klinik", "balai", "warung"):
     BACKGROUNDS[_n] = _place(_n)
 
 # ---- suasana adegan: ekspresi tokoh yang TIDAK sedang bicara ikut isi cerita
@@ -293,7 +293,8 @@ class DialogScene(Scene):
                "juragan": (204, 134, 152), "kontrakan": (196, 140, 152), "rs": (218, None, 150),
                "makam": (226, None, 152), "rusak": (190, 150, 150), "penjara": (None, 168, 150),
                "pasar": (200, 142, 152), "gudang": (204, 140, 152), "dapur": (200, 140, 152),
-               "kafe": (202, 140, 152), "klinik": (204, 140, 152), "balai": (200, 140, 152)}
+               "kafe": (202, 140, 152), "klinik": (204, 140, 152), "balai": (200, 140, 152),
+               "warung": (196, 136, 152)}
     DEFAULT_PARTNER = {"desa": "Ibu", "rs": "Ibu", "kantor": "HRD", "kontrakan": "Bu Wati", "rumah_baru": "Ibu"}
     EXTRAS = {"masjid": [("Pak Kades", 40, 1), ("Ustadz Hasan", 282, -1)],
               "makam": [("Ibu", 94, 1)], "rusak": [("Polisi", 118, 1)]}

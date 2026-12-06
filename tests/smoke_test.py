@@ -365,6 +365,9 @@ finish_talk()
 assert st["mq"] in (4, 5), st["mq"]
 st.update(slot=0, energy=100)
 go_to("warung_bdg")
+assert G.scene.menu and [o[1] for o in G.scene.menu.options][:3] == ["makan", "ngobrol", "kerja"], G.scene.menu
+G.scene.menu.i = 2                                 # menu warung: Jaga warung (kerja)
+tap(pygame.K_RETURN, 4)
 finish_talk()
 assert scene() == "WarungScene", scene()
 frames(500)
@@ -740,10 +743,12 @@ finish_talk()
 for k in range(3):
     G.state["day"] += 1
     go_to("kafe_pantai")
-    pick("Ngobrol")
+    pick("Mbak Ayu:")                             # menu warung -> menu Mbak Ayu
+    pick("Ngobrol dengan Mbak Ayu")
     finish_talk()
 assert G.state["flags"]["ayu_n"] == 3
 go_to("kafe_pantai")
+pick("Mbak Ayu:")
 pick("liburan")
 finish_talk()
 assert G.state["flags"].get("liburan")
