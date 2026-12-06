@@ -77,10 +77,27 @@ def settle():
     frames(12)
 
 
+def keluar_diskotik():
+    """Ajakan dugem Rani yang muncul acak lalu dituruti -> diskotik: pulang duluan, tutup layar hasil."""
+    for _ in range(6):
+        if scene() != "DiskotikScene":
+            return
+        sc = G.scene
+        if not sc.selesai:
+            tap(pygame.K_ESCAPE, 2)
+            tap(pygame.K_ESCAPE, 45)
+        tap(pygame.K_RETURN, 14)
+        if scene() == "ResultScene":
+            frames(35)
+            tap(pygame.K_RETURN, 14)
+
+
 def finish_talk():
     for _ in range(80):
         sc = G.scene
-        if scene() == "IslandScene" and sc.talk:
+        if scene() == "DiskotikScene":
+            keluar_diskotik()
+        elif scene() == "IslandScene" and sc.talk:
             tap(pygame.K_RETURN, 1)
             tap(pygame.K_RETURN, 1)
         elif scene() == "DialogScene":
@@ -109,6 +126,7 @@ def ride():
 
 
 def confirm_result():
+    keluar_diskotik()
     skip_sky()
     if scene() == "ResultScene":
         frames(35)
@@ -118,6 +136,7 @@ def confirm_result():
 def go_to(bid):
     """Pindah ke depan pintu tempat (teleport, seperti jalan kaki ke sana) lalu tekan E."""
     import island
+    keluar_diskotik()
     assert scene() == "IslandScene", scene()
     isl = island.get_island()
     b = isl.building_by_id(bid)

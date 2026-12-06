@@ -192,6 +192,12 @@ RANI_LINES += ["Temenku dilamar pakai mobil hias. Kamu kapan, Sayang?",
                "Kamu kok jarang telepon? Sibuk banget sama keluargamu, ya.",
                "Aku sayang kamu. Tapi aku juga butuh kepastian.",
                "Story-ku sepi. Temen-temen pada posting sama pacarnya. Kita kapan?"]
+RANI_LINES_COWO = ["Motornya Dimas udah pakai knalpot racing. Punyaku kapan, Sayang?",
+                   "Beliin rokok dong, sebungkus aja. Nanti aku ganti.",
+                   "Aku mau ganti velg. Kamu kan gajinya lumayan.",
+                   "Malam ini nongkrong sama anak-anak motor. Transferin bensin, ya.",
+                   "Kamu kok jarang telepon? Sibuk banget sama keluargamu, ya.",
+                   "Aku sayang kamu. Tapi temen-temenku bilang kamu pelit."]
 LARAS_RANDOM = ["Hari ini kedai ramai! Ada pesanan 50 kotak buat arisan.",
                 "Aku baca pesanmu sambil senyum-senyum sendiri, lho.",
                 "Nggak apa-apa nggak punya banyak uang. Yang penting jujur dan mau berjuang.",
@@ -653,7 +659,8 @@ class Phone:
             f["chat_rani_" + day] = True
             r_ = saga.rel(st)
             r_["rani"] = r_.get("rani", 45) + 2
-            reply = random.choice(RANI_LINES)
+            import gender
+            reply = random.choice(RANI_LINES_COWO if gender.is_p(st) else RANI_LINES)
         elif who == "Laras":
             import saga
             f["chat_laras_" + day] = True

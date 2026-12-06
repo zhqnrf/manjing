@@ -30,6 +30,14 @@ SENTENCES_P = [
     ("Aku capek sama cowok yang nggak punya masa depan", "Aku capek sama cewek yang nggak punya masa depan"),
     ("bersama lelaki berjam tangan emas", "bersama perempuan bergaun mahal"),
     ("Pacar temenku aja beliin HP baru", "Pacar temenku aja dibeliin HP baru sama cowoknya"),
+    ("Mbak, saya cuma melayani pembeli", "Mas Reza, saya cuma melayani pembeli"),     # Bagas ke Reza
+    # tokoh cewek tidak melamar: dia yang dilamar Bagas (lihat propose_lines_p)
+    ("LAMAR LARAS (", "TERIMA LAMARAN LARAS ("),
+    ("Lamar Laras di kedai!", "Temui Laras di kedai: dia mau melamarmu!"),
+    ("Sebelum melamar: ", "Sebelum dilamar: "),
+    ("Misi baru: Melamar Laras!", "Misi baru: Dilamar Laras!"),
+    ("Bab 4: Melamar Laras", "Bab 4: Dilamar Laras"),
+    ("lalu lamar Laras di kedai.", "lalu temui Laras di kedai, dia mau melamarmu."),
 ]
 _WORDS_P = [
     (re.compile(r"\bRani\b"), "Reza"),
@@ -43,6 +51,7 @@ _WORDS_P = [
     (re.compile(r"\bBro\b"), "Sis"),
     (re.compile(r"\bLARAS\b"), "BAGAS"),
     (re.compile(r"\bRANI\b"), "REZA"),
+    (re.compile(r"\bRan\b"), "Za"),                     # panggilan pendek Rani -> Reza ("Ran, cukup." -> "Za, cukup.")
 ]
 _memo = {}
 

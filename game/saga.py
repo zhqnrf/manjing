@@ -442,6 +442,10 @@ def new_day(st):
     if mq in (9, 10) and not f.get("rani_jujur") and random.random() < 0.45:
         r_["rani"] = max(0, r_.get("rani", 45) - 3)
         out.append(random.choice([
+            "Rani: \"Motor temen-temenku udah pada dimodif. Cuma punyaku yang standar. Malu, tahu.\"",
+            "Rani: \"Rokokku habis lagi. Kamu kan baru gajian, Sayang.\"",
+            "Rani: \"Kamu kirim uang ke keluargamu terus. Buat kita kapan?\"",
+        ] if cowo_toxic(st) else [
             "Rani: \"Temen-temenku udah pada nikah. Aku capek ditanya kapan.\"",
             "Rani: \"Mama minta mahar 30 juta. Katanya biar nggak malu sama keluarga besar.\"",
             "Rani: \"Kamu kirim uang ke keluargamu terus. Buat masa depan kita kapan?\"",
@@ -584,6 +588,12 @@ def _menu(scene, title, opts, pick, info=None):
     scene.menu = Menu(title, opts, pick, None, info or [], width=980)
 
 
+def cowo_toxic(st):
+    """Tokoh cewek: pacar toxic-nya cowok (Reza). Permintaannya rokok, modif motor, nongkrong."""
+    import gender
+    return gender.is_p(st)
+
+
 RANI_BUCIN = 6          # sekian kali menuruti Rani -> ending 'Bucin Sampai Bangkrut'
 
 
@@ -603,8 +613,13 @@ def rani_transfer(scene):
     st = scene.st
     r_ = rel(st)
     amt = random.choice([75000, 100000, 150000])
-    alasan = random.choice(["skincare-ku habis", "mau beli tas yang lagi diskon", "temenku ulang tahun, malu kalau nggak kasih kado",
-                            "paket data habis, nggak bisa chat kamu"])
+    if cowo_toxic(st):                         # tokoh cewek: pacar toxic-nya Reza, mintanya rokok & modif motor
+        alasan = random.choice(["rokokku habis, beliin dua bungkus ya", "mau modif motor, knalpot racing lagi diskon",
+                                "velg motorku mau diganti biar keren", "bensin habis, mau nongkrong sama anak-anak motor",
+                                "top up game, lagi ada event", "liquid vape-ku habis"])
+    else:
+        alasan = random.choice(["skincare-ku habis", "mau beli tas yang lagi diskon",
+                                "temenku ulang tahun, malu kalau nggak kasih kado", "paket data habis, nggak bisa chat kamu"])
     pesan(st, "Rani", f"Sayang, transfer {rupiah(amt)} dong. {alasan.capitalize()}. Nanti aku ganti. Janji!")
 
     def pick(v):
@@ -617,7 +632,8 @@ def rani_transfer(scene):
         else:
             r_["rani"] = max(0, r_.get("rani", 45) - 6)
             scene.say([("{N}", "Ran, aku lagi nabung buat lunasi utang Bapak. Bulan depan aja, ya."),
-                       ("Rani", "[marah]Oh gitu. Pelit. Pacar temenku aja beliin HP baru."),
+                       ("Rani", "[marah]Oh gitu. Pelit. Cewek temenku aja patungan modif motor pacarnya."
+                        if cowo_toxic(st) else "[marah]Oh gitu. Pelit. Pacar temenku aja beliin HP baru."),
                        ("", "Rani tidak membalas chat seharian. Hati Rani -6.")])
     scene.say([("", "HP bergetar. Pesan dari Rani."),
                ("Rani", f"[senyum]Sayang, transfer {rupiah(amt)} dong. {alasan.capitalize()}. Nanti aku ganti. Janji!")],
@@ -639,7 +655,9 @@ def rani_sakit(scene):
             f["lelah"] = f.get("lelah", 0) + 1
             r_["rani"] = min(100, r_.get("rani", 45) + 6)
             scene.say([("", "Kamu naik ojek tengah malam sambil bawa bubur, obat, dan buah. Rp 40.000 melayang."),
-                       ("", "Pintu kos dibuka. Rani sehat walafiat, lagi nonton drama Korea sambil makan seblak."),
+                       ("", "Pintu kos dibuka. Rani sehat walafiat, lagi main game online sambil ngerokok. Asbaknya penuh."
+                        if cowo_toxic(st) else
+                        "Pintu kos dibuka. Rani sehat walafiat, lagi nonton drama Korea sambil makan seblak."),
                        ("Rani", "[ketawa]Hehe, aku cuma kangen. Kalau nggak bilang sakit, kamu nggak bakal datang."),
                        ("", "Kamu pulang jam tiga pagi. Energi -30, kecapekan bertambah.")])
             turuti_rani(scene)
@@ -726,27 +744,55 @@ def rani_dugem(scene):
 
     def pick(v):
         if v == "ikut":
-            st["money"] -= cost
-            st["energy"] = max(0, st["energy"] - 40)
-            r_["rani"] = min(100, r_.get("rani", 45) + 10)
-            st["rep"] = max(0, st["rep"] - 1)
-            f["lelah"] = f.get("lelah", 0) + 2
-            st["bersih"] = max(0, st.get("bersih", 100) - 30)
+            import data
+            import gender
+            import world
+            from diskotik import DiskotikScene
+            g = scene.game
             turuti_rani(scene)
-            scene.say([("", "Musik berdentum sampai jam tiga pagi. Rani tertawa, lalu minta dibayarin semua minumnya."),
-                       ("Rani", "[ketawa]Seru kan? Kamu tuh kaku banget, Sayang. Sesekali hidup itu dinikmati!"),
-                       ("", f"Uang -{rupiah(cost)}, energi -40, Reputasi -1. Besok pagi kepalamu berat sekali.")])
+            import diskotik
+            g.change(DiskotikScene(g, dugem_selesai(scene), gender.cast("Rani"), world.LOOKS.get(gender.cast("Rani")),
+                                   st["money"], cost, dict(data.PLAYER_LOOK),
+                                   diskotik.PESANAN_COWO if cowo_toxic(st) else diskotik.PESANAN))
         else:
             r_["rani"] = max(0, r_.get("rani", 45) - 5)
             scene.say([("{N}", "Ran, besok aku masuk pagi. Utang Bapak juga belum lunas. Lain kali, ya."),
                        ("Rani", "[marah]Ih, ngebosenin! Ya udah, aku pergi sama temen-temen aja."),
                        ("", "Kamu tidur cukup malam ini. Hati Rani -5.")])
-    scene.say([("Rani", "[ketawa](telepon, jam sepuluh malam) Sayaaang! Ke tempat karaoke yuk, temen-temenku udah nunggu!"),
+    scene.say([("Rani", "[ketawa](telepon, jam sepuluh malam) Sayaaang! Ke diskotik yuk, temen-temenku udah nunggu di Neon 99!"),
                ("Rani", "[ketawa]Nanti kamu yang bayarin ya, gajimu kan baru turun. Hehe."),
                ("{N}", "(Besok masuk kerja pagi... dan uangnya buat cicil utang.)")],
               lambda: _menu(scene, "RANI NGAJAK DUGEM", [(f"Ikut & bayarin ({rupiah(cost)})", "ikut", st["money"] >= cost),
                                                          ("Tolak, besok kerja", "tolak")], pick,
-                            ["Ikut bikin Rani senang, tapi menguras uang, energi & badan."]))
+                            ["Ikut bikin Rani senang, tapi menguras uang, energi & badan.", "Di diskotik Rani terus pesan, kamu yang bayar."]))
+
+
+def dugem_selesai(scene):
+    """Hasil malam di diskotik: tagihan dibayar, badan remuk; Rani senang kalau ditemani sampai subuh."""
+    def done(r):
+        st = scene.st
+        f = st["flags"]
+        r_ = rel(st)
+        st["money"] = max(0, st["money"] - r["tagihan"])
+        awal = r["pulang_awal"]
+        st["energy"] = max(0, st["energy"] - (20 if awal else 40))
+        st["rep"] = max(0, st["rep"] - 1)
+        f["lelah"] = f.get("lelah", 0) + (1 if awal else 2)
+        st["bersih"] = max(0, st.get("bersih", 100) - (15 if awal else 30))
+        f["diskotik_n"] = f.get("diskotik_n", 0) + 1
+        if awal:
+            hati = -3
+            kata = "Rani pulang diantar temannya. Chat terakhirnya: 'Kamu tuh nggak asik.'"
+        else:
+            hati = min(15, 5 + r["pas"] // 6) - (8 if r.get("habis") else 0)
+            kata = ("Saldomu habis di tengah malam. Rani manyun sampai pagi." if r.get("habis") else
+                    "Rani tertawa sepanjang jalan pulang. Kamu yang bayar semuanya.")
+        r_["rani"] = max(0, min(100, r_.get("rani", 45) + hati))
+        scene.result("MALAM DI DISKOTIK", [f"Tagihan {rupiah(r['tagihan'])}, pulang jam {r['jam']}. Joget pas {r['pas']} kali.",
+                                           kata,
+                                           f"Energi -{20 if awal else 40}, Reputasi -1, Hati Rani {hati:+d}. Besok kepalamu berat."],
+                     good=False)
+    return done
 
 
 def run_event(scene, ev):
@@ -1046,9 +1092,12 @@ def at_kedai(scene, b):
         scene.toast("Kedai sudah tutup.")
         return
     day = str(st["day"])
+    cewe = st.get("gender") == "p"              # tokoh cewek: Bagas yang ngajak & traktir, kamu pengertian ikut patungan
+    biaya_kencan = 35000 if cewe else 75000
     opts = [("Ngobrol dengan Laras", "ngobrol", not f.get("laras_talk_" + day)),
             ("Bantu jaga kedai", "bantu", st["energy"] >= 20),
-            ("Ajak kencan (Rp 75.000)", "kencan", st["money"] >= 75000 and not f.get("laras_date_" + day))]
+            (("Bagas ngajak kencan: ikut & patungan (Rp 35.000)" if cewe else "Ajak kencan (Rp 75.000)"), "kencan",
+             st["money"] >= biaya_kencan and not f.get("laras_date_" + day))]
     if mq == 13:
         ok = st.get("debt", 0) <= 0 and st["money"] >= NIKAH
         opts.insert(0, (f"LAMAR LARAS ({rupiah(NIKAH)})", "lamar", ok))
@@ -1073,9 +1122,21 @@ def at_kedai(scene, b):
                                           menu="kedai"))
         elif v == "kencan":
             f["laras_date_" + day] = True
-            st["money"] -= 75000
+            st["money"] -= biaya_kencan
             r_["laras"] = min(100, r_.get("laras", 0) + 15)
             scene.next_slot()
+            if cewe:
+                scene.say([("Laras", "[senyum](sambil melepas celemek) Kedai tutup sebentar lagi. Jalan, yuk? Aku yang traktir."),
+                           ("{N}", "Patungan aja. Kamu kan lagi ngumpulin modal buat kedai."),
+                           ("Laras", "[ketawa]Ya udah, separuh-separuh. Tapi es krimnya tetap aku yang bayar."),
+                           ("", random.choice([
+                               "Kalian makan bakso di pinggir alun-alun, lalu jalan kaki sambil tertawa sampai perut sakit.",
+                               "Kalian nonton layar tancap di lapangan. Kamu menyandarkan kepala di bahu Laras.",
+                               "Laras memboncengmu keliling kota sore-sore. Langitnya oranye, hatimu hangat."])),
+                           ("Laras", "Makasih udah mau patungan. Jarang ada yang ngerti kayak kamu."),
+                           ("", f"Kamu ikut patungan {rupiah(biaya_kencan)}. Hati Laras +15.")],
+                          lambda: check_progress(scene))
+                return
             scene.say([("", random.choice([
                 "Kalian makan bakso di pinggir alun-alun, lalu jalan kaki sambil tertawa sampai perut sakit.",
                 "Kalian nonton layar tancap di lapangan. Laras menyandarkan kepalanya di bahumu.",

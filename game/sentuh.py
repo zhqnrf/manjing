@@ -56,6 +56,8 @@ LAYOUT = {
     "DialogScene": CERITA, "ResultScene": CERITA, "SkyScene": CERITA, "TransitScene": CERITA,
     "SplashScene": CERITA,
     "DakonScene": {"pad": (150, 600, 80), "ok": (1160, 600, 70), "back": None, "ok_label": "Sebar"},
+    "DiskotikScene": {"pad": None, "ok": (1140, 600, 90), "back": None, "ok_label": "Joget",
+                      "tombol": [("pulang", 140, 600, 62, "Pulang", (K.K_ESCAPE,), GELAP)]},
     "EndingScene": dict(CERITA, tombol=[("ulang", 1070, 650, 44, "Ulang", (K.K_c,), BIRU)]),
 }
 

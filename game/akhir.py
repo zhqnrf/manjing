@@ -356,7 +356,9 @@ def bucin(scene):
     st = scene.st
     g = scene.game
     lines = [
-        ("kota", "", "Transfer demi transfer. Malam demi malam di karaoke. Pinjol atas namamu. Semuanya demi Rani.",
+        ("kota", "", ("Rokok, modif motor, bensin nongkrong. Malam demi malam di diskotik. Pinjol atas namamu. Semuanya demi Rani."
+                      if (st or {}).get("gender") == "p" else
+                      "Transfer demi transfer. Malam demi malam di diskotik. Pinjol atas namamu. Semuanya demi Rani."),
          {"tokoh": ["Rani", "{N}"], "mood": {"Rani": "senang", "{N}": "senang"}}),
         ("kantor", "HRD", "[normal]Kamu sering telat dan izin mendadak. Mulai hari ini, kontrakmu kami putus.",
          {"tokoh": ["HRD", "{N}"], "mood": {"{N}": "takut"}}),

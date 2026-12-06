@@ -22,6 +22,15 @@ def tap(k, n=4):
     for _ in range(n): G.step([])
 def scene(): return type(G.next_scene or G.scene).__name__
 def finish():
+    for i in range(400):                            # ikut dugem -> diskotik: pulang duluan, lalu layar hasil
+        if scene() not in ("DiskotikScene", "ResultScene"):
+            break
+        sc = G.scene
+        if scene() == "DiskotikScene" and sc is G.scene and not getattr(sc, "selesai", None):
+            G.step(kd(pygame.K_ESCAPE) if i % 3 == 0 else [])
+        else:
+            G.step(kd(pygame.K_RETURN) if i % 3 == 0 else [])
+    for _ in range(3): G.step([])
     for _ in range(8):
         if G.scene.talk:
             G.scene.talk["i"] = len(G.scene.talk["lines"]) - 1; G.scene.talk["chars"] = 999

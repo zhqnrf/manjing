@@ -15,6 +15,7 @@ import city as citymod
 
 T = 16
 MW, MH = 420, 180
+HITBOX = ((-5, -3), (5, -3), (-5, 2), (5, 2))      # sudut badan pemain dari titik kaki (px)
 
 # pulau: (pusat x, pusat y, jari-jari x, jari-jari y)
 ISLANDS = {
@@ -490,9 +491,14 @@ class Island:
         self.mini = m
 
     # ------------------------------------------------------------ util
+    def muat_px(self, px, py):
+        """Badan pemain (kotak HITBOX di sekitar titik kaki) muat di sini, tidak menempel tembok/air."""
+        return not any(self.solid_px(px + ox, py + oy) for ox, oy in HITBOX)
+
     def free_near(self, px, py):
-        """Titik terdekat yang bisa diinjak (supaya pemain tidak terjebak di air/tembok)."""
-        if not self.solid_px(px, py):
+        """Titik terdekat yang bisa diinjak SELURUH badan (bukan cuma titik tengah: kalau sisi badan menancap
+        di tembok, pemain tidak bisa bergerak ke mana pun)."""
+        if self.muat_px(px, py):
             return px, py
         tx, ty = int(px // T), int(py // T)
         for r in range(1, 30):
@@ -501,7 +507,7 @@ class Island:
                     if max(abs(dx), abs(dy)) != r:
                         continue
                     x, y = (tx + dx) * T + 8, (ty + dy) * T + 8
-                    if not self.solid_px(x, y):
+                    if self.muat_px(x, y):
                         return x, y
         return px, py
 
@@ -872,12 +878,16 @@ class IslandScene(citymod.StreetScene):
                 fx.dust(sx, sy + 4, 2, (210, 200, 180))
         # pengaman: menekan arah tapi sama sekali tidak bisa bergerak ke mana pun -> pindah ke tempat terbuka
         if dx or dy:
-            sol = self.isl.solid_px
-            terkurung = all(sol(self.x + ax, self.y + ay) for ax, ay in ((7, 0), (-7, 0), (0, 7), (0, -7)))
+            muat = self.isl.muat_px
+            terkurung = not muat(self.x, self.y) or not any(muat(self.x + ax, self.y + ay)
+                                                            for ax, ay in ((2, 0), (-2, 0), (0, 2), (0, -2)))
             self._macet = getattr(self, "_macet", 0) + 1 if terkurung else 0
             if self._macet > 45:
                 self._macet = 0
-                self.x, self.y = self.isl.spawn_for(st["city"])
+                x, y = self.isl.free_near(self.x, self.y)
+                if (x, y) == (self.x, self.y) or not muat(x, y):
+                    x, y = self.isl.spawn_for(st["city"])
+                self.x, self.y = x, y
                 self.toast("Posisimu tersangkut, dipindahkan ke tempat terbuka.")
         st["pos"] = [round(self.x, 1), round(self.y, 1)]
         self.update_district()
@@ -900,10 +910,14 @@ class IslandScene(citymod.StreetScene):
 
     def try_move(self, dx, dy):
         nx, ny = self.x + dx, self.y + dy
-        for ox, oy in ((-5, -3), (5, -3), (-5, 2), (5, 2)):
-            if self.isl.solid_px(nx + ox, ny + oy):
-                return
-        self.x, self.y = nx, ny
+        isl = self.isl
+        if isl.muat_px(nx, ny):
+            self.x, self.y = nx, ny
+            return
+        # badan sudah menempel tembok (mis. habis terpental): boleh bergerak asal tidak makin menancap
+        nempel = sum(isl.solid_px(self.x + ox, self.y + oy) for ox, oy in HITBOX)
+        if nempel and not isl.solid_px(nx, ny) and sum(isl.solid_px(nx + ox, ny + oy) for ox, oy in HITBOX) <= nempel:
+            self.x, self.y = nx, ny
 
     def update_traffic(self):
         """Gerakkan lalu lintas; tangani pemain yang tertabrak / menabrak."""
