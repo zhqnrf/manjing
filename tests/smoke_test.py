@@ -519,6 +519,8 @@ print("hari", st["day"], "uang", st["money"], "utang", st["debt"])
 # HP: lunasi utang
 st["money"] += 6000000
 settle()
+keluar_diskotik()
+settle()
 tap(pygame.K_h, 20)                          # HP sungguhan: buka aplikasi Dompet
 assert G.scene.phone is not None
 tap(pygame.K_RIGHT, 2)

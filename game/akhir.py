@@ -253,6 +253,8 @@ def tragic(scene):
         g.change(EndingScene(g, False, "Pundak yang Terlalu Berat", story.N(st, body), "pundak"))
     st["failed"] = True
     save_game(st)
+    import ending_panjang
+    lines = ending_panjang.sisip("pundak", lines)
     d = DialogScene(g, lines, end)
     d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
     d.force_track = "duka"
@@ -340,6 +342,8 @@ def darah(scene):
         g.change(EndingScene(g, False, "Darah di Pos Ronda", story.N(st, body), "darah"))
     st["failed"] = True
     save_game(st)
+    import ending_panjang
+    lines = ending_panjang.sisip("darah", lines)
     d = DialogScene(g, lines, end)
     d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
     d.force_track = "duka"
@@ -382,6 +386,8 @@ def bucin(scene):
         g.change(EndingScene(g, False, "Bucin Sampai Bangkrut", story.N(st, body), "bucin"))
     st["failed"] = True
     save_game(st)
+    import ending_panjang
+    lines = ending_panjang.sisip("bucin", lines)
     d = DialogScene(g, lines, end)
     d.nada = "sedih"                       # ending tragis: tokoh yang diam ikut murung
     d.force_track = "duka"

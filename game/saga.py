@@ -1535,6 +1535,8 @@ def ending(scene, eid):
     import bangun_rumah
     if eid in bangun_rumah.EPILOG:                # ending rumah: dibuka syukuran pindahan, ditutup epilog bertahun-tahun
         lines = bangun_rumah.syukuran(st, eid) + lines[:-1] + bangun_rumah.EPILOG[eid] + lines[-1:]
+    import ending_panjang                         # ending lain: babak bertahun-tahun kemudian
+    lines = ending_panjang.sisip(eid, lines)
     extra = kisah.epilog(st, eid)
     if extra:
         lines = lines[:-1] + extra + lines[-1:] if len(lines) > 1 else lines + extra
