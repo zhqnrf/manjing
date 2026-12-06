@@ -222,6 +222,13 @@ BAPAK_BERUBAH = ["Bapakmu sekarang rajin, Nak. Subuh sudah berangkat kerja bangu
                  "Bapak sudah nggak pegang HP judi itu lagi. Alhamdulillah, Nak."]
 
 
+AJAK_DUGEM = "Dugem yuk malam ini? Aku traktir."
+AJAK_BALAS = ["Seriusss?! AYOK! Jemput aku jam 10 ya, Sayang! Aku dandan dulu!",
+              "Ih tumben! Mau mau mau! Neon 99 ya, temen-temenku juga ke sana!"]
+AJAK_BALAS_COWO = ["Seriusss?! Gas! Jemput aku jam 10 ya, Yang! Aku ganti baju dulu!",
+                   "Wih tumben! Gas lah! Neon 99 ya, anak-anak tongkrongan juga ke sana!"]
+
+
 def bapak_reply(st):
     f = st["flags"]
     if f.get("bapak_berubah"):
@@ -450,6 +457,9 @@ class Phone:
                 self.pending = None
                 self.st.setdefault("chat", {}).setdefault(who, []).append([self.st["day"], False, rep])
                 sfx.play("blip")
+                if getattr(self, "lanjut", None):          # balasan ajakan dugem: HP ditutup, langsung berangkat
+                    self.close(after=self.lanjut)
+                    self.lanjut = None
         elif self.queue:
             who, mine, txt = self.queue.pop(0)
             if mine is False:
@@ -624,8 +634,12 @@ class Phone:
             return [STORY_CHAT[who]] + topics(who, day, CHAT.get(who, GENERIC), st)
         if who in CHAT:
             return topics(who, day, CHAT[who], st)
+        import saga
+        ajak = [AJAK_DUGEM] if who == "Rani" and saga.bisa_ajak_dugem(st) else []
         if who == "Rani" and st.get("mq", 0) in (9, 10) and not f.get("chat_rani_" + day):
-            return ["Lagi apa, Sayang?", "Aku kangen kamu."] + topics(who, day, GENERIC)[:2]
+            return ajak + ["Lagi apa, Sayang?", "Aku kangen kamu."] + topics(who, day, GENERIC)[:2]
+        if ajak:
+            return ajak + topics(who, day, GENERIC)
         if who == "Laras" and st.get("mq", 0) >= 12 and not f.get("chat_laras_" + day):
             return ["Kedai ramai hari ini?", "Semangat ya, Laras."] + topics(who, day, GENERIC)[:2]
         return topics(who, day, GENERIC)          # siapa pun bisa diajak ngobrol duluan
@@ -639,6 +653,15 @@ class Phone:
         self.scene.sfx.play("select")
         if STORY_CHAT.get(who) == msg:
             self.story_chat(who)
+            return
+        if msg == AJAK_DUGEM and who == "Rani":
+            import saga
+            import gender
+            st["flags"]["dugem_ajak_day"] = st["day"]
+            self.pending = (who, random.choice(AJAK_BALAS_COWO if gender.is_p(st) else AJAK_BALAS))
+            self.typing = 60
+            sc = self.scene
+            self.lanjut = lambda: saga.ajak_dugem(sc)
             return
         reply = None
         generic = dict(GENERIC)

@@ -1355,6 +1355,10 @@ class StreetScene(Scene):
     at_kapal = at_terminal
 
     def at_teman(self, b):
+        if (b.get("id") or b.get("b", {}).get("id")) == "rumah_rani":
+            import rumah_rani
+            rumah_rani.at_rumah(self, b)
+            return
         import teman
         teman.at_teman(self, b)
 

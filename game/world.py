@@ -129,6 +129,7 @@ CITIES = {
             {"id": "kursus_bdg", "type": "kursus", "name": "Fotokopi Berkah", "x": 715, "w": 100,
              "cost": 25000, "gain": 1},
             {"id": "alun", "type": "taman", "name": "Alun-Alun Bandung", "x": 850, "w": 170},
+            {"id": "rumah_rani", "type": "teman", "name": "Rumah Rani", "x": 0, "w": 96, "owner": "Rani"},
             {"id": "kedai", "type": "kedai", "name": "Kedai Kue Laras", "x": 0, "w": 100},
             {"id": "karir_bdg", "type": "karir", "name": "Pusat Karir Bandung", "x": 1055, "w": 150,
              "jobs": ["gudang", "barista"]},

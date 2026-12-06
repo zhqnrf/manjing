@@ -303,7 +303,7 @@ def _host(v, scene, typ, b, t):
     """Tuan rumah berdiri di dalam (di belakang konter)."""
     import world
     import gender
-    host = HOST.get(typ) or b.get("b", {}).get("owner")
+    host = (b.get("b", {}).get("owner") if typ == "teman" else None) or HOST.get(typ) or b.get("b", {}).get("owner")
     if typ == "rumah" and scene.st.get("job") and scene.st.get("mq", 0) <= 13 and scene.st["slot"] < 3:
         host = "Bapak"
     if typ == "masjid":

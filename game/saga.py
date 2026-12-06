@@ -762,16 +762,8 @@ def rani_dugem(scene):
 
     def pick(v):
         if v == "ikut":
-            import data
-            import gender
-            import world
-            from diskotik import DiskotikScene
-            g = scene.game
             turuti_rani(scene)
-            import diskotik
-            g.change(DiskotikScene(g, dugem_selesai(scene), gender.cast("Rani"), world.LOOKS.get(gender.cast("Rani")),
-                                   st["money"], cost, dict(data.PLAYER_LOOK),
-                                   diskotik.PESANAN_COWO if cowo_toxic(st) else diskotik.PESANAN))
+            buka_diskotik(scene, cost)
         else:
             r_["rani"] = max(0, r_.get("rani", 45) - 5)
             scene.say([("{N}", "Ran, besok aku masuk pagi. Utang Bapak juga belum lunas. Lain kali, ya."),
@@ -783,6 +775,41 @@ def rani_dugem(scene):
               lambda: _menu(scene, "RANI NGAJAK DUGEM", [(f"Ikut & bayarin ({rupiah(cost)})", "ikut", st["money"] >= cost),
                                                          ("Tolak, besok kerja", "tolak")], pick,
                             ["Ikut bikin Rani senang, tapi menguras uang, energi & badan.", "Di diskotik Rani terus pesan, kamu yang bayar."]))
+
+
+DUGEM_BIAYA = 150000
+
+
+def buka_diskotik(scene, cost=DUGEM_BIAYA):
+    """Masuk Diskotik Neon 99 bersama Rani (atau Reza untuk tokoh cewek)."""
+    import data
+    import gender
+    import world
+    import diskotik
+    from diskotik import DiskotikScene
+    st = scene.st
+    g = scene.game
+    g.change(DiskotikScene(g, dugem_selesai(scene), gender.cast("Rani"), world.LOOKS.get(gender.cast("Rani")),
+                           st["money"], cost, dict(data.PLAYER_LOOK),
+                           diskotik.PESANAN_COWO if cowo_toxic(st) else diskotik.PESANAN))
+
+
+def bisa_ajak_dugem(st):
+    """Pemain boleh mengajak dugem duluan lewat chat: masih pacaran dengan Rani, belum dugem hari ini, uang cukup."""
+    f = st["flags"]
+    return (st.get("mq", 0) in (9, 10) and not f.get("rani_putus") and f.get("dugem_ajak_day") != st["day"]
+            and st["money"] >= DUGEM_BIAYA)
+
+
+def ajak_dugem(scene):
+    """Dipanggil setelah Rani membalas ajakan dugem dari HP."""
+    st = scene.st
+    st["flags"]["dugem_ajak_day"] = st["day"]
+    rel(st)["rani"] = min(100, rel(st).get("rani", 45) + 3)
+    scene.say([("", "Jam sepuluh malam kamu menjemput Rani. Dandanannya sudah siap sejak sore, katanya."),
+               ("Rani", "[ketawa]Tumben banget kamu yang ngajak! Gitu dong, Sayang. Nanti aku pesan yang enak-enak, ya."),
+               ("{N}", "(Malam ini aku yang mau. Tapi dompetku tetap dompetku. Jangan kebablasan.)")],
+              lambda: buka_diskotik(scene))
 
 
 def dugem_selesai(scene):
