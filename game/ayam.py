@@ -214,7 +214,7 @@ def menu_beli(scene):
         scene.sfx.play("coin")
         scene.say([("Pak Darmo", "[senyum]Pilihan bagus! Jago yang ini galak tapi nurut sama yang ngasih makan."),
                    ("Pak Darmo", f"Mau dikasih nama apa? ...{nama}? Wah, cocok!"),
-                   ("", f"{nama} kini ikut ke mana pun kamu pergi. Beri jagung tiap hari di pasar supaya makin kuat."),
+                   ("", f"{nama} kini ikut ke mana pun kamu pergi (bisa dimatikan di Pengaturan). Beri jagung tiap hari di pasar."),
                    ("", "Kalangan adu ayam ada di belakang pasar. Kang Asep, sang Raja Kalangan, biasa nongkrong di sana.")])
     scene.menu = Menu("BELI AYAM JAGO", opts, pick, lambda: None, [j["ket"] for j in JENIS], width=900)
 
@@ -577,6 +577,10 @@ def ikut(scene, view, cx, cy, F):
     st = scene.st
     a = st.get("ayam")
     if not a:
+        return None
+    pengaturan = getattr(getattr(scene, "game", None), "settings", None) or {}
+    if not pengaturan.get("ayam_ikut", True):              # Pengaturan > Ayam jago ikut jalan: mati = di rumah
+        scene.__dict__.pop("_jejak_ayam", None)
         return None
     jejak = scene.__dict__.setdefault("_jejak_ayam", [])
     pos = (scene.x, scene.y)

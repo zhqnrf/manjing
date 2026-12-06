@@ -1164,7 +1164,8 @@ class SettingsScene(Scene):
     BARIS = [("music", "Volume musik"), ("lagu", "Lagu latar"), ("sfx", "Volume efek suara"),
             ("fullscreen", "Layar penuh"),
             ("text_speed", "Kecepatan teks"), ("shake", "Getar layar saat gelut"),
-            ("hints", "Tampilkan petunjuk 'Tujuan'"), ("reset", "Kembalikan ke awal"),
+            ("hints", "Tampilkan petunjuk 'Tujuan'"), ("ayam_ikut", "Ayam jago ikut jalan"),
+            ("reset", "Kembalikan ke awal"),
             ("wipe", "Hapus SEMUA data (profil & pengaturan)"), ("back", "Kembali")]
 
     def __init__(self, game, back=None):
@@ -1215,7 +1216,7 @@ class SettingsScene(Scene):
         elif key == "text_speed" and (d or ok):
             self.s[key] = (self.s[key] + (d or 1)) % 3
             self.apply()
-        elif key in ("fullscreen", "shake", "hints", "fps") and (d or ok):
+        elif key in ("fullscreen", "shake", "hints", "fps", "ayam_ikut") and (d or ok):
             self.s[key] = not self.s[key]
             self.apply()
             self.sfx.play("select")
@@ -1258,7 +1259,7 @@ class SettingsScene(Scene):
     # ikon & warna per kategori
     IKON = {"music": ("M", (214, 126, 44)), "lagu": ("L", (214, 126, 44)), "sfx": ("S", (214, 126, 44)),
             "fullscreen": ("[]", (58, 112, 196)), "text_speed": ("T", (58, 112, 196)), "shake": ("~", (58, 112, 196)),
-            "hints": ("!", (58, 112, 196)), "pad_ikut": ("+", (132, 82, 186)), "fps": ("#", (132, 82, 186)), "reset": ("<", (110, 116, 140)),
+            "hints": ("!", (58, 112, 196)), "pad_ikut": ("+", (132, 82, 186)), "fps": ("#", (132, 82, 186)), "ayam_ikut": ("A", (214, 126, 44)), "reset": ("<", (110, 116, 140)),
             "wipe": ("X", (186, 66, 70)), "back": ("<-", (58, 158, 92))}
 
     def sakelar(self, scr, x, y, on, sel):
@@ -1328,7 +1329,7 @@ class SettingsScene(Scene):
                 from engine import TRACK_TITLE
                 v = self.s.get("lagu", "auto")
                 self.pil(scr, vx, vy, TRACK_TITLE.get(v, "Otomatis (ikut tempat)"), sel)
-            elif key in ("fullscreen", "shake", "hints", "fps"):
+            elif key in ("fullscreen", "shake", "hints", "fps", "ayam_ikut"):
                 self.sakelar(scr, vx, vy, bool(self.s[key]), sel)
             elif key == "pad_ikut":
                 self.pil(scr, vx, vy, "Ikut jari" if self.s.get(key, False) else "Tetap di pojok", sel)

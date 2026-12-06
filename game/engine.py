@@ -776,7 +776,7 @@ def diff_of(st):
 
 # ---------------------------------------------------------------- pengaturan
 DEFAULT_SETTINGS = {"lagu": "auto", "fs_v2": True, "music": 6, "sfx": 8, "fullscreen": True, "text_speed": 1, "shake": True,
-                    "hints": True, "pad_ikut": False, "fps": ANDROID, "endings": []}
+                    "hints": True, "pad_ikut": False, "fps": ANDROID, "ayam_ikut": True, "endings": []}
 
 
 def load_settings():
