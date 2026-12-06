@@ -53,6 +53,10 @@ ENDINGS = [
     ("bucin", "Bucin Sampai Bangkrut", "Menuruti semua mau Rani sampai uang, kerja, dan keluarga berantakan."),
     ("darah", "Darah di Pos Ronda", "Meluapkan amarah pada Bapak di pos ronda. Ending tercepat & paling kelam."),
     ("pundak", "Pundak yang Terlalu Berat", "Menanggung semuanya tanpa pernah istirahat, sampai tubuh menyerah."),
+    ("serumah", "Satu Atap, Tiga Generasi", "Rumah impian jadi, lalu mengajak Ibu & Dinda tinggal bersama."),
+    ("singgah", "Rumah Singgah Perantau", "Menjadikan rumah baru tempat singgah gratis anak desa yang mau merantau."),
+    ("rantau", "Merantau Lagi, Berdua", "Menitipkan rumah pada Ibu dan kembali mengejar mimpi di kota bersama Laras."),
+    ("desa", "Pulang Membangun Rejoso", "Memperbaiki seluruh rumah Ibu, lalu menerima tawaran Pak Kades memimpin BUMDes."),
 ]
 
 MAIN2 = [
@@ -1471,6 +1475,7 @@ def putar_ulang(game, eid):
     """Galeri: tonton lagi satu ending yang sudah terbuka. Memakai keadaan contoh (tanpa profil),
     jadi simpanan pemain tidak berubah; selesai -> kembali ke galeri."""
     import engine
+    import rumah_ibu
     nama, gen = "Yudi", "l"
     for st0 in engine.list_profiles().values():          # pakai nama & gender tokoh pemain kalau ada
         if st0:
@@ -1493,6 +1498,9 @@ def putar_ulang(game, eid):
         st["flags"]["bapak_berubah"] = True
     if eid == "berbakti":
         st["flags"]["rumah_ibu"] = True
+    if eid == "desa":
+        st["flags"].update({"ibu_" + p[0]: True for p in rumah_ibu.PERBAIKAN})
+        st["flags"]["married"] = False
     if eid == "pacaran":
         st["gender"] = "p"
         st["jodoh"] = st.get("jodoh") or "Arya"
@@ -1531,9 +1539,11 @@ def ending(scene, eid):
     st = scene.st
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
-    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran")
+    import rumah_ibu
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran", "desa", "serumah", "singgah", "rantau")
     name = st.get("name", "Yudi")
-    stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "pacaran": "****", "berbakti": "***"}.get(eid, "")
+    stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "pacaran": "****", "berbakti": "***", "desa": "****",
+             "serumah": "****", "singgah": "****", "rantau": "****"}.get(eid, "")
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
         "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
@@ -1544,11 +1554,17 @@ def ending(scene, eid):
         "juragan": f"{name} dan Laras membangun usaha kue terbesar di Rejoso. Ending wirausaha.",
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
         "pacaran": f"{name} membangun rumah untuk Bapak-Ibu, dan kekasihnya setia menunggu sambil ikut melunasinya. Ending manis.",
+        "desa": rumah_ibu.BODY.replace("{N}", name),
+        "serumah": f"{name} membangun rumah impian dan mengajak Ibu tinggal bersama. Tiga generasi, satu atap.",
+        "singgah": f"{name} menjadikan rumahnya tempat singgah anak-anak Rejoso yang mau merantau. Tidak ada lagi yang sendirian.",
+        "rantau": f"{name} menitipkan rumah pada Ibu dan kembali merantau bersama pasangannya. Kali ini tahu jalan pulang.",
         "pulang": f"Dua puluh satu hari berlalu tanpa kerja tetap. {name} pulang ke Desa Rejoso. "
                   "Coba lagi: kursus lebih rajin, kerja yang bagus, dan lamar lebih awal!",
     }[eid]
     import kisah
     lines = list(END_TEXT.get(eid, []))
+    if eid == "desa":
+        lines = list(rumah_ibu.END_TEXT)
     if eid == "jodoh":
         import gender
         lines = list(gender.JODOH_END)

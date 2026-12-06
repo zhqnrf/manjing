@@ -486,6 +486,9 @@ class StreetScene(Scene):
         lines += story.new_day(st)
         import akhir
         lines += akhir.lelah(st, e0, hungry, where)
+        if where == "rumah":
+            import rumah_ibu
+            lines += rumah_ibu.tidur(st)
         if akhir.habis(st):
             akhir.tragic(self)
             return
@@ -505,10 +508,14 @@ class StreetScene(Scene):
         if f.get("ibu_minta") and not f.get("kirim"):
             opts.append(("Kasih Ibu Rp 100.000 untuk adik", "give", st["money"] >= 100000))
         import ayam
+        import rumah_ibu
+        opts += rumah_ibu.opsi_rumah(st)
         opts += ayam.opsi_rumah(st)
         opts += [("Simpan game", "save"), ("Batal", "no")]
 
         def pick(v):
+            if rumah_ibu.pilih(self, v):
+                return
             if v == "kandang":
                 ayam.menu_kandang(self)
             elif v == "sleep":
@@ -521,7 +528,7 @@ class StreetScene(Scene):
                     extra = []
                     if st.get("mq", 0) <= 2:
                         extra = [("Ibu", "Ingat, tiket kapal Rp 150.000 plus bekal. Kumpulkan Rp 200.000 dulu, ya.")]
-                    self.say(ibu.talk(st) + extra)
+                    self.say(ibu.talk(st) + extra + rumah_ibu.ngobrol(st))
             elif v == "give":
                 self.give_mom()
             elif v == "masak":
@@ -549,6 +556,9 @@ class StreetScene(Scene):
                       ("Pak Kades", "Pulau Jawa itu di seberang laut. Tiket kapal Rp 150.000 plus bekal, kumpulkan Rp 200.000. Pak Darmo lagi butuh orang buat panen."),
                       ("", "Kamu dapat SURAT PENGANTAR. Misi baru: Ongkos Merantau.")])
         else:
+            import rumah_ibu
+            if rumah_ibu.at_balai(self):              # rumah Ibu lengkap: tawaran pulang membangun desa
+                return
             self.say([("Pak Kades", random.choice([
                 "Warga desa mendoakanmu, {N}. Pulang bawa kabar baik, ya!",
                 "Di kota itu banyak godaan. Pegang teguh kejujuran.",

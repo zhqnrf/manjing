@@ -589,6 +589,11 @@ for _ in range(10):
         break
     tap(pygame.K_RETURN, 2)
 pick("syukuran")
+for _ in range(20):                                  # Laras bertanya, lalu pilih cabang ending rumah
+    if G.scene.menu and "MAU JADI APA" in G.scene.menu.title:
+        break
+    tap(pygame.K_RETURN, 2)
+pick("Tinggal berdua")
 lewati_transisi()
 for _ in range(80):
     if scene() != "DialogScene":

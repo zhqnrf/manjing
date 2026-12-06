@@ -365,7 +365,7 @@ def side_quests(st):
 # ================================================================== epilog ending
 def epilog(st, eid):
     f = st["flags"]
-    good = eid in ("berbakti", "rumah", "juragan", "utuh")
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "desa", "serumah", "singgah", "rantau")
     out = []
     if not good:
         if f.get("dimas_kabur") and eid == "pinjol":
@@ -383,6 +383,8 @@ def epilog(st, eid):
     out += misi_kota.epilog(st)
     import modif
     out += modif.epilog(st)
+    import rumah_ibu
+    out += rumah_ibu.epilog(st)
     if f.get("sq_tarno") == 3:
         out.append(("desa", "", "Agus akhirnya pulang dan menggarap sawah bapaknya. Kalau ketemu, dia selalu menepuk bahumu: \"Kamu yang nemuin aku.\""))
     if f.get("sq_buku") == 2:

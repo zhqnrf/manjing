@@ -100,6 +100,9 @@ saga.at_kavling(sc, {})
 lewati_bicara(sc)
 assert sc.menu and "JADI" in sc.menu.title
 sc.menu.on_pick("syukuran")
+lewati_bicara(sc)                                    # ending rumah bercabang: pilih rumah untuk apa
+assert sc.menu and "MAU JADI APA" in sc.menu.title
+sc.menu.on_pick("rumah")
 assert akhir == ["rumah"] and st["flags"].get("rumah_jadi"), akhir
 saga.ending = asli
 saga.ending(sc, "rumah")

@@ -151,7 +151,11 @@ def at_kavling(scene, b):
         def pick(v):
             if v == "syukuran":
                 f["rumah_jadi"] = True
-                ending(scene, ending_rumah(st))
+                eid = ending_rumah(st)
+                if eid == "rumah":                   # keluarga kecil biasa: pilih mau jadi apa rumah ini
+                    pilih_cabang(scene)
+                else:
+                    ending(scene, eid)
         scene.say([("", "Rumah itu berdiri. Catnya masih wangi. Ibu menunggu di teras sambil memegang kunci."),
                    ("Ibu", "[nangis](terharu) Nak... ini rumah kita. Ayo, kita syukuran dulu sebelum masuk.")],
                   lambda: _menu(scene, "RUMAH SUDAH JADI", [("Gelar syukuran pindahan", "syukuran")], pick,
@@ -182,10 +186,27 @@ def at_kavling(scene, b):
                   ("Lihat-lihat saja", "no")], pick, [f"Tahap {k + 1}/{JADI + 1}: {TAHAP[k]}"]))
 
 
+CABANG = [
+    ("rumah", "Tinggal berdua dengan Laras, membesarkan Bima di rumah impian"),
+    ("serumah", "Ajak Ibu & Dinda pindah: satu atap, tiga generasi"),
+    ("singgah", "Jadikan kamar depan rumah singgah gratis untuk anak desa yang mau merantau"),
+    ("rantau", "Titipkan rumah ke Ibu, merantau lagi bersama Laras mengejar mimpi di kota"),
+]
+
+
+def pilih_cabang(scene):
+    """Ending rumah bercabang: setelah kunci diterima, pilih mau dijadikan apa rumah ini."""
+    from saga import _menu, ending
+    scene.say([("Laras", "[senyum]Rumahnya sudah jadi. Terus... mau kita apakan rumah ini?"),
+               ("{N}", "(Banyak yang bisa dilakukan dengan sebuah rumah. Pilih baik-baik.)")],
+              lambda: _menu(scene, "RUMAH INI MAU JADI APA?", [(t, e) for e, t in CABANG],
+                            lambda v: ending(scene, v), ["Tiap pilihan membuka ending yang berbeda."]))
+
+
 def syukuran(st, eid):
     """Adegan syukuran pindahan: pembuka ending rumah (ikut tampil saat ditonton ulang di galeri)."""
     f = st["flags"]
-    nikah = eid in ("rumah", "juragan", "utuh") or f.get("married")
+    nikah = eid in ("rumah", "juragan", "utuh", "serumah", "singgah", "rantau") or f.get("married")
     pasangan = ["Laras"] if nikah or eid == "pacaran" else []
     bapak = ["Bapak"] if eid == "utuh" or f.get("bapak_berubah") else []
     keluarga = ["Ibu", "{N}", "Dinda"] + pasangan
@@ -238,6 +259,56 @@ EPILOG = {
          {"tokoh": ["Pak Kades", "{N}"], "suasana": "senang"}),
         ("rumah_baru", "", "Bima masuk SD. Di hari pertama, dia menggambar rumah kuning dengan tulisan: 'RUMAH AYAH DAN IBU'.",
          {"tokoh": ["Laras", "Bima", "{N}"], "suasana": "senang"}),
+    ],
+    "serumah": [
+        ("desa", "", "Seminggu kemudian, gerobak sapi Pak Darmo mengangkut lemari tua, kompor, dan kandang ayam Ibu ke rumah baru.",
+         {"tokoh": ["Ibu", "{N}", "Dinda", "Pak Darmo"], "suasana": "senang"}),
+        ("desa", "Ibu", "[sedih]Nak, Ibu nggak mau merepotkan. Rumah ini buat keluarga kecilmu..."),
+        ("desa", "Laras", "[senyum]Bu, keluarga kecil kami itu termasuk Ibu. Kamar paling terang sudah kami siapkan.",
+         {"tokoh": ["Laras", "Ibu", "{N}"], "suasana": "senang"}),
+        ("rumah_baru", "", "Pagi-pagi rumah sudah ramai. Ibu dan Laras rebutan dapur. Dinda rebutan kamar mandi.",
+         {"tokoh": ["Ibu", "Laras", "Dinda", "{N}"], "suasana": "senang"}),
+        ("rumah_baru", "Dinda", "[ketawa]Kak! Ibu sama Kak Laras berantem soal sambal! Ibu bilang kurang terasi, Kak Laras bilang kebanyakan!"),
+        ("rumah_baru", "", "Bima lahir di musim hujan. Neneknya yang pertama menggendong, sambil melantunkan selawat pelan.",
+         {"tokoh": ["Ibu", "Bima", "Laras", "{N}"], "suasana": "senang"}),
+        ("rumah_baru", "Ibu", "[nangis]Dulu Ibu membesarkan kamu sendirian. Sekarang Ibu membesarkan cucu rame-rame. Ibu nggak sepi lagi."),
+        ("rumah_baru", "", "Lima tahun kemudian, foto keluarga di ruang tamu memuat tiga generasi. Tidak ada yang tersisa di luar bingkai.",
+         {"tokoh": ["Ibu", "Laras", "{N}", "Bima", "Dinda"], "suasana": "senang", "foto": True}),
+        ("rumah_baru", "{N}", "[senyum](Rumah yang kubangun ternyata bukan untuk dua orang. Rumah ini untuk semua yang pernah menungguku pulang.)",
+         {"tokoh": ["Ibu", "Laras", "{N}", "Bima", "Dinda"], "suasana": "senang"}),
+    ],
+    "singgah": [
+        ("rumah_baru", "", "Sebulan kemudian, papan kayu kecil dipaku di samping pintu: RUMAH SINGGAH PERANTAU. GRATIS. BAWA NIAT BAIK.",
+         {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
+        ("rumah_baru", "Laras", "[ketawa]Yakin? Nanti rumah kita jadi kayak terminal."),
+        ("rumah_baru", "{N}", "[senyum]Dulu aku tidur di emperan masjid karena nggak ada yang kenal. Biar anak Rejoso nggak ngalamin itu."),
+        ("desa", "", "Tamu pertama: Ujang, 18 tahun, mau ke Jakarta. Kamu ajari dia cara cari kerja, cara hemat, dan cara menolak pinjol.",
+         {"tokoh": ["{N}", "Bayu"], "suasana": "senang"}),
+        ("balai", "{N}", "[senyum]Jangan malu mulai dari bawah. Jangan pernah tanda tangan sesuatu yang belum kamu baca. Dan telepon ibumu tiap minggu.",
+         {"tokoh": ["Pak Kades", "{N}"], "suasana": "senang"}),
+        ("rumah_baru", "", "Tiga tahun kemudian, sudah empat puluh anak desa singgah. Ada yang jadi perawat, sopir bus, guru, pemilik bengkel.",
+         {"tokoh": ["Laras", "{N}", "Bima"], "suasana": "senang"}),
+        ("rumah_baru", "", "Setiap Lebaran, mereka pulang membawa oleh-oleh dan berfoto di depan papan kayu yang catnya mulai pudar.",
+         {"tokoh": ["Laras", "{N}", "Bima", "Ibu", "Dinda"], "suasana": "senang", "foto": True}),
+        ("rumah_baru", "{N}", "[senyum](Aku dulu sendirian di kota orang. Sekarang tidak ada anak Rejoso yang harus sendirian.)",
+         {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
+    ],
+    "rantau": [
+        ("rumah_baru", "", "Kuncinya kamu serahkan pada Ibu. Rumah ini akan menunggu, seperti Ibu dulu menunggumu.",
+         {"tokoh": ["Ibu", "{N}", "Laras"], "suasana": "senang", "mood": {"Ibu": "sedih"}}),
+        ("rumah_baru", "Ibu", "[senyum]Pergi, Nak. Kali ini Ibu nggak khawatir. Kamu sudah tahu jalan pulang."),
+        ("kapal", "", "Untuk kedua kalinya kamu naik kapal. Bukan dek paling bawah. Dan kali ini, ada yang menggenggam tanganmu.",
+         {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
+        ("kedai", "", "Di Bandung, Laras membuka cabang kedai kedua. Kamu naik jabatan jadi kepala bagian.",
+         {"tokoh": ["Laras", "{N}"], "suasana": "senang"}),
+        ("kedai", "Laras", "[ketawa]Kue lapis Rejoso habis lagi! Orang kota ternyata kangen rasa kampung."),
+        ("kantor", "", "Tiga tahun kemudian, kamu yang mewawancarai pelamar baru. Seorang anak muda gemetar memegang map lusuh.",
+         {"tokoh": ["{N}", "HRD"], "suasana": "senang"}),
+        ("kantor", "{N}", "[senyum](Aku kenal tatapan itu. Aku pernah jadi dia.) Kamu diterima. Mulai Senin, ya."),
+        ("rumah_baru", "", "Setiap Lebaran kalian pulang ke rumah kuning di Rejoso. Ibu selalu sudah menyapunya sejak subuh.",
+         {"tokoh": ["Ibu", "Laras", "{N}", "Bima", "Dinda"], "suasana": "senang", "foto": True}),
+        ("rumah_baru", "{N}", "[senyum](Merantau bukan lari dari rumah. Merantau itu cara lain untuk pulang.)",
+         {"tokoh": ["Ibu", "Laras", "{N}"], "suasana": "senang"}),
     ],
     "utuh": [
         ("masjid", "", "Setahun kemudian, Bapak jadi muazin cadangan di masjid desa. Suaranya serak, tapi tidak pernah absen subuh.",

@@ -254,6 +254,9 @@ def draw(scr, scene, b, t, alpha=255):
         if _low is None:
             _low = pygame.Surface((320, 180))
         fn(_low, t, night)
+        if typ == "rumah" and (b.get("b") or b).get("id") == "rumah":     # isi Rumah Keluarga yang sudah dibeli
+            import rumah_ibu
+            rumah_ibu.gambar(_low, scene.st, t, night)
         pygame.transform.scale(_low, (VW, VH), v)
         _people(v, scene, typ, b, t)
         if night and typ not in OWN_NIGHT:

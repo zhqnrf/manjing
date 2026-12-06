@@ -1080,6 +1080,8 @@ class IslandScene(citymod.StreetScene):
         ek = ayam.ikut(self, view, cx, cy, F) if not (ent and ent["t"] > 24) else None
         if ek:
             items.append((ek[0], 1, "ayam", ek[1]))
+        for hy, hf in ayam.hiasan(self, view, cx, cy, F):      # kandang rumah Rejoso & ayam khas tiap kota
+            items.append((hy, 1, "ayam", hf))
         items.sort(key=lambda it: (it[0], it[1]))
         if ent and ent["t"] > 6:
             b = ent["b"]

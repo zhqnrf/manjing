@@ -108,16 +108,24 @@ def _lengkung(p0, p1, p2, n=8):
     return out
 
 
-def gambar_ayam(surf, x, y, s, warna, ekor, d=1, pose="diam", t=0, kalah=False):
-    """Ayam jago menghadap d (1 kanan, -1 kiri). (x, y) = titik kaki, s = skala (1 satuan = s piksel)."""
+def gambar_ayam(surf, x, y, s, warna, ekor, d=1, pose="diam", t=0, kalah=False, fase=0.0):
+    """Ayam jago menghadap d (1 kanan, -1 kiri). (x, y) = titik kaki, s = skala (1 satuan = s piksel).
+    pose "jalan"/"lari": kaki melangkah bergantian, kepala maju-mundur, badan naik-turun mengikuti `fase`
+    (fase = jarak tempuh, jadi langkah sesuai kecepatan). "lari" sambil sesekali mengepak."""
     warna, ekor = tuple(warna), tuple(ekor)
     garis = _campur(warna, (20, 14, 16), 0.75)
     gelap = _campur(warna, (0, 0, 0), 0.35)
     leher = _campur(warna, (250, 190, 70), 0.55)              # bulu leher keemasan
     kilau = _campur(ekor, (90, 230, 200), 0.45)
     tebal = max(1, int(s * 0.55))
+    gerak = pose in ("jalan", "lari")
     bob = math.sin(t / 8) * 0.35 if pose == "diam" else 0
     naik = 5 if pose == "lompat" else 0
+    if gerak:
+        bob = -abs(math.sin(fase)) * (0.9 if pose == "jalan" else 1.4)       # badan naik saat kaki melintas
+        if pose == "lari":
+            naik = abs(math.sin(fase)) * 1.6                                  # setengah melompat
+    kepak = pose == "kepak" or (pose == "lari" and (t // 7) % 3 == 0)
     if kalah:
         naik -= 1
 
@@ -138,14 +146,23 @@ def gambar_ayam(surf, x, y, s, warna, ekor, d=1, pose="diam", t=0, kalah=False):
             pygame.draw.line(surf, kaki, P(*a), P(*b), max(1, int(s * 0.8)))
             pygame.draw.line(surf, (250, 240, 220), P(b[0] - 1.5, b[1]), P(b[0] - 2.5, b[1] + 1.4), max(1, int(s * 0.5)))
     else:
-        for kx in (-1.6, 1.4):
-            pygame.draw.line(surf, garis, P(kx, -7), P(kx, 0), max(2, int(s * 1.3)))
-            pygame.draw.line(surf, kaki, P(kx, -7), P(kx, 0), max(1, int(s * 0.8)))
-            pygame.draw.line(surf, kaki, P(kx, 0), P(kx + 2.4, 0), max(1, int(s * 0.7)))
-            pygame.draw.line(surf, kaki, P(kx, 0), P(kx - 1.2, 0.3), max(1, int(s * 0.6)))
-            pygame.draw.line(surf, (250, 240, 220), P(kx - 0.2, -2.2), P(kx - 1.4, -1.6), max(1, int(s * 0.5)))   # taji
+        for kx, geser in ((-1.6, 0.0), (1.4, math.pi)):
+            fx, fy = kx, 0.0
+            if gerak:                                        # langkah bergantian: ayun maju-mundur, angkat kaki
+                ayun = math.sin(fase + geser)
+                fx = kx + ayun * (2.2 if pose == "jalan" else 3.0)
+                fy = -max(0.0, math.cos(fase + geser)) * (1.8 if pose == "jalan" else 2.6) + naik
+            lutut = ((kx + fx) / 2 + 0.6, (-7 + fy) / 2)
+            for a_, b_ in ((P(kx, -7), P(*lutut)), (P(*lutut), P(fx, fy))):
+                pygame.draw.line(surf, garis, a_, b_, max(2, int(s * 1.3)))
+            for a_, b_ in ((P(kx, -7), P(*lutut)), (P(*lutut), P(fx, fy))):
+                pygame.draw.line(surf, kaki, a_, b_, max(1, int(s * 0.8)))
+            pygame.draw.line(surf, kaki, P(fx, fy), P(fx + 2.4, fy), max(1, int(s * 0.7)))
+            pygame.draw.line(surf, kaki, P(fx, fy), P(fx - 1.2, fy + 0.3), max(1, int(s * 0.6)))
+            pygame.draw.line(surf, (250, 240, 220), P(lutut[0] - 0.2, lutut[1] + 1.2), P(lutut[0] - 1.4, lutut[1] + 1.8),
+                             max(1, int(s * 0.5)))   # taji
     # ekor sabit: beberapa bulu panjang melengkung
-    goyang = math.sin(t / 11) * 0.6
+    goyang = math.sin(t / 11) * 0.6 + (math.sin(fase * 2) * 1.2 if gerak else 0)   # ekor ikut bergoyang saat jalan
     for k, (c, panjang) in enumerate(((ekor, 1.0), (kilau, 0.92), (ekor, 0.8), (_campur(ekor, (0, 0, 0), 0.3), 0.7))):
         pangkal = (-4.8, -11.5 + k * 0.9)
         atas = (-6.5 - k * 1.6, -30 * panjang + goyang + k * 0.5)       # melengkung tinggi lalu menjuntai
@@ -158,7 +175,7 @@ def gambar_ayam(surf, x, y, s, warna, ekor, d=1, pose="diam", t=0, kalah=False):
     poli(badan, warna)
     poli([(2, -12.5), (6, -11.5), (6.5, -8.5), (4, -6), (2, -7)], gelap, False)
     # sayap
-    if pose == "kepak":
+    if kepak:
         for arah in (1, -1):
             ujung_x = 9 * arah - 2
             poli([(-1, -12), (ujung_x, -21), (ujung_x + 2 * arah, -15), (2, -9)], gelap)
@@ -173,6 +190,8 @@ def gambar_ayam(surf, x, y, s, warna, ekor, d=1, pose="diam", t=0, kalah=False):
                              P(-5.2 + j * 1.2, -9 + j * 0.6), max(1, int(s * 0.4)))
     # leher & bulu leher keemasan (hackle)
     maju = 3 if pose == "patuk" else 0
+    if gerak:                                                # kepala maju-mundur khas ayam berjalan
+        maju = 1.0 + math.sin(fase * 2) * (1.3 if pose == "jalan" else 0.8)
     turun = 3 if pose == "patuk" else (2 if kalah else 0)
     hx, hy = 6.6 + maju, -19.5 + turun
     poli([(2, -13.5), (3.4, -17.5), (hx - 0.8, hy - 1.2), (hx + 1.4, hy + 1.2), (6.4, -12.8), (4.8, -10.6)], leher)
@@ -779,8 +798,157 @@ def ikut(scene, view, cx, cy, F):
     if not jejak or math.hypot(pos[0] - jejak[-1][0], pos[1] - jejak[-1][1]) > 1.5:
         jejak.append(pos)
         del jejak[:-30]
-    x, y = jejak[0] if len(jejak) > 12 else (scene.x - 10, scene.y + 2)
-    d = 1 if scene.x > x else -1
-    jalan = len(jejak) > 1 and getattr(scene, "walking", False)
+    tx, ty = jejak[0] if len(jejak) > 12 else (scene.x - 10, scene.y + 2)
+    # posisi ayam mengejar titik jejak dengan halus (bukan melompat dari titik ke titik)
+    sx, sy = scene.__dict__.get("_ayam_xy") or (tx, ty)
+    if math.hypot(tx - sx, ty - sy) > 160:                   # pindah lokasi/teleport: langsung di belakang pemain
+        sx, sy = tx, ty
+    nx, ny = sx + (tx - sx) * 0.16, sy + (ty - sy) * 0.16
+    laju = math.hypot(nx - sx, ny - sy)
+    scene._ayam_xy = (nx, ny)
+    d = scene.__dict__.get("_ayam_d", 1)
+    if abs(nx - sx) > 0.12:                                  # hadap berubah hanya kalau benar-benar bergerak ke samping
+        d = 1 if nx > sx else -1
+    elif laju < 0.05 and abs(scene.x - nx) > 6:              # diam: menoleh ke arah pemain
+        d = 1 if scene.x > nx else -1
+    scene._ayam_d = d
+    fase = scene.__dict__.get("_ayam_fase", 0.0) + laju * 0.55
+    scene._ayam_fase = fase
+    if laju > 2.0:
+        pose = "lari"
+    elif laju > 0.18:
+        pose = "jalan"
+    else:
+        pose = "patuk" if (scene.t // 40) % 4 == 0 else "diam"
+    x, y = nx, ny
     return (y * F, lambda: gambar_ayam(view, x * F - cx, y * F - cy, 2.0, tuple(a["warna"]), tuple(a["ekor"]), d,
-                                       "patuk" if (not jalan and (scene.t // 40) % 4 == 0) else "diam", scene.t))
+                                       pose, scene.t, fase=fase))
+
+
+# ================================================================== kandang di samping rumah & ayam khas tiap kota
+def _kawanan(scene, kunci, n, kotak, rng):
+    """Keadaan ayam-ayam yang mondar-mandir di dalam kotak (x0, y0, x1, y1) piksel dunia. Disimpan di scene."""
+    semua = scene.__dict__.setdefault("_kawanan", {})
+    kw = semua.get(kunci)
+    x0, y0, x1, y1 = kotak
+    if kw is None or len(kw) != n:
+        kw = [{"x": rng.uniform(x0, x1), "y": rng.uniform(y0, y1), "tx": None, "ty": None, "d": rng.choice((1, -1)),
+               "fase": 0.0, "tunggu": rng.randint(0, 120), "pose": "diam", "kokok": 0} for _ in range(n)]
+        semua[kunci] = kw
+    for a in kw:
+        if a["tx"] is None:
+            a["tunggu"] -= 1
+            a["pose"] = "patuk" if (a["tunggu"] // 25) % 3 == 0 else "diam"
+            if a["tunggu"] <= 0:
+                a["tx"], a["ty"] = random.uniform(x0, x1), random.uniform(y0, y1)
+            if a["kokok"] > 0:
+                a["kokok"] -= 1
+                a["pose"] = "kepak" if a["kokok"] > 70 else "diam"
+            elif random.random() < 0.0012:
+                a["kokok"] = 110
+            continue
+        dx, dy = a["tx"] - a["x"], a["ty"] - a["y"]
+        jr = math.hypot(dx, dy)
+        laju = 1.1
+        if jr <= laju:
+            a["x"], a["y"], a["tx"] = a["tx"], a["ty"], None
+            a["tunggu"] = random.randint(60, 220)
+            continue
+        a["x"] += dx / jr * laju
+        a["y"] += dy / jr * laju
+        if abs(dx) > 2:
+            a["d"] = 1 if dx > 0 else -1
+        a["fase"] += laju * 0.3
+        a["pose"] = "jalan"
+    return kw
+
+
+def _gambar_kawanan(view, kw, daftar, cx, cy, t, out, s=2.0):
+    for a, (warna, ekor) in zip(kw, daftar):
+        def gb(a=a, warna=warna, ekor=ekor):
+            gambar_ayam(view, a["x"] - cx, a["y"] - cy, s, warna, ekor, a["d"], a["pose"], t, fase=a["fase"])
+            if a["kokok"] > 40:
+                from engine import text
+                text(view, "Kukuruyuk!", int(a["x"] - cx), int(a["y"] - cy - 44), 18, (255, 240, 200), "center")
+        out.append((a["y"], gb))
+
+
+KANDANG_W, KANDANG_H = 170, 66
+
+
+def _pagar(view, x, y, w, h, t, depan):
+    """Pagar bambu kandang. depan=False: sisi belakang + rumah ayam; depan=True: sisi depan (menutupi kaki ayam)."""
+    bambu, gelap = (196, 168, 96), (120, 96, 48)
+    if not depan:
+        pygame.draw.rect(view, (150, 120, 70), (x, y, w, h))                   # tanah kandang
+        for i in range(14):                                                   # jerami & jagung
+            px = x + 8 + (i * 37) % (w - 16)
+            py = y + 8 + (i * 23) % (h - 14)
+            pygame.draw.line(view, (214, 190, 110), (px, py), (px + 6, py + 2), 2)
+        pygame.draw.circle(view, (240, 200, 60), (x + w - 30, y + h - 18), 2)
+        pygame.draw.circle(view, (240, 200, 60), (x + w - 24, y + h - 14), 2)
+        # rumah ayam (kotak panggung beratap rumbia) di pojok kiri belakang
+        hx, hy = x + 6, y - 46
+        pygame.draw.rect(view, (40, 28, 18), (hx - 1, hy + 13, 58, 36))
+        pygame.draw.rect(view, (150, 104, 60), (hx, hy + 14, 56, 34))
+        for k in range(hx + 6, hx + 56, 8):
+            pygame.draw.line(view, (120, 82, 46), (k, hy + 14), (k, hy + 47))
+        pygame.draw.rect(view, (30, 20, 14), (hx + 20, hy + 26, 16, 22), border_top_left_radius=8, border_top_right_radius=8)
+        pygame.draw.polygon(view, (40, 28, 18), [(hx - 8, hy + 16), (hx + 28, hy - 4), (hx + 64, hy + 16)])
+        pygame.draw.polygon(view, (176, 140, 70), [(hx - 5, hy + 14), (hx + 28, hy - 1), (hx + 61, hy + 14)])
+        for k in range(6):
+            pygame.draw.line(view, (140, 108, 50), (hx + 4 + k * 10, hy + 13), (hx + 14 + k * 8, hy + 3))
+        pygame.draw.line(view, gelap, (hx + 36, hy + 48), (hx + 50, hy + 60), 3)           # tangga
+        # pagar belakang
+        pygame.draw.line(view, gelap, (x, y), (x + w, y), 4)
+        pygame.draw.line(view, bambu, (x, y - 1), (x + w, y - 1), 2)
+        return
+    yb = y + h
+    for k in range(x, x + w + 1, 12):                                         # tiang depan & samping
+        pygame.draw.line(view, gelap, (k, yb - 22), (k, yb), 4)
+        pygame.draw.line(view, bambu, (k, yb - 22), (k, yb), 2)
+    for yy in (yb - 18, yb - 8):
+        pygame.draw.line(view, gelap, (x, yy), (x + w, yy), 4)
+        pygame.draw.line(view, bambu, (x, yy - 1), (x + w, yy - 1), 2)
+    for sx in (x, x + w):
+        pygame.draw.line(view, gelap, (sx, y), (sx, yb), 4)
+        pygame.draw.line(view, bambu, (sx, y), (sx, yb), 2)
+    # tempat minum & papan nama
+    pygame.draw.rect(view, (70, 110, 150), (x + w - 46, yb - 30, 20, 8), border_radius=3)
+
+
+def hiasan(scene, view, cx, cy, F):
+    """Item gambar (y, fungsi) untuk kandang ayam di samping Rumah Keluarga Rejoso dan ayam khas di tiap kota."""
+    import hdworld as hw
+    st = scene.st
+    out = []
+    t = scene.t
+    for b in scene.isl.buildings:
+        bid = b["b"].get("id")
+        kota = b["city"]
+        if bid == "rumah" and kota == "desa":
+            x = b["x"] * hw.TS + 150                       # di halaman rumput seberang jalan depan rumah
+            y = (b["y"] + b["h"]) * hw.TS + 164
+            if x > cx + hw.VW + 60 or x + KANDANG_W < cx - 60 or y > cy + hw.VH + 80 or y + KANDANG_H < cy - 80:
+                continue
+            kd = kandang(st)[:5]
+            if kd:
+                daftar = [(tuple(k["warna"]), tuple(k["ekor"])) for k in kd]
+            else:                                          # kandang kosong: ayam kampung piaraan Ibu
+                daftar = [((176, 92, 48), (40, 60, 44)), ((210, 190, 160), (120, 90, 60))]
+            kw = _kawanan(scene, "kandang%d" % len(daftar),
+                          len(daftar), (x + 70, y + 26, x + KANDANG_W - 16, y + KANDANG_H - 6), random.Random(1))
+            px, py = x - cx, y - cy
+            out.append((y, lambda px=px, py=py: _pagar(view, px, py, KANDANG_W, KANDANG_H, t, False)))
+            _gambar_kawanan(view, kw, daftar, cx, cy, t, out)
+            out.append((y + KANDANG_H + 1, lambda px=px, py=py: _pagar(view, px, py, KANDANG_W, KANDANG_H, t, True)))
+        elif b["type"] == "warung" and kota in KALANGAN and kota != "desa":
+            j = jual_di(kota)[0]
+            x = b["x"] * hw.TS - 90
+            y = (b["y"] + b["h"]) * hw.TS + 10
+            if x > cx + hw.VW + 60 or x + 120 < cx - 60 or y > cy + hw.VH + 80 or y + 40 < cy - 80:
+                continue
+            daftar = [(j["warna"], j["ekor"])] * 2
+            kw = _kawanan(scene, "kota_" + kota, 2, (x, y, x + 110, y + 30), random.Random(hash(kota) & 255))
+            _gambar_kawanan(view, kw, daftar, cx, cy, t, out)
+    return out
