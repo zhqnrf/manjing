@@ -77,7 +77,7 @@ def _stand_npc(st, b):
     if t == "taman" and (st.get("mq", 0) == 3 or (st.get("mq", 0) > 3 and slot < 3)):
         return "Dimas"
     if t == "mall" and slot < 3:
-        return "Sari"
+        return b.get("owner") or "Sari"
     if t == "kos" and b.get("owner") == "Paman Darto":
         return "Paman Darto"
     if t == "kos" and slot < 3:
@@ -511,10 +511,15 @@ class StreetScene(Scene):
         import rumah_ibu
         opts += rumah_ibu.opsi_rumah(st)
         opts += ayam.opsi_rumah(st)
+        opts.append(("Ganti baju (lemari)", "lemari"))
         opts += [("Simpan game", "save"), ("Batal", "no")]
 
         def pick(v):
             if rumah_ibu.pilih(self, v):
+                return
+            if v == "lemari":
+                import baju
+                baju.menu_lemari(self)
                 return
             if v == "kandang":
                 ayam.menu_kandang(self)
@@ -1220,12 +1225,16 @@ class StreetScene(Scene):
         info = [f"Menginap: {'GRATIS' if not cost else rupiah(cost)} per malam + makan {rupiah(FOOD)}."]
         opts = [("Tidur sampai besok", "sleep", st["money"] >= cost),
                 ("Mandi" + (" (badan bau!)" if st.get("bersih", 100) < 35 else ""), "mandi"),
+                ("Ganti baju (lemari)", "lemari"),
                 ("Simpan game", "save"), ("Batal", "no")]
         if st["money"] < cost:
             info.append("Uangmu kurang. Tidur di serambi masjid gratis (malam hari).")
 
         def pick(v):
-            if v == "mandi":
+            if v == "lemari":
+                import baju
+                baju.menu_lemari(self)
+            elif v == "mandi":
                 self.mandi("kos")
             elif v == "sleep":
                 self.sleep(cost, 100, "kos")
@@ -1316,15 +1325,22 @@ class StreetScene(Scene):
         if st["slot"] >= 3:
             self.toast("Mal sudah tutup.")
             return
+        import baju
+        if (b.get("id") or b.get("b", {}).get("id")) == "mal_bpp":      # Mal Balikpapan: butik
+            baju.menu_toko(self, b)
+            return
         if f.get("sari_ask") and not (f.get("sari_done") and not f.get("sari_thanks")):
             def pick(v):
-                if v == "parkir":
+                if v == "baju":
+                    baju.menu_toko(self, b)
+                elif v == "parkir":
                     self.start_mini("parkir", b)
                 elif v == "sari":
                     self.say([("Sari", random.choice(["Job Fair di sini tiap hari ke-10 sampai 12, Mas.",
                                                       "Mau sekalian pulsanya? Eh, kebiasaan kasir, hehe.",
                                                       "Hati-hati di Gang Senen kalau malam."]))])
-            self.menu = Menu(b["name"].upper(), [("Jadi tukang parkir (-15 energi)", "parkir", st["energy"] >= 15),
+            self.menu = Menu(b["name"].upper(), [("Belanja & ganti baju", "baju"),
+                                                 ("Jadi tukang parkir (-15 energi)", "parkir", st["energy"] >= 15),
                                                  ("Ngobrol dengan Sari", "sari"), ("Batal", "no")], pick,
                              lambda: None, ["Parkiran mal lagi ramai. Tukang parkirnya cuti, dibayar per mobil."])
             return
@@ -1339,9 +1355,7 @@ class StreetScene(Scene):
             self.say([("Sari", "[ketawa]Dompetku! Ya ampun, makasih banyak, Mas!"),
                       ("Sari", "Kakakku HRD di Jakarta. Nanti aku titip namamu, ya. (Wawancara Jakarta lebih mudah!)")])
         else:
-            self.say([("Sari", random.choice(["Job Fair di sini tiap hari ke-10 sampai 12, Mas.",
-                                              "Mau sekalian pulsanya? Eh, kebiasaan kasir, hehe.",
-                                              "Hati-hati di Gang Senen kalau malam."]))])
+            baju.menu_toko(self, b)
 
     def at_terminal(self, b):
         st = self.st

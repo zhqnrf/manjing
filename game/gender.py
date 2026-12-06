@@ -104,6 +104,8 @@ def apply(st):
     g = (st or {}).get("gender", "l")
     j = (st or {}).get("jodoh") or "Bagas"
     if g == CUR and j == JODOH and st is not None and getattr(apply, "_done", False):
+        import baju
+        baju.terapkan(st)                          # baju yang dipakai profil ini
         return
     apply._done = True
     CUR = g
@@ -117,6 +119,9 @@ def apply(st):
     data.PLAYER_LOOK.update(look)
     import portrait
     portrait.set_player_spec(PORTRAIT_P if g == "p" else None)
+    if st:
+        import baju
+        baju.terapkan(st)
 
 
 # ----------------------------------------------------------------- adegan pembuka

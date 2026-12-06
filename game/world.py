@@ -278,6 +278,7 @@ CITIES["balikpapan"] = {
         {"id": "klinik_bpp", "type": "klinik", "name": "Klinik Sehat Borneo", "x": 0, "w": 130},
         {"id": "satpam_bpp", "type": "ronda", "name": "Pos Satpam Kilang", "x": 0, "w": 60, "owner": "Mas Teguh"},
         {"id": "tambang_bpp", "type": "tambang", "name": "Tambang Batu Bara", "x": 0, "w": 180},
+        {"id": "mal_bpp", "type": "mall", "name": "Mal Balikpapan", "x": 0, "w": 190, "owner": "Mbak Dayang"},
         {"id": "masjid_bpp", "type": "masjid", "name": "Masjid Madinatul Iman", "x": 0, "w": 130},
         {"id": "semayang", "type": "kapal", "name": "Pelabuhan Semayang", "x": 0, "w": 160},
     ],
@@ -323,6 +324,8 @@ ROUTES[frozenset(("balikpapan", "samarinda"))] = (3000, 2, "Bus")
 
 LOOKS["Bang Udin"] = make_look(skin=(170, 118, 80), hair=(30, 26, 24), shirt=(60, 70, 90), pants=(50, 50, 60),
                                top="kaos", hat="topi", hatc=(200, 70, 50))
+LOOKS["Mbak Dayang"] = make_look(skin=(214, 166, 120), hair=(30, 24, 24), shirt=(230, 120, 150), pants=(60, 50, 80),
+                                 hat="hijab", hatc=(240, 200, 210), style="kuncir", top="kemeja", skirt=True)
 LOOKS["Acil Imah"] = make_look(skin=(200, 150, 106), shirt=(200, 110, 60), pants=(90, 60, 50), hat="hijab",
                                hatc=(240, 200, 90), skirt=True)
 LOOKS["Daeng Rudi"] = make_look(skin=(184, 130, 88), hair=(28, 24, 24), shirt=(70, 130, 110), pants=(60, 56, 50),
