@@ -218,6 +218,42 @@ class Game:
             k.update(mulai=now, n=0, ms=0.0, maks=0.0, flip=0.0, surf=surf, rata=k["ms"] / n)
         self.screen.blit(k["surf"], (4, 4))
 
+    def aman(self, fungsi, *arg):
+        """Alat diagnosa tidak boleh menutup game: kalau error, matikan alat itu, tampilkan & catat errornya."""
+        try:
+            fungsi(*arg)
+        except Exception as e:
+            import traceback
+            pr = getattr(self, "_profil", None)
+            if pr is not None:
+                try:
+                    pr[0].disable()
+                except Exception:
+                    pass
+                self._profil = None
+            self.__dict__.setdefault("_profil_selesai", set()).add(type(self.scene).__name__)
+            tb = traceback.format_exc()
+            baris = [b.strip() for b in tb.strip().splitlines()[-4:]]
+            self._profil_teks = ["pengukur error (game tetap jalan):"] + [b[:110] for b in baris]
+            if getattr(self, "_kin", None):
+                self._kin["surf"] = None
+            f_log = os.environ.get("MANJING_LOG")
+            sudah = self.__dict__.setdefault("_err_tercatat", set())
+            if f_log and fungsi.__name__ not in sudah:
+                sudah.add(fungsi.__name__)
+                try:
+                    with open(f_log, "a") as fh:
+                        fh.write("ERROR PENGUKUR %s: %r\n%s\n" % (fungsi.__name__, e, tb))
+                except OSError:
+                    pass
+            if fungsi.__name__ == "layar_kinerja":
+                try:
+                    from engine import font
+                    for i, b in enumerate(self._profil_teks):
+                        self.screen.blit(font(24).render(b, True, (255, 220, 120), (0, 0, 0)), (4, 4 + i * 20))
+                except Exception:
+                    pass
+
     def uji_cepat(self):
         """Uji kecepatan mini perangkat (pembanding PC dalam kurung) + format piksel layar & permukaan."""
         pc = time.perf_counter
@@ -323,13 +359,13 @@ class Game:
                 ev = SENTUH.proses(ev, self.next_scene or self.scene)
             gambar = not lewati or self.frames % 2 == 1 or self.next_scene is not None
             if gambar:
-                self.profil_otomatis(True)
+                self.aman(self.profil_otomatis, True)
             t0 = time.perf_counter()
             self.step(ev, gambar)
             t1 = time.perf_counter()
             if gambar:
-                self.profil_otomatis(False)
-                self.layar_kinerja(t1 - t0)
+                self.aman(self.profil_otomatis, False)
+                self.aman(self.layar_kinerja, t1 - t0)
                 pygame.display.flip()
             t2 = time.perf_counter()
             self._flip_ms = (t2 - t1) * 1000 if gambar else getattr(self, "_flip_ms", 0)
