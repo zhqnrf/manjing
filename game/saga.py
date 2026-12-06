@@ -827,7 +827,7 @@ def run_event(scene, ev):
         import bangun_rumah
         bangun_rumah.event(scene, ev)
         return
-    if ev in ("bulan_madu", "ribut_uang", "mertua", "ngidam"):
+    if ev in ("bulan_madu", "ribut_uang", "mertua", "ngidam", "hamil", "lebaran"):
         import rumah_tangga
         rumah_tangga.event(scene, ev)
         return
@@ -995,28 +995,9 @@ def run_event(scene, ev):
                   lambda: _menu(scene, "KEDAI LARAS TERBAKAR", [("Bantu dana Rp 500.000", "dana", st["money"] >= 500000),
                                                                 ("Bantu bersih-bersih & cat ulang (-40 energi)", "tenaga")],
                                 pick))
-    elif ev == "hamil" and st.get("gender") == "p":
-        import gender
-        scene.say(gender.HAMIL_P)
-    elif ev == "hamil":
-        scene.say([("Laras", "[senyum]Sayang... duduk dulu. Aku mau kasih lihat sesuatu."),
-                   ("", "Laras menyodorkan alat tes kehamilan. Dua garis merah."),
-                   ("{N}", "Ini... beneran?! Ya Allah... aku mau jadi bapak!"),
-                   ("{N}", "(Aku akan jadi bapak yang berbeda. Bapak yang pulang. Bapak yang bisa dipercaya.)"),
-                   ("Ibu", "[ketawa](di telepon, menangis bahagia) Ibu mau jadi nenek! Nanti Ibu yang ajari Laras bikin bubur bayi!")])
-    elif ev == "lebaran":
-        bapak = f.get("bapak_berubah")
-        lines = [("", "Lebaran tiba. Kalian mudik ke Desa Rejoso naik kapal yang penuh sesak."),
-                 ("Ibu", "[ketawa]Masuk, masuk! Ibu masak opor, ketupat, sambal goreng ati. Kesukaanmu semua!"),
-                 ("Dinda", "Kak Laras! Ajarin Dinda bikin kue nastar dong, yang kemarin enak banget!")]
-        if bapak:
-            lines += [("Bapak", "(menunduk, mencium tangan Ibu) Mohon maaf lahir batin, Bu. Bapak banyak salah."),
-                      ("", "Ibu memeluk Bapak lama sekali. Meja makan itu penuh untuk pertama kalinya dalam bertahun-tahun.")]
-        else:
-            lines += [("", "Kursi Bapak di ujung meja tetap kosong. Ibu menaruh sepiring opor di depannya, seperti biasa."),
-                      ("Ibu", "[senyum]Biar saja. Kalau pulang, makanannya sudah ada.")]
-        lines.append(("{N}", "(Mohon maaf lahir dan batin, Bu. Terima kasih sudah tidak pernah menyerah.)"))
-        scene.say(lines)
+    elif ev in ("hamil", "lebaran"):                     # adegan penuh, lihat rumah_tangga.event
+        import rumah_tangga
+        rumah_tangga.event(scene, ev)
     elif ev == "end_pinjol":
         ending(scene, "pinjol")
     elif ev == "end_dipecat":

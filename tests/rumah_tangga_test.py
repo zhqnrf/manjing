@@ -29,13 +29,30 @@ for gd in ("l", "p"):
     assert urut == {"bulan_madu": 2, "ribut_uang": 5, "mertua": 8, "lebaran": 10, "hamil": 15, "ngidam": 19}, urut
     for e in urut:
         sc.talk = None; sc.menu = None
+        G.change(sc); G.step([])
         saga.run_event(sc, e)
-        assert sc.talk or sc.menu or type(G.next_scene or G.scene).__name__ == "DialogScene", e
-        if sc.talk and sc.talk.get("then"):
-            th = sc.talk["then"]; sc.talk = None; th()
-            if sc.menu:
-                sc.menu.on_pick(sc.menu.options[0][1])
-        G.change(sc)
+        d = G.next_scene or G.scene
+        assert type(d).__name__ == "DialogScene", (e, type(d).__name__)     # adegan penuh, bukan dialog di jalan kota
+        assert d.lines[0][0] not in ("masjid",), e
+        for _ in range(60):
+            cur = G.next_scene or G.scene
+            if type(cur).__name__ != "DialogScene":
+                break
+            cur.chars = 9999
+            G.step([ENTER])
+        assert (G.next_scene or G.scene) is sc, e
+        if e == "ribut_uang":
+            assert sc.menu, "menu pertengkaran muncul setelah adegan"
+            sc.menu.on_pick("catat")
+            d = G.next_scene or G.scene
+            assert type(d).__name__ == "DialogScene"
+            for _ in range(60):
+                cur = G.next_scene or G.scene
+                if type(cur).__name__ != "DialogScene":
+                    break
+                cur.chars = 9999
+                G.step([ENTER])
+            assert st["flags"].get("catat_uang")
     teks = gender.tx("Laras")
     print(f"{gd}: urutan nikah bertahap {urut} (pasangan {teks}): ok")
 print("rumah tangga ok")
