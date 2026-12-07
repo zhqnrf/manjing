@@ -24,7 +24,7 @@ def _dilate(mask_surf, r, color):
 
 
 def _make_letters():
-    font = pygame.font.Font(None, 118)
+    import engine as _e; font = _e.font(118)
     rng = random.Random(7)
     tops = [(255, 214, 60), (255, 150, 40), (255, 90, 120), (190, 90, 255), (70, 200, 255),
             (90, 230, 140), (255, 120, 60)]

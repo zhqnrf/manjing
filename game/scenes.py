@@ -1427,7 +1427,7 @@ HELP_PAGES = [
     ]),
     ("TOMBOL", (160, 150, 230), [
         "WASD/Panah jalan, Shift lari, E/Enter interaksi, TAB Buku Catatan, P Peta, H HP, Esc jeda.",
-        "3 profil save. Game tersimpan otomatis saat tidur, pindah kota, dan selesai kerja.",
+        "5 profil save. Game tersimpan otomatis saat tidur, pindah kota, dan selesai kerja.",
         "F11 atau Alt+Enter layar penuh, M musik. Pengaturan: volume, lagu latar, kecepatan teks.",
         "Ada versi baru? Popup update muncul di menu utama.",
         "Sebagian grafis: Kenney (kenney.nl), lisensi CC0. Terima kasih, Kenney!",

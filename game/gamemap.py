@@ -26,7 +26,7 @@ _font = {}
 
 def font(n):
     if n not in _font:
-        _font[n] = pygame.font.Font(None, n)
+        import engine as _e; _font[n] = _e.font(n)
     return _font[n]
 
 

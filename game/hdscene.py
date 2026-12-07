@@ -250,7 +250,7 @@ def lights(s, t):
 def warung_malam(t=0):
     rng = random.Random(5)
     s = pygame.Surface((SW2, SH2))
-    font = pygame.font.Font(None, 26)
+    import engine as _e; font = _e.font(26)
     # langit malam & pepohonan
     for y in range(150):
         k = y / 150

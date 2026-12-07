@@ -42,12 +42,36 @@ def rupiah(n):
 
 # ---------------------------------------------------------------- teks
 _fonts = {}
+_font_bytes = None
+
+
+def _baca_font():
+    """Baca font bawaan pygame sekali ke memori. Exe PyInstaller menaruhnya di folder _MEI di Temp yang
+    bisa terhapus (pembersih Temp/Storage Sense) saat game masih berjalan -> ukuran font baru = crash."""
+    global _font_bytes
+    if _font_bytes is None:
+        try:
+            import io
+            from pygame import pkgdata
+            with pkgdata.getResource(pygame.font.get_default_font()) as fh:
+                _font_bytes = fh.read()
+        except Exception:
+            _font_bytes = b""
+    return _font_bytes
 
 
 def font(size):
     f = _fonts.get(size)
     if f is None:
-        f = pygame.font.Font(None, size)
+        import io
+        data = _baca_font()
+        try:
+            f = pygame.font.Font(io.BytesIO(data), size) if data else pygame.font.Font(None, size)
+        except Exception:
+            try:
+                f = pygame.font.Font(None, size)
+            except Exception:
+                f = pygame.font.SysFont("arial", size)
         _fonts[size] = f
     return f
 
@@ -589,7 +613,7 @@ def data_dir():
     return d
 
 
-PROFILES = 3
+PROFILES = 5
 
 
 def slot_path(n):
