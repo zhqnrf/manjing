@@ -58,6 +58,8 @@ ENDINGS = [
     ("rantau", "Merantau Lagi, Berdua", "Menitipkan rumah pada Ibu dan kembali mengejar mimpi di kota bersama Laras."),
     ("desa", "Pulang Membangun Rejoso", "Memperbaiki seluruh rumah Ibu, lalu menerima tawaran Pak Kades memimpin BUMDes."),
 ]
+import kades as _kades                                  # jalur Kepala Desa -> Walikota
+ENDINGS += _kades.ENDINGS
 
 # clue di Galeri untuk ending yang belum terbuka (cukup mengarahkan, tidak membongkar semuanya)
 CLUE = {
@@ -79,6 +81,7 @@ CLUE = {
     "rantau": "Clue: setelah syukuran, titipkan rumah ke Ibu. Kota masih memanggil, kali ini berdua.",
     "desa": "Clue: perbaiki semua isi rumah Ibu di Rejoso, jaga reputasi, lalu temui Pak Kades.",
 }
+CLUE.update(_kades.CLUE)
 
 MAIN2 = [
     ("Bab 2: Beban di Pundak", "Masuk kerja tiap hari & lunasi utang pinjol Bapak (HP: tombol H)."),
@@ -1569,10 +1572,10 @@ def ending(scene, eid):
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
     import rumah_ibu
-    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran", "desa", "serumah", "singgah", "rantau")
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran", "desa", "serumah", "singgah", "rantau", "kades", "walikota")
     name = st.get("name", "Yudi")
     stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "pacaran": "****", "berbakti": "***", "desa": "****",
-             "serumah": "****", "singgah": "****", "rantau": "****"}.get(eid, "")
+             "serumah": "****", "singgah": "****", "rantau": "****", "kades": "****", "walikota": "*****"}.get(eid, "")
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
         "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
@@ -1584,6 +1587,9 @@ def ending(scene, eid):
         "utuh": f"Rumah impian, keluarga kecil, dan Bapak yang akhirnya pulang sebagai orang baru. ENDING TERBAIK.",
         "pacaran": f"{name} membangun rumah untuk Bapak-Ibu, dan kekasihnya setia menunggu sambil ikut melunasinya. Ending manis.",
         "desa": rumah_ibu.BODY.replace("{N}", name),
+        "kades": _kades.BODY["kades"].replace("{N}", name),
+        "walikota": _kades.BODY["walikota"].replace("{N}", name),
+        "korupsi": _kades.BODY["korupsi"].replace("{N}", name),
         "serumah": f"{name} membangun rumah impian dan mengajak Ibu tinggal bersama. Tiga generasi, satu atap.",
         "singgah": f"{name} menjadikan rumahnya tempat singgah anak-anak Rejoso yang mau merantau. Tidak ada lagi yang sendirian.",
         "rantau": f"{name} menitipkan rumah pada Ibu dan kembali merantau bersama pasangannya. Kali ini tahu jalan pulang.",
@@ -1594,6 +1600,8 @@ def ending(scene, eid):
     lines = list(END_TEXT.get(eid, []))
     if eid == "desa":
         lines = list(rumah_ibu.END_TEXT)
+    if eid in _kades.END_TEXT:
+        lines = list(_kades.END_TEXT[eid])
     if eid == "jodoh":
         import gender
         lines = list(gender.JODOH_END)

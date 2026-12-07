@@ -404,3 +404,16 @@ LOOKS.setdefault("Juragan Harto", make_look(skin=(190, 140, 100), hair=(220, 220
 ANAK = {"Bima"}                     # digambar kecil di adegan
 LOOKS.setdefault("Kang Asep", make_look(skin=(196, 146, 104), hair=(24, 20, 20), shirt=(34, 34, 40), pants=(34, 34, 40),
                                         hat="peci", hatc=(150, 40, 40), mustache=True, top="kemeja"))
+
+LOOKS["Sekdes"] = make_look(skin=(196, 146, 104), hair=(30, 26, 24), shirt=(200, 190, 150), pants=(70, 60, 50),
+                            top="kemeja", glasses=True)
+LOOKS["Pak Harjo"] = make_look(skin=(176, 126, 86), hair=(40, 36, 34), shirt=(230, 200, 90), pants=(50, 45, 40),
+                               top="batik", mustache=True, hat="peci")
+LOOKS["Tim Sukses"] = make_look(skin=(170, 120, 84), hair=(24, 20, 20), shirt=(40, 40, 46), pants=(40, 40, 46),
+                                top="jaket", glasses=True)
+LOOKS["Kontraktor"] = make_look(skin=(184, 134, 94), hair=(30, 26, 24), shirt=(240, 200, 60), pants=(60, 60, 70),
+                                top="kemeja", hat="topi", hatc=(240, 240, 240))
+LOOKS["Penyidik"] = make_look(skin=(190, 140, 100), hair=(24, 22, 22), shirt=(36, 40, 60), pants=(36, 40, 60),
+                              top="jaket")
+LOOKS["Utusan Partai"] = make_look(skin=(198, 150, 108), hair=(40, 36, 30), shirt=(40, 60, 120), pants=(40, 40, 46),
+                                   top="jaket")

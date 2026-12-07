@@ -561,6 +561,9 @@ class StreetScene(Scene):
                       ("Pak Kades", "Pulau Jawa itu di seberang laut. Tiket kapal Rp 150.000 plus bekal, kumpulkan Rp 200.000. Pak Darmo lagi butuh orang buat panen."),
                       ("", "Kamu dapat SURAT PENGANTAR. Misi baru: Ongkos Merantau.")])
         else:
+            import kades
+            if kades.at_balai(self):                  # Pilkades, kantor kades, Pilwalkot
+                return
             import rumah_ibu
             if rumah_ibu.at_balai(self):              # rumah Ibu lengkap: tawaran pulang membangun desa
                 return

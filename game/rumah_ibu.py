@@ -201,8 +201,13 @@ def at_balai(scene):
     def pick(v):
         if v == "terima":
             saga.ending(scene, "desa")
+        elif v == "kades":
+            import kades
+            kades.tawaran(scene)
         else:
             st["flags"]["desa_tolak_day"] = st["day"]
+            import kades
+            kades.data(st)["tolak_hari"] = st["day"]         # hari ini juga tidak ditawari Pilkades lagi
             scene.say([("Pak Kades", "[senyum]Nggak apa-apa. Tawaran Bapak tidak ada kedaluwarsanya. Pintu balai ini selalu terbuka.")])
     scene.say([("Pak Kades", "{N}! Bapak lihat rumah ibumu. Atap baru, kebun cabai, sampai Bu RT iri."),
                ("Pak Kades", "Desa ini butuh anak muda yang sudah lihat dunia luar dan masih mau pulang."),
@@ -210,10 +215,15 @@ def at_balai(scene):
                ("Pak Kades", "Gajinya tidak sebesar di kota. Tapi kamu tidur di rumah sendiri, makan masakan ibumu."),
                ("{N}", "(Pulang untuk selamanya. Kali ini bukan karena kalah.)")],
               lambda: saga._menu(scene, "TAWARAN PAK KADES", [
-                  ("Terima: pulang dan bangun Desa Rejoso (ENDING)", "terima"),
+                  ("Terima: pulang dan bangun Desa Rejoso (ENDING)", "terima")] + _opsi_kades(st) + [
                   ("Belum sekarang, masih ada urusan di rantau", "tunda")], pick,
                   ["Memilih pulang akan menamatkan cerita."]))
     return True
+
+
+def _opsi_kades(st):
+    import kades
+    return [("Bapak pensiun? Saya mau nyalon Kepala Desa saja", "kades")] if kades.bisa_daftar(st) else []
 
 
 END_TEXT = [
