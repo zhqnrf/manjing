@@ -32,7 +32,7 @@ for _ in range(45):
     frame()
 teks = G._profil_teks
 print("\n".join(teks))
-assert teks[0].startswith("terberat di IslandScene") and len(teks) == 16 and any(b.startswith("tampil: ") for b in teks), teks
+assert teks[0].startswith("terberat di IslandScene") and len(teks) == 19 and any(b.startswith("tampil: ") for b in teks), teks
 assert "PROFIL" in open(log).read()
 G._kin["mulai"] -= 2
 frame()

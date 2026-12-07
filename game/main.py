@@ -256,8 +256,9 @@ class Game:
         k["flip"] += getattr(self, "_flip_ms", 0)
         if now - k["mulai"] >= 1 or k["surf"] is None:
             n = max(1, k["n"])
-            s = "%d fps | gambar %.0f ms (maks %.0f) | flip %.0f ms | %s" % (
-                round(n / max(0.001, now - k["mulai"])), k["ms"] / n, k["maks"], k["flip"] / n,
+            import updater
+            s = "v%s | %d fps | gambar %.0f ms (maks %.0f) | flip %.0f ms | %s" % (
+                updater.APP_VERSION, round(n / max(0.001, now - k["mulai"])), k["ms"] / n, k["maks"], k["flip"] / n,
                 type(self.scene).__name__.replace("Scene", ""))
             bag = self.__dict__.get("_bag") or [0.0] * 5
             s2 = "dunia %.0f | skala %.0f | tokoh %.0f | ui %.0f | tombol %.0f ms" % tuple(b * 1000 / n for b in bag)
@@ -267,8 +268,8 @@ class Game:
             fn = font(24)
             txs = [fn.render(b, True, (255, 255, 255) if i < 2 else (255, 220, 120)) for i, b in enumerate(baris)]
             lh = txs[0].get_height()
-            surf = pygame.Surface((max(x.get_width() for x in txs) + 12, lh * len(txs) + 6), pygame.SRCALPHA)
-            surf.fill((0, 0, 0, 170))
+            surf = pygame.Surface((max(x.get_width() for x in txs) + 12, lh * len(txs) + 6))   # opak: murah digambar
+            surf.fill((0, 0, 0))
             for i, x in enumerate(txs):
                 surf.blit(x, (6, 3 + i * lh))
             k.update(mulai=now, n=0, ms=0.0, maks=0.0, flip=0.0, surf=surf, rata=k["ms"] / n)
@@ -350,12 +351,59 @@ class Game:
             out.append("uji: python %.0f (PC 10) | blit alfa %.1f (PC 0.6) | alfa-konv %.1f | opak %.1f | skala %.1f (PC 0.3) | alfa ke layar asli %.1f ms"
                        % (t_py, t_ba, t_bc, t_bo, t_sc, t_ly))
             out.append("tampil: %s %s" % (getattr(self, "mode_tampil", "?"), getattr(self, "_galat_tampil", "")))
+            out += self.uji_varian()
             f = lambda s: "%d/%s" % (s.get_bitsize(), ",".join("%x" % m for m in s.get_masks()))
             out.append("format: layar %s | low %s | alfa %s | konv %s | driver %s" % (
                 f(self.screen), f(self.low), f(a), f(b), pygame.display.get_driver()))
         except Exception as e:
             out.append("uji gagal: %r" % (e,))
         return out
+
+    def uji_varian(self):
+        """Bandingkan cara menggambar (ms untuk 300 blit 64x64, kecuali disebut lain) + pustaka SDL yang dimuat."""
+        pc = time.perf_counter
+        hasil = []
+
+        def ukur(nama, fn, n=300):
+            try:
+                t0 = pc()
+                for i in range(n):
+                    fn(i)
+                hasil.append("%s %.1f" % (nama, (pc() - t0) * 1000))
+            except Exception as e:
+                hasil.append("%s gagal(%s)" % (nama, type(e).__name__))
+
+        a = pygame.Surface((64, 64), pygame.SRCALPHA); a.fill((200, 100, 50, 128))
+        a16 = pygame.Surface((16, 16), pygame.SRCALPHA); a16.fill((200, 100, 50, 128))
+        a256 = pygame.Surface((256, 256), pygame.SRCALPHA); a256.fill((200, 100, 50, 128))
+        biasa = pygame.Surface((640, 360))
+        dalfa = pygame.Surface((640, 360), pygame.SRCALPHA)
+        ck = pygame.Surface((64, 64)); ck.fill((200, 100, 50)); ck.set_colorkey((0, 0, 0))
+        sa = pygame.Surface((64, 64)); sa.fill((200, 100, 50)); sa.set_alpha(128)
+        ukur("ke-baru", lambda i: biasa.blit(a, (i % 500, i % 300)))
+        ukur("16px", lambda i: biasa.blit(a16, (i % 500, i % 300)))
+        ukur("256px/19", lambda i: biasa.blit(a256, (i % 300, i % 100)), 19)
+        ukur("premul", lambda i: biasa.blit(a, (i % 500, i % 300), special_flags=pygame.BLEND_PREMULTIPLIED))
+        ukur("ke-alfa", lambda i: dalfa.blit(a, (i % 500, i % 300)))
+        ukur("colorkey", lambda i: biasa.blit(ck, (i % 500, i % 300)))
+        ukur("alfa-permukaan", lambda i: biasa.blit(sa, (i % 500, i % 300)))
+        ukur("tambah", lambda i: biasa.blit(a, (i % 500, i % 300), special_flags=pygame.BLEND_RGB_ADD))
+        baris = ["varian (ms/300): " + " | ".join(hasil[:4]), "   " + " | ".join(hasil[4:])]
+        try:
+            lib = "?"
+            with open("/proc/self/maps") as fh:
+                for ln in fh:
+                    if "libSDL2.so" in ln:
+                        lib = ln.split()[-1]
+                        break
+            uk = os.path.getsize(lib) if os.path.exists(lib) else -1
+            import platform
+            baris.append("SDL %s | pygame %s | lib %s %d byte | %s %d-bit" % (
+                ".".join(map(str, pygame.get_sdl_version())), pygame.version.ver, os.path.basename(lib), uk,
+                platform.machine(), 64 if sys.maxsize > 2 ** 32 else 32))
+        except Exception as e:
+            baris.append("lib SDL: %r" % (e,))
+        return baris
 
     def profil_otomatis(self, mulai):
         """Frame lambat (rata-rata > 60 ms): ukur 40 frame dengan cProfile sekali per layar, lalu tampilkan
