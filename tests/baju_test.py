@@ -42,7 +42,7 @@ for gd in ("l", "p"):
     semua = []
     for sl in ("atas", "bawah", "aks"):
         sc.menu.on_pick(sl)
-        assert sc.menu.title.endswith(baju.SLOT_NAMA[sl].upper()), sc.menu.title
+        assert sc.menu.title.startswith(baju.SLOT_NAMA[sl].upper() + " - "), sc.menu.title
         assert len(sc.menu.options) <= 13, (sl, len(sc.menu.options))       # muat di layar
         semua += [o[1] for o in sc.menu.options]
         sc.menu.on_pick("kembali")
@@ -56,7 +56,7 @@ for gd in ("l", "p"):
     sc.menu.on_pick("jaket_kulit"); habis(sc)
     assert st["money"] == 3000000 - 600000
     assert data.PLAYER_LOOK["top"] == "jaket" and data.PLAYER_LOOK["shirt"] == (36, 32, 32)
-    assert sc.menu and sc.menu.title.endswith("BAJU") and " - " in sc.menu.title
+    assert sc.menu and sc.menu.title.startswith("BAJU - ")
     assert "jaket_kulit" not in [o[1] for o in sc.menu.options]                 # sudah punya
     baju.menu_toko(sc, mal, "bawah")
     sc.menu.on_pick("jeans"); habis(sc)

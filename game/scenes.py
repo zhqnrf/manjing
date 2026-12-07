@@ -100,12 +100,12 @@ class Menu:
         else:
             atas, tampil = 0, range(n)
         h = 90 + len(lines) * 26 + len(tampil) * 40
-        x = (SW - self.width) // 2
+        x = (SW - self.width) // 2 + getattr(self, "geser", 0)
         y = getattr(self, "top", None) or (SH - h) // 2
         if getattr(self, "bottom", False):
             y = SH - h - 24
         panel(scr, (x, y, self.width, h))
-        text(scr, self.title, SW // 2, y + 20, 40, YELLOW, "center")
+        text(scr, self.title, x + self.width // 2, y + 20, 40, YELLOW, "center")
         pygame.draw.line(scr, (90, 84, 120), (x + 40, y + 60), (x + self.width - 40, y + 60), 2)
         yy = y + 72
         for s in lines:
@@ -135,6 +135,9 @@ class Menu:
                 pygame.draw.rect(scr, tuple(min(255, v + 60) for v in bc), (bx + 10, yy + 4, bw - 20, 4), border_radius=2)
                 text(scr, bt, bx + bw // 2, yy + 6, 20, WHITE, "center", shadow=False)
             yy += 40
+        pr = getattr(self, "pratinjau", None)                        # gambar tambahan di samping (mis. pratinjau baju)
+        if pr and self.options:
+            pr(scr, self.options[self.i][1], pygame.Rect(x, y, self.width, h))
         if n > len(tampil):                                          # penanda masih ada pilihan di atas/bawah
             cx = x + self.width - 50
             for naik, ada in ((True, atas > 0), (False, atas + len(tampil) < n)):

@@ -80,6 +80,69 @@ def _potret(st, look):
     portrait.PLAYER_KEY = kunci
 
 
+def look_coba(st, iid=None):
+    """Tampilan pemain kalau memakai iid (baju lain yang sedang dipakai tetap). iid None = yang dipakai sekarang."""
+    import gender
+    from sprites import make_look
+    d = data(st)
+    pakai_ = dict(d["pakai"])
+    it = BY_ID.get(iid or "")
+    if it:
+        if it[1] == "aks" and pakai_.get("aks") == iid:
+            pakai_["aks"] = None
+        else:
+            pakai_[it[1]] = iid
+    look = make_look(**(gender.LOOK_P if st.get("gender") == "p" else gender.LOOK_L))
+    for slot in ("atas", "bawah", "aks"):
+        x = BY_ID.get(pakai_.get(slot) or "")
+        if x and cocok(st, x):
+            look.update(x[4])
+    return look
+
+
+ARAH = ["bawah", "kanan", "atas", "kiri"]
+PANEL_W = 300
+
+
+def gambar_pratinjau(st, scr, iid, kotak):
+    """Panel di kanan menu: tokoh pemain memakai baju yang disorot, berputar pelan & melangkah."""
+    import pygame
+    import hdpeople
+    from engine import panel, text, YELLOW, CREAM, GREEN
+    it = BY_ID.get(iid if isinstance(iid, str) else "")
+    look = look_coba(st, it[0] if it else None)
+    t = pygame.time.get_ticks()
+    arah = ARAH[(t // 1400) % 4]
+    fr = (t // 160) % 4
+    img = hdpeople.person_view(look, arah, fr, True)
+    k = 3
+    img = pygame.transform.scale(img, (img.get_width() * k, img.get_height() * k))
+    px = kotak.right + 16
+    ph = max(430, kotak.h)
+    py = kotak.y + (kotak.h - ph) // 2
+    panel(scr, (px, py, PANEL_W, ph))
+    text(scr, "PRATINJAU", px + PANEL_W // 2, py + 14, 28, YELLOW, "center")
+    lantai = py + ph - 120
+    pygame.draw.ellipse(scr, (40, 36, 60), (px + 70, lantai - 14, PANEL_W - 140, 28))
+    scr.blit(img, (px + PANEL_W // 2 - img.get_width() // 2, lantai - img.get_height() + 6))
+    if it:
+        punya = it[0] in data(st)["punya"]
+        dipakai = data(st)["pakai"].get(it[1]) == it[0]
+        for j, ln in enumerate(__import__("engine").wrap(it[2], 24, PANEL_W - 30)[:2]):
+            text(scr, ln, px + PANEL_W // 2, lantai + 22 + j * 26, 24, CREAM, "center")
+        ket = "Sedang dipakai" if dipakai else ("Sudah punya" if punya else rupiah(it[3]))
+        text(scr, ket, px + PANEL_W // 2, lantai + 22 + 54, 24, GREEN if (punya or dipakai) else YELLOW, "center")
+    else:
+        text(scr, "Baju yang dipakai sekarang", px + PANEL_W // 2, lantai + 26, 22, CREAM, "center")
+
+
+def _pasang_pratinjau(scene, menu):
+    st = scene.st
+    menu.geser = -(PANEL_W + 16) // 2
+    menu.pratinjau = lambda scr, v, kotak: gambar_pratinjau(st, scr, v, kotak)
+    return menu
+
+
 def ringkas(st):
     d = data(st)
     out = []
@@ -120,8 +183,8 @@ def menu_toko(scene, b=None, slot=None):
                 menu_lemari(scene, lambda: menu_toko(scene, b))
             elif v in SLOT_NAMA:
                 menu_toko(scene, b, v)
-        scene.menu = Menu(nama_toko.upper(), opts, pick0, lambda: None,
-                          info + ["Baju yang dibeli bisa diganti lagi di toko, rumah, atau kos."], width=1000)
+        scene.menu = _pasang_pratinjau(scene, Menu(nama_toko.upper(), opts, pick0, lambda: None,
+                          info + ["Baju yang dibeli bisa diganti lagi di toko, rumah, atau kos."], width=860))
         return
     opts = []
     for iid, sl, nama, harga, ubah, g, syarat in KATALOG:
@@ -148,8 +211,9 @@ def menu_toko(scene, b=None, slot=None):
         scene.say([(siapa, "[senyum]Wah, cocok banget! Langsung dipakai ya, Kak?"),
                    ("", f"Kamu membeli {it[2]} ({rupiah(it[3])}) dan langsung memakainya.")],
                   lambda: menu_toko(scene, b, slot))
-    scene.menu = Menu(f"{nama_toko.upper()} - {SLOT_NAMA[slot].upper()}", opts, pick, lambda: menu_toko(scene, b),
-                      info + [f"Uang: {rupiah(st['money'])}"], width=1000)
+    scene.menu = _pasang_pratinjau(scene, Menu(f"{SLOT_NAMA[slot].upper()} - {nama_toko.upper()}", opts, pick,
+                                               lambda: menu_toko(scene, b), info + [f"Uang: {rupiah(st['money'])}"],
+                                               width=860))
 
 
 def menu_lemari(scene, lalu=None):
@@ -175,5 +239,5 @@ def menu_lemari(scene, lalu=None):
             menu_lemari(scene, lalu)
         elif lalu:
             lalu()
-    scene.menu = Menu("LEMARI BAJU", opts, pick, lambda: lalu() if lalu else None,
-                      ["Dipakai: " + ringkas(st)], width=1000)
+    scene.menu = _pasang_pratinjau(scene, Menu("LEMARI BAJU", opts, pick, lambda: lalu() if lalu else None,
+                                               ["Dipakai: " + ringkas(st)], width=860))
