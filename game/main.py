@@ -52,6 +52,7 @@ class Game:
         penuh = ANDROID and not os.environ.get("MANJING_JENDELA")       # uji versi HP di PC: tetap berjendela
         self.screen = pygame.display.set_mode((SW, SH), pygame.SCALED | (pygame.FULLSCREEN if penuh else 0))
         self.is_full = penuh
+        self.siapkan_kanvas()
         self.low = pygame.Surface((W, H))
         self.clock = pygame.time.Clock()
         self.input = Input()
@@ -81,12 +82,67 @@ class Game:
         try:
             self.screen = pygame.display.set_mode((SW, SH), flags)
             self.is_full = want
+            self.siapkan_kanvas()
         except pygame.error:
             try:
                 pygame.display.toggle_fullscreen()
                 self.is_full = want
             except pygame.error:
                 pass
+
+    def siapkan_kanvas(self):
+        """HP: permukaan layar asli sangat lambat dibaca (blit transparan ke layar ~270 ms, flip ~300 ms, padahal
+        ke permukaan biasa cepat). Game menggambar ke kanvas di memori biasa (self.screen), lalu kanvas dikirim
+        ke GPU sebagai tekstur tanpa menyentuh permukaan layar. Gagal apa pun -> salin ke layar + flip biasa."""
+        from engine import ANDROID
+        self._layar = pygame.display.get_surface()
+        self._ren = self._tex = None
+        self.mode_tampil = "layar"
+        if not (ANDROID or os.environ.get("MANJING_KANVAS")) or self._layar is None:
+            return
+        try:
+            self.screen = pygame.Surface((SW, SH)).convert(self._layar)
+        except pygame.error:
+            self.screen = pygame.Surface((SW, SH))
+        self.mode_tampil = "salin"
+        if os.environ.get("SDL_VIDEODRIVER") == "dummy" and not os.environ.get("MANJING_KANVAS"):
+            return
+        try:
+            from pygame._sdl2 import video
+            win = video.Window.from_display_module()
+            self._ren = video.Renderer.from_window(win)
+            self._tex = video.Texture(self._ren, (SW, SH), streaming=True)
+            self.mode_tampil = "tekstur"
+        except Exception as e:
+            self._ren = self._tex = None
+            self._galat_tampil = repr(e)[:120]
+
+    def tampilkan(self):
+        """Kirim frame ke layar (pengganti pygame.display.flip)."""
+        if self._tex is not None:
+            try:
+                self._tex.update(self.screen)
+                self._ren.clear()
+                self._tex.draw()
+                self._ren.present()
+                return
+            except Exception as e:
+                self._galat_tampil = repr(e)[:120]
+                try:
+                    self._tex = None
+                    from pygame._sdl2 import video
+                    self._tex = video.Texture(self._ren, (SW, SH), streaming=True)
+                    self._tex.update(self.screen)
+                    self._ren.clear()
+                    self._tex.draw()
+                    self._ren.present()
+                    return
+                except Exception:
+                    self._tex = None
+                    self.mode_tampil = "salin"
+        if self.screen is not self._layar and self._layar is not None:
+            self._layar.blit(self.screen, (0, 0))
+        pygame.display.flip()
 
     def change(self, scene):
         self.next_scene = scene
@@ -284,8 +340,16 @@ class Game:
             for i in range(5):
                 pygame.transform.scale(self.low, (SW, SH), self.screen)
             t_sc = (pc() - t0) * 1000 / 5
-            out.append("uji: python %.0f (PC 10) | blit alfa %.1f (PC 0.6) | alfa-konv %.1f | opak %.1f | skala %.1f (PC 0.3) ms"
-                       % (t_py, t_ba, t_bc, t_bo, t_sc))
+            t_ly = -1
+            ly = getattr(self, "_layar", None)
+            if ly is not None and ly is not self.screen:
+                t0 = pc()
+                for i in range(300):
+                    ly.blit(a, (i % 600, i % 300))
+                t_ly = (pc() - t0) * 1000
+            out.append("uji: python %.0f (PC 10) | blit alfa %.1f (PC 0.6) | alfa-konv %.1f | opak %.1f | skala %.1f (PC 0.3) | alfa ke layar asli %.1f ms"
+                       % (t_py, t_ba, t_bc, t_bo, t_sc, t_ly))
+            out.append("tampil: %s %s" % (getattr(self, "mode_tampil", "?"), getattr(self, "_galat_tampil", "")))
             f = lambda s: "%d/%s" % (s.get_bitsize(), ",".join("%x" % m for m in s.get_masks()))
             out.append("format: layar %s | low %s | alfa %s | konv %s | driver %s" % (
                 f(self.screen), f(self.low), f(a), f(b), pygame.display.get_driver()))
@@ -366,7 +430,7 @@ class Game:
             if gambar:
                 self.aman(self.profil_otomatis, False)
                 self.aman(self.layar_kinerja, t1 - t0)
-                pygame.display.flip()
+                self.tampilkan()
             t2 = time.perf_counter()
             self._flip_ms = (t2 - t1) * 1000 if gambar else getattr(self, "_flip_ms", 0)
             if f_log:
