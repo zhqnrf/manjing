@@ -60,6 +60,8 @@ ENDINGS = [
 ]
 import kades as _kades                                  # jalur Kepala Desa -> Walikota
 ENDINGS += _kades.ENDINGS
+import politik as _politik                              # walikota -> gubernur -> presiden
+ENDINGS += _politik.ENDINGS
 
 # clue di Galeri untuk ending yang belum terbuka (cukup mengarahkan, tidak membongkar semuanya)
 CLUE = {
@@ -82,6 +84,7 @@ CLUE = {
     "desa": "Clue: perbaiki semua isi rumah Ibu di Rejoso, jaga reputasi, lalu temui Pak Kades.",
 }
 CLUE.update(_kades.CLUE)
+CLUE.update(_politik.CLUE)
 
 MAIN2 = [
     ("Bab 2: Beban di Pundak", "Masuk kerja tiap hari & lunasi utang pinjol Bapak (HP: tombol H)."),
@@ -1572,10 +1575,11 @@ def ending(scene, eid):
     g = scene.game
     title, sub = next((t, s) for i, t, s in ENDINGS if i == eid)
     import rumah_ibu
-    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran", "desa", "serumah", "singgah", "rantau", "kades", "walikota")
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "pacaran", "desa", "serumah", "singgah", "rantau", "kades", "walikota", "gubernur", "presiden")
     name = st.get("name", "Yudi")
     stars = {"utuh": "*****", "juragan": "****", "rumah": "****", "pacaran": "****", "berbakti": "***", "desa": "****",
-             "serumah": "****", "singgah": "****", "rantau": "****", "kades": "****", "walikota": "*****"}.get(eid, "")
+             "serumah": "****", "singgah": "****", "rantau": "****", "kades": "****", "walikota": "****", "gubernur": "*****",
+             "presiden": "*****"}.get(eid, "")
     body = {
         "rani": f"{name} memilih pesta daripada masa depan, dan mengulang jejak Bapak. Ending buruk.",
         "pinjol": f"Utang yang dibiarkan menelan seluruh keluarga {name}. Ending buruk.",
@@ -1590,6 +1594,9 @@ def ending(scene, eid):
         "kades": _kades.BODY["kades"].replace("{N}", name),
         "walikota": _kades.BODY["walikota"].replace("{N}", name),
         "korupsi": _kades.BODY["korupsi"].replace("{N}", name),
+        "gubernur": _politik.BODY["gubernur"].replace("{N}", name),
+        "presiden": _politik.BODY["presiden"].replace("{N}", name),
+        "lengser": _politik.BODY["lengser"].replace("{N}", name),
         "serumah": f"{name} membangun rumah impian dan mengajak Ibu tinggal bersama. Tiga generasi, satu atap.",
         "singgah": f"{name} menjadikan rumahnya tempat singgah anak-anak Rejoso yang mau merantau. Tidak ada lagi yang sendirian.",
         "rantau": f"{name} menitipkan rumah pada Ibu dan kembali merantau bersama pasangannya. Kali ini tahu jalan pulang.",
@@ -1602,6 +1609,8 @@ def ending(scene, eid):
         lines = list(rumah_ibu.END_TEXT)
     if eid in _kades.END_TEXT:
         lines = list(_kades.END_TEXT[eid])
+    if eid in _politik.END_TEXT:
+        lines = list(_politik.END_TEXT[eid])
     if eid == "jodoh":
         import gender
         lines = list(gender.JODOH_END)

@@ -73,6 +73,9 @@ def at_balai(scene):
     """Dipanggil dari Balai Desa. True kalau balai ditangani di sini."""
     st = scene.st
     d = data(st)
+    if d["fase"] == "pejabat":
+        import politik
+        return politik.at_balai_desa(scene)
     if d["fase"] == "calon":
         menu_kampanye(scene)
         return True
@@ -588,7 +591,14 @@ def pilwalkot(scene):
     kita = _klem(d["w_suara"] + rng.randint(-3, 3))
     if kita > 50:
         st["flags"]["walikota_persen"] = kita
-        saga.ending(scene, "walikota")
+        import politik
+        politik.lantik(st, "walikota")
+        st["rep"] = st.get("rep", 0) + 3
+        scene.say([("", f"Hitung cepat: {kita}%. Kamu menang Pilwalkot {KOTA}!"),
+                   ("Ibu", "[nangis]Anak Ibu... jadi walikota."),
+                   ("Pak Kades", "[ketawa]Desa Rejoso Bapak titipkan ke Bayu. Kamu urus kota sekarang."),
+                   ("", f"Kantormu: {politik.kantor_nama('walikota')}. Naik kapal dari Dermaga Rejoso. "
+                        "Kamu bisa mengakhiri cerita sebagai walikota di sana, atau terus naik.")])
         return
     d.update(fase="jabat", w_kalah=True)
     scene.say([("", f"Hasil hitung cepat: kamu {kita}%, petahana {100 - kita}%. Kamu kalah."),
@@ -599,8 +609,10 @@ def pilwalkot(scene):
 
 def ditangkap(scene):
     import saga
-    scene.say([("", "Pagi itu dua mobil hitam berhenti di depan Balai Desa."),
-               ("Penyidik", "Saudara Kepala Desa Rejoso, Anda kami periksa terkait penyalahgunaan dana dan suap.")],
+    import politik
+    jab = politik.gelar(scene.st) or "Kepala Desa Rejoso"
+    scene.say([("", "Pagi itu dua mobil hitam berhenti di depan kantormu."),
+               ("Penyidik", f"Saudara {jab}, Anda kami periksa terkait penyalahgunaan anggaran dan suap.")],
               lambda: saga.ending(scene, "korupsi"))
 
 
@@ -620,9 +632,9 @@ END_TEXT = {
          {"tokoh": ["Bayu", "{N}"], "suasana": "senang"}),
     ],
     "walikota": [
-        ("balai", "", "Hitung cepat selesai. Posko pemenangan di Balai Desa Rejoso pecah sorak. Kamu menang. Anak desa dari Rejoso menjadi Walikota Tanjung Rejo.",
+        ("balai", "", "Hari terakhir masa jabatanmu sebagai Walikota Tanjung Rejo. Staf balai kota berbaris di halaman.",
          {"tokoh": ["{N}", "Ibu"], "suasana": "senang"}),
-        ("balai", "Ibu", "[nangis]Nak... Ibu cuma jualan di pasar. Sekarang anak Ibu dipanggil Bapak/Ibu Walikota."),
+        ("balai", "Ibu", "[nangis]Nak... Ibu cuma jualan di pasar. Lima tahun ini orang sekota memanggilmu Bapak/Ibu Walikota."),
         ("kantor", "", "Hari pertama di balai kota, kamu menempelkan anggaran kota di dinding lobi. Semua orang boleh membaca.",
          {"tokoh": ["{N}"], "suasana": "senang"}),
         ("kantor", "{N}", "(Di Rejoso aku belajar: warga tidak minta banyak. Mereka cuma mau didengar dan tidak dibohongi.)"),

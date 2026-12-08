@@ -417,3 +417,72 @@ LOOKS["Penyidik"] = make_look(skin=(190, 140, 100), hair=(24, 22, 22), shirt=(36
                               top="jaket")
 LOOKS["Utusan Partai"] = make_look(skin=(198, 150, 108), hair=(40, 36, 30), shirt=(40, 60, 120), pants=(40, 40, 46),
                                    top="jaket")
+
+
+# ------------------------------------------------------------------ Provinsi & pusat pemerintahan (jalur politik)
+CITIES["tanjung"] = {
+    "name": "Tanjung Rejo", "w": 1400, "theme": "bandung", "lodging": 40000,
+    "buildings": [
+        {"id": "balaikota", "type": "balai", "name": "Balai Kota Tanjung Rejo", "x": 0, "w": 160, "owner": "Sekda"},
+        {"id": "kantor_gub", "type": "balai", "name": "Kantor Gubernur", "x": 0, "w": 170, "owner": "Sekda"},
+        {"id": "warung_tjr", "type": "warung", "name": "Warung Ikan Bakar Bu Sari", "x": 0, "w": 100,
+         "owner": "Bu Sari", "pay": 1.0},
+        {"id": "kos_tjr", "type": "kos", "name": "Kos Pak Darmin", "x": 0, "w": 112, "owner": "Pak Darmin"},
+        {"id": "masjid_tjr", "type": "masjid", "name": "Masjid Raya Tanjung", "x": 0, "w": 130},
+        {"id": "pel_tjr", "type": "kapal", "name": "Pelabuhan Tanjung Rejo", "x": 0, "w": 160},
+    ],
+}
+CITIES["makassar"] = {
+    "name": "Makassar", "w": 1400, "theme": "surabaya", "lodging": 45000,
+    "buildings": [
+        {"id": "warung_mks", "type": "warung", "name": "Warung Coto Daeng Tata", "x": 0, "w": 100,
+         "owner": "Daeng Tata", "pay": 1.1},
+        {"id": "kos_mks", "type": "kos", "name": "Kos Daeng Baso", "x": 0, "w": 112, "owner": "Daeng Baso"},
+        {"id": "masjid_mks", "type": "masjid", "name": "Masjid Raya Makassar", "x": 0, "w": 130},
+        {"id": "ojol_mks", "type": "ojol", "name": "Pangkalan Ojol", "x": 0, "w": 112, "owner": "Bang Jali", "pay": 1.1},
+        {"id": "soekarno", "type": "kapal", "name": "Pelabuhan Soekarno-Hatta", "x": 0, "w": 160},
+    ],
+}
+CITIES["jakarta"]["buildings"].insert(-2, {"id": "istana", "type": "balai", "name": "Istana Negara", "x": 1990,
+                                           "w": 120, "owner": "Paspampres"})
+CITY_ORDER += ["tanjung", "makassar"]
+for _a, _b, _c, _l in (("desa", "tanjung", 60000, 2), ("tanjung", "surabaya", 140000, 4),
+                       ("tanjung", "jakarta", 180000, 4), ("tanjung", "nusa", 90000, 3),
+                       ("makassar", "surabaya", 170000, 4), ("makassar", "balikpapan", 150000, 4),
+                       ("makassar", "tanjung", 160000, 4), ("makassar", "nusa", 120000, 3),
+                       ("makassar", "jakarta", 230000, 5), ("makassar", "desa", 200000, 5)):
+    FERRY[frozenset((_a, _b))] = (_c, _l, "Kapal")
+
+_TOKOH = {
+    "Satpam": dict(skin=(184, 132, 90), hair=(24, 20, 20), shirt=(230, 230, 236), pants=(40, 40, 50), top="seragam",
+                   hat="topi", hatc=(40, 40, 50)),
+    "Sekda": dict(skin=(190, 138, 96), hair=(60, 56, 54), shirt=(220, 220, 200), pants=(40, 40, 50), top="seragam"),
+    "Paspampres": dict(skin=(176, 124, 84), hair=(20, 18, 18), shirt=(40, 40, 46), pants=(30, 30, 36), top="jaket"),
+    "Mensesneg": dict(skin=(196, 146, 100), hair=(200, 200, 200), shirt=(30, 34, 50), pants=(30, 30, 40), top="jaket"),
+    "Menteri Keuangan": dict(skin=(212, 162, 118), hair=(30, 24, 22), shirt=(60, 60, 80), pants=(40, 40, 50),
+                             top="kemeja", hat="hijab", hatc=(180, 60, 70)),
+    "Menteri Pertanian": dict(skin=(184, 132, 90), hair=(40, 34, 30), shirt=(150, 110, 60), pants=(50, 50, 40),
+                              top="batik"),
+    "Panglima TNI": dict(skin=(170, 118, 80), hair=(20, 18, 18), shirt=(80, 100, 60), pants=(70, 86, 50),
+                         top="seragam", hat="topi", hatc=(80, 100, 60)),
+    "Pengusaha": dict(skin=(214, 168, 124), hair=(20, 18, 18), shirt=(250, 250, 250), pants=(30, 30, 40), top="kemeja"),
+    "Konglomerat": dict(skin=(220, 176, 132), hair=(220, 220, 220), shirt=(120, 30, 40), pants=(30, 30, 36),
+                        top="jaket"),
+    "Pengusaha Tambang": dict(skin=(190, 136, 92), hair=(30, 26, 24), shirt=(200, 160, 60), pants=(40, 40, 46),
+                              top="batik"),
+    "Kepala Dinas": dict(skin=(196, 144, 100), hair=(50, 46, 44), shirt=(170, 150, 110), pants=(60, 50, 40),
+                         top="seragam"),
+    "KPK": dict(skin=(200, 150, 106), hair=(24, 20, 20), shirt=(250, 250, 250), pants=(30, 30, 36), top="jaket"),
+    "Nelayan": dict(skin=(160, 108, 70), hair=(30, 26, 24), shirt=(70, 120, 160), pants=(60, 60, 60), top="kaos",
+                    hat="topi", hatc=(200, 180, 120)),
+    "Warga": dict(skin=(186, 134, 92), hair=(30, 26, 24), shirt=(120, 150, 90), pants=(60, 60, 70), top="kaos"),
+    "Bu Sari": dict(skin=(200, 150, 106), shirt=(220, 120, 80), pants=(80, 60, 60), top="kaos", hat="hijab",
+                    hatc=(120, 180, 160), skirt=True),
+    "Pak Darmin": dict(skin=(180, 128, 86), hair=(180, 180, 180), shirt=(110, 120, 140), pants=(60, 56, 50),
+                       top="kemeja"),
+    "Daeng Tata": dict(skin=(186, 132, 90), hair=(30, 24, 24), shirt=(200, 70, 70), pants=(60, 50, 50), top="kaos"),
+    "Daeng Baso": dict(skin=(178, 126, 84), hair=(40, 34, 30), shirt=(90, 110, 160), pants=(50, 50, 60),
+                       top="kemeja"),
+}
+for _n, _kw in _TOKOH.items():
+    LOOKS.setdefault(_n, make_look(**_kw))

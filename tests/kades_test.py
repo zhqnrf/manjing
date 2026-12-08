@@ -182,8 +182,10 @@ scw = G.scene
 kades.data(st_w)["w_suara"] = 75
 balai(scw)
 pilih(scw, "coblos")
-nm = type(G.next_scene or G.scene).__name__
-assert nm == "TransisiEnding", nm
+import politik
+assert politik.level(st_w) == "walikota" and kades.data(st_w)["fase"] == "pejabat"
+balai(scw)                                   # balai desa sekarang cuma menyapa & menunjukkan arah kantor
+assert not scw.menu, scw.menu and scw.menu.title
 # ---------------------------------------------------------------- daftar ending & galeri
 ids = [e[0] for e in saga.ENDINGS]
 for e in ("kades", "walikota", "korupsi"):

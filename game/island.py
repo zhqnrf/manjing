@@ -23,23 +23,27 @@ ISLANDS = {
     "jawa": (160, 74, 100, 56),
     "nusa": (236, 152, 24, 16),
     "borneo": (346, 98, 72, 80),
+    "tanjung": (122, 152, 24, 18),
+    "sulawesi": (180, 156, 24, 18),
 }
 ISLETS = [(128, 156, 8, 5), (20, 44, 9, 7), (255, 22, 7, 5), (98, 168, 6, 4), (186, 164, 7, 4), (40, 92, 5, 4),
           (12, 170, 5, 3)]
 ISLAND_NAME = {"rejoso": "Pulau Rejoso", "jawa": "Pulau Jawa", "nusa": "Pulau Nusa Indah",
-               "borneo": "Pulau Kalimantan"}
+               "borneo": "Pulau Kalimantan", "tanjung": "Pulau Tanjung", "sulawesi": "Pulau Sulawesi"}
 ISLAND_OF = {"desa": "rejoso", "bandung": "jawa", "jakarta": "jawa", "surabaya": "jawa", "nusa": "nusa",
-             "balikpapan": "borneo", "samarinda": "borneo"}
+             "balikpapan": "borneo", "samarinda": "borneo", "tanjung": "tanjung", "makassar": "sulawesi"}
 
 # daerah: (x, y, lebar, tinggi) dalam tile
 DISTRICTS = {
     "desa": (20, 120, 48, 30),
-    "jakarta": (78, 42, 38, 60),
+    "jakarta": (78, 42, 38, 72),
     "bandung": (122, 34, 40, 56),
     "surabaya": (170, 44, 44, 50),
     "nusa": (220, 142, 32, 14),
     "samarinda": (322, 34, 50, 40),
     "balikpapan": (296, 96, 56, 46),
+    "tanjung": (106, 140, 32, 24),
+    "makassar": (166, 142, 28, 24),
 }
 LINKS = [("samarinda", "balikpapan")]
 # hutan & pegunungan lebat di antara kota-kota Jawa: tidak bisa dilewati, wajib naik kereta
@@ -286,8 +290,11 @@ class Island:
         for a, b in BARRIERS:
             ax, ay, aw, ah = DISTRICTS[a]
             bx = DISTRICTS[b][0]
+            jcx, jcy, jrx, jry = ISLANDS["jawa"]
             for x in range(ax + aw, bx):
                 for y in range(MH):
+                    if y > jcy + jry + 4:                   # hanya Pulau Jawa, bukan pulau di selatannya
+                        continue
                     if self.g[y][x] != WATER and not self.in_district(x, y, margin=0):
                         self.g[y][x] = LAND
                         self.block[y][x] = True

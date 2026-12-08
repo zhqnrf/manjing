@@ -12,7 +12,7 @@ MAKAN_PER_HARI = 2
 HARGA = {"minum": 6000, "makan": 15000}
 JENIS_MINUM = ("cangkir", "gelas", "kelapa")
 KOTA_KALI = {"desa": 0.7, "bandung": 1.0, "jakarta": 1.3, "surabaya": 1.0, "nusa": 1.2, "samarinda": 1.1,
-             "balikpapan": 1.2}
+             "balikpapan": 1.2, "tanjung": 0.9, "makassar": 1.1}
 ENERGI = {"minum": 8, "makan": 18}
 
 # pengunjung tiap kota: (nama, look, [obrolan berupa daftar (pembicara, teks)])
@@ -185,7 +185,9 @@ def menu_warung(scene, b, kerja):
         opts += ayam.opsi_pasar(st)
     import sampingan
     import misi_kota
-    opts = [(lbl, v) for lbl, v in sampingan.opsi_warung(st, kota) + misi_kota.opsi_warung(st, kota)] + opts
+    import politik
+    opts = [(lbl, v) for lbl, v in politik.opsi_warung(st, kota) + sampingan.opsi_warung(st, kota)
+            + misi_kota.opsi_warung(st, kota)] + opts
     opts.append(("Batal", None))
     info = ["Isi perut, dengar cerita orang, atau bantu jaga warung."]
     if ayam_ok:
@@ -201,6 +203,9 @@ def menu_warung(scene, b, kerja):
         elif v and v.startswith("sq_"):
             import sampingan
             sampingan.pilih(scene, v)
+        elif v and v.startswith("pol_"):
+            import politik
+            politik.pilih_warung(scene, v)
         elif v and v.startswith("mk_"):
             import misi_kota
             misi_kota.pilih(scene, v)

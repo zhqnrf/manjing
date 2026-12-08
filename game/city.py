@@ -71,7 +71,7 @@ def _stand_npc(st, b):
     if t == "taman" and st.get("mq", 0) == 10:
         return "Rani"
     if t == "balai" and slot < 3:
-        return "Pak Kades"
+        return b.get("owner") or "Pak Kades"
     if t == "sawah" and slot < 3:
         return "Pak Darmo"
     if t == "taman" and (st.get("mq", 0) == 3 or (st.get("mq", 0) > 3 and slot < 3)):
@@ -90,7 +90,7 @@ def _stand_npc(st, b):
 
 
 CITY_TRACK = {"desa": "desa", "bandung": "kota", "jakarta": "kota", "surabaya": "kota",
-              "nusa": "pulau", "balikpapan": "pulau", "samarinda": "pulau"}
+              "nusa": "pulau", "balikpapan": "pulau", "samarinda": "pulau", "tanjung": "kota", "makassar": "pulau"}
 
 
 BAU = 35            # di bawah ini badan dianggap bau (lalat, baju lusuh, ditolak HRD)
@@ -554,6 +554,10 @@ class StreetScene(Scene):
 
     def at_balai(self, b):
         st = self.st
+        if b.get("id") != "balai":                    # Balai Kota / Kantor Gubernur / Istana
+            import politik
+            if politik.at_kantor(self, b):
+                return
         if st.get("mq", 0) == 0:
             story.advance(st, 1)
             self.say([("Pak Kades", "Oh, {N}! Mau merantau? Bagus, anak muda harus berani."),

@@ -365,7 +365,7 @@ def side_quests(st):
 # ================================================================== epilog ending
 def epilog(st, eid):
     f = st["flags"]
-    good = eid in ("berbakti", "rumah", "juragan", "utuh", "desa", "serumah", "singgah", "rantau", "kades", "walikota")
+    good = eid in ("berbakti", "rumah", "juragan", "utuh", "desa", "serumah", "singgah", "rantau", "kades", "walikota", "gubernur", "presiden")
     out = []
     if not good:
         if f.get("dimas_kabur") and eid == "pinjol":
