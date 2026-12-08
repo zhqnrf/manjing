@@ -159,13 +159,11 @@ class CoffeeScene(Scene):
                        0, 1)
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, "RACIK KOPI", 30, 28, 36, YELLOW)
+        from engine import topbar
         n = len(self.scores)
-        text(scr, f"Tersaji {n}   Sempurna {sum(1 for s in self.scores if s >= 0.9)}", 330, 32, 28, CREAM)
-        text(scr, rupiah(self.money), SW - 230, 28, 36, GREEN, "right")
         secs = max(0, self.time // 60)
-        text(scr, f"{secs} dtk", SW - 40, 28, 36, RED if secs < 10 else WHITE, "right")
+        topbar(scr, "RACIK KOPI", [(f"Tersaji {n}   Sempurna {sum(1 for s in self.scores if s >= 0.9)}", CREAM)],
+               [(rupiah(self.money), GREEN), (f"{secs} dtk", RED if secs < 10 else WHITE)])
         # kartu pesanan
         name, recipe = self.order
         panel(scr, (SW - 420, 96, 390, 110 + 34 * len(recipe)))
@@ -216,12 +214,10 @@ class CoffeeScene(Scene):
         if self.msg:
             text(scr, self.msg[0], SW // 2, 128, 36, self.msg[1], "center")
         if self.count > 0:
-            panel(scr, (SW // 2 - 420, 240, 840, 190))
-            text(scr, "Kopi Senja Selamanya buka!", SW // 2, 260, 36, YELLOW, "center")
-            text(scr, "Tahan tombol bahan sampai cairan menyentuh garis merah resep, urut dari bawah.", SW // 2, 312, 26,
-                 WHITE, "center")
-            text(scr, "Enter untuk menyajikan. Makin pas takarannya, makin besar tipnya.", SW // 2, 350, 26, CREAM,
-                 "center")
+            from engine import kotak_teks
+            kotak_teks(scr, [("Kopi Senja Selamanya buka!", 36, YELLOW),
+                             ("Tahan tombol bahan sampai cairan menyentuh garis merah resep, urut dari bawah.", 26, WHITE),
+                             ("Enter untuk menyajikan. Makin pas takarannya, makin besar tipnya.", 26, CREAM)], 240)
         if self.time <= 0:
             panel(scr, (SW // 2 - 330, SH // 2 - 100, 660, 220))
             text(scr, "SHIFT SELESAI!", SW // 2, SH // 2 - 80, 56, YELLOW, "center")

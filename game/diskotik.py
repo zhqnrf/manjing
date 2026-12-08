@@ -101,7 +101,7 @@ class DiskotikScene(Scene):
             if self.saldo - self.tagihan >= harga:
                 self.tagihan += harga
                 self.pesan = (f"{self.pasangan}: \"Pesen {nama} ya, Sayang!\" (+{rupiah(harga)})", 150)
-                self.efek.append([250, 40, f"+{rupiah(harga)}", RED, 70])
+                self.efek.append([295, 70, f"+{rupiah(harga)}", RED, 70])
                 self.sfx.play("coin")
             elif not self.habis:
                 self.habis = True
@@ -210,5 +210,5 @@ class DiskotikScene(Scene):
         pygame.draw.circle(scr, neon, (cx, cy), r, 3)
         text(scr, f"Joget pas: {self.pas}", cx + 130, cy - 14, 26, CREAM)
         if self.pesan and self.pesan[1] > 0:
-            text(scr, self.pesan[0], SW // 2, 96, 28, WHITE, "center")
+            text(scr, self.pesan[0], SW // 2, 140, 28, WHITE, "center")
         text(scr, "OK pas dentuman = joget.  Pulang 2x = pulang duluan.", SW // 2, 690, 22, GREY, "center")

@@ -10,7 +10,7 @@ import random
 import pygame
 
 from engine import (W, H, S, SW, SH, WHITE, YELLOW, GREEN, RED, CREAM, ORANGE, GREY, CONFIRM, text, panel,
-                    rupiah, font)
+                    rupiah, font, wrap)
 from scenes import Scene
 import sprites as sp
 import data
@@ -25,17 +25,13 @@ def finish_box(scr, title, line, over):
 
 
 def intro_box(scr, lines):
-    panel(scr, (SW // 2 - 400, 230, 800, 60 + 40 * len(lines)))
-    for k, (s, c) in enumerate(lines):
-        text(scr, s, SW // 2, 252 + k * 40, 30, c, "center")
+    from engine import kotak_teks
+    kotak_teks(scr, [(s, 30, c) for s, c in lines], 230, gap=10)
 
 
 def hud(scr, title, mid, money):
-    panel(scr, (12, 12, SW - 24, 64), alpha=210)
-    text(scr, title, 30, 28, 36, YELLOW)
-    text(scr, mid, max(440, 30 + font(36).size(title)[0] + 40), 32, 28, CREAM)
-    if money is not None:
-        text(scr, rupiah(money), SW - 40, 28, 36, GREEN, "right")
+    from engine import topbar
+    topbar(scr, title, [(mid, CREAM)], [(rupiah(money), GREEN)] if money is not None else [])
 
 
 # ====================================================================== MANCING
@@ -324,7 +320,12 @@ class SambalScene(Scene):
             pygame.draw.rect(scr, (255, 246, 226), r, border_radius=16)
             pygame.draw.circle(scr, col, (r.x + 50, r.y + 50), 26)
             pygame.draw.circle(scr, (40, 30, 30), (r.x + 50, r.y + 50), 26, 3)
-            text(scr, name, r.x + 88, r.y + 36, 26, (60, 40, 30), shadow=False)
+            if font(26).size(name)[0] <= r.w - 96:
+                text(scr, name, r.x + 88, r.y + 36, 26, (60, 40, 30), shadow=False)
+            else:                                       # nama dua kata: dua baris supaya tidak keluar kartu
+                bar_ = wrap(name, 24, r.w - 96)
+                for j, ln in enumerate(bar_[:2]):
+                    text(scr, ln, r.x + 88, r.y + 26 + j * 28, 24, (60, 40, 30), shadow=False)
             pygame.draw.circle(scr, (250, 196, 60), (r.x + 12, r.y + 12), 18)
             text(scr, str(k + 1), r.x + 12, r.y - 1, 26, (60, 40, 20), "center", shadow=False)
         if self.phase == "show":

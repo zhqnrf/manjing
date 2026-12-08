@@ -244,11 +244,11 @@ class AwasiTimScene(Scene):
             pygame.draw.rect(low, (90, 64, 42), (cx + 16, 124, 4, 20))
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, "AWASI DIVISI" if self.divisi else "AWASI TIM", 30, 28, 36, YELLOW)
-        text(scr, f"Beres {self.ok}   Terlambat {self.miss}   Salah tegur {self.salah}", 380, 32, 28, CREAM)
+        from engine import topbar
         secs = max(0, self.time // 60)
-        text(scr, f"{secs} dtk", SW - 40, 28, 36, RED if secs < 10 else WHITE, "right")
+        topbar(scr, "AWASI DIVISI" if self.divisi else "AWASI TIM",
+               [(f"Beres {self.ok}   Terlambat {self.miss}   Salah tegur {self.salah}", CREAM)],
+               [(f"{secs} dtk", RED if secs < 10 else WHITE)])
         for i in range(4):
             x = self.x_meja(i)
             m = self.meja[i]
@@ -447,13 +447,14 @@ class RapatScene(Scene):
             pygame.draw.rect(low, (40, 40, 52), (x, 104, 12, 14), border_radius=2)
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, JUDUL_RAPAT[self.lv], 30, 28, 36, YELLOW)
-        text(scr, f"Keputusan {min(self.k + 1, len(self.soal))}/{len(self.soal)}   Nilai {self.skor}/{2 * len(self.soal)}",
-             560, 32, 28, CREAM)
+        from engine import topbar
+        kanan = []
         if not self.selesai and not self.jawab and self.count <= 0:
             secs = max(0, self.sisa // 60)
-            text(scr, f"{secs} dtk", SW - 40, 28, 36, RED if secs < 5 else WHITE, "right")
+            kanan = [(f"{secs} dtk", RED if secs < 5 else WHITE)]
+        topbar(scr, JUDUL_RAPAT[self.lv],
+               [(f"Keputusan {min(self.k + 1, len(self.soal))}/{len(self.soal)}   Nilai {self.skor}/{2 * len(self.soal)}",
+                 CREAM)], kanan)
         if self.count > 0:
             panel(scr, (SW // 2 - 420, 230, 840, 200))
             text(scr, {3: "Kamu manajer sekarang. Kerjamu: memutuskan.",

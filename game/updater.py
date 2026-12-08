@@ -13,7 +13,7 @@ import time
 import urllib.request
 from urllib.parse import urlparse
 
-APP_VERSION = "3.38.0"
+APP_VERSION = "3.38.1"
 REPO = "zhqnrf/manjing"
 ANDROID = bool(os.environ.get("ANDROID_ARGUMENT") or os.environ.get("ANDROID_PRIVATE"))
 ASSET = "Manjing.apk" if ANDROID else "Manjing.exe"

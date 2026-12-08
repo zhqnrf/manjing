@@ -255,7 +255,7 @@ class DakonScene(Scene):
             if i < 7 and i == self.pilih and self.giliran == "p" and not self.anim and not self.selesai:
                 k = 3 + int(2 * math.sin(self.t / 6))
                 pygame.draw.ellipse(scr, YELLOW, rect.inflate(10 + k, 10 + k), 5)
-                text(scr, "v", cx, cy - 92, 34, YELLOW, "center")
+                text(scr, "v", cx, cy - 104, 34, YELLOW, "center")
             self.biji(scr, cx, cy - 6, self.tampil[i], r - 10)
         a, b = self.tampil[LUMBUNG_P], self.tampil[LUMBUNG_L]
         text(scr, f"{self.lawan}: {b}", 182, 196, 32, (255, 200, 200), "center")

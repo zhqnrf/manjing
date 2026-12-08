@@ -194,6 +194,8 @@ class Game:
         pc = time.perf_counter
         tt = [pc()]
         import sprites
+        import engine as _eng
+        _eng.TEKS_FRAME.clear()
         sprites.begin_frame(self.low)
         self.scene.draw(self.low)
         tt.append(pc())

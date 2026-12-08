@@ -1718,9 +1718,9 @@ class StreetScene(Scene):
             else:
                 pygame.draw.rect(scr, (56, 52, 70), rr, border_radius=20)
                 text(scr, tname, rr.centerx, rr.y + 7, 28, (170, 166, 190), "center", shadow=False)
-        text(scr, "Kiri/Kanan: halaman   TAB/Esc: tutup", r.right - 26, r.y + 26, 22, (160, 156, 180), "right")
+        text(scr, "Kiri/Kanan: halaman   TAB/Esc: tutup", r.right - 26, r.bottom - 30, 20, (160, 156, 180), "right")
         pygame.draw.line(scr, (80, 74, 100), (r.x + 24, r.y + 70), (r.right - 24, r.y + 70), 2)
-        body = pygame.Rect(r.x + 24, r.y + 84, r.w - 48, r.h - 104)
+        body = pygame.Rect(r.x + 24, r.y + 84, r.w - 48, r.h - 118)
 
         def card(rect, col=(48, 44, 62), border=None):
             pygame.draw.rect(scr, col, rect, border_radius=16)

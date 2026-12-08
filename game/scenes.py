@@ -4,7 +4,7 @@ import math
 import random
 import pygame
 
-from engine import (font, hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
+from engine import (font, hp_teks, hilite, pill, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE, BLUE,
                     CONFIRM, BACK, UP, DOWN, LEFT, RIGHT, text, wrap, panel, rupiah, bar,
                     load_game, save_game, delete_save, new_state, list_profiles, DIFFS, PROFILES,
                     save_settings, wipe_all, DEFAULT_SETTINGS)
@@ -105,7 +105,10 @@ class Menu:
         if getattr(self, "bottom", False):
             y = SH - h - 24
         panel(scr, (x, y, self.width, h))
-        text(scr, self.title, x + self.width // 2, y + 20, 40, YELLOW, "center")
+        ts = 40
+        while ts > 26 and font(ts).size(hp_teks(gender_tx(self.title)))[0] > self.width - 40:
+            ts -= 2
+        text(scr, self.title, x + self.width // 2, y + 20 + (40 - ts) // 2, ts, YELLOW, "center")
         pygame.draw.line(scr, (90, 84, 120), (x + 40, y + 60), (x + self.width - 40, y + 60), 2)
         yy = y + 72
         for s in lines:
@@ -124,8 +127,19 @@ class Menu:
                     col = (200, 200, 210)
                 ay = yy + 14
                 pygame.draw.polygon(scr, col, [(x + 32, ay - 7), (x + 44, ay), (x + 32, ay + 7)])
-            text(scr, label, x + 58, yy, 32, col, shadow=not sel)
             badge = getattr(self, "badges", {}).get(k)
+            ruang = self.width - 58 - 30 - (font(20).size(badge[0])[0] + 40 if badge else 0)
+            ls = 32                                                   # pilihan kepanjangan: huruf mengecil
+            lbl = hp_teks(gender_tx(label))
+            while ls > 22 and font(ls).size(lbl)[0] > ruang:
+                ls -= 2
+            if font(ls).size(lbl)[0] > ruang:
+                while len(lbl) > 4 and font(ls).size(lbl + "...")[0] > ruang:
+                    lbl = lbl[:-1]
+                lbl = lbl.rstrip() + "..."
+            else:
+                lbl = label                                           # teks asli (diubah sekali oleh text())
+            text(scr, lbl, x + 58, yy + (32 - ls) // 2, ls, col, shadow=not sel)
             if badge:
                 bt, bc = badge
                 bw = font(20).size(bt)[0] + 26
@@ -593,11 +607,16 @@ class ResultScene(Scene):
 
     def draw_ui(self, scr):
         accent = (255, 206, 90) if self.good else (236, 90, 80)
-        body = []
-        for s in self.lines:
-            body += wrap(s, 32, 900 - 80) + [""]
-        body = body[:-1] if body else body
-        h = min(SH - 230, 64 + sum(36 if ln else 12 for ln in body))
+        maks = SH - 230
+        for fs in (32, 28, 26, 24, 22, 20):              # huruf mengecil sampai semua baris muat di kartu
+            lh = fs + 4
+            body = []
+            for s in self.lines:
+                body += wrap(s, fs, 900 - 80) + [""]
+            body = body[:-1] if body else body
+            if 64 + sum(lh if ln else 12 for ln in body) <= maks:
+                break
+        h = min(maks, 64 + sum(lh if ln else 12 for ln in body))
         card = pygame.Rect(SW // 2 - 450, max(150, SH // 2 - h // 2 + 20), 900, h)
         # pita judul
         tw = font(48).size(self.title)[0] + 90
@@ -609,10 +628,12 @@ class ResultScene(Scene):
         panel(scr, card, color=(24, 22, 38), border=accent, alpha=232)
         y = card.y + 34
         for line in body:
+            if y + lh > card.bottom - 10:
+                break
             if line:
-                pygame.draw.circle(scr, accent, (card.x + 42, y + 15), 5)
-                text(scr, line, card.x + 62, y, 32, WHITE)
-                y += 36
+                pygame.draw.circle(scr, accent, (card.x + 42, y + lh // 2 - 1), 5)
+                text(scr, line, card.x + 62, y, fs, WHITE)
+                y += lh
             else:
                 y += 12
         if self.t > 30:
@@ -1894,7 +1915,13 @@ class GalleryScene(Scene):
                 if ok:
                     pill(scr, pygame.Rect(r.right - 150, r.y + 8, 136, 26), (58, 158, 92), False)
                     text(scr, "OK: tonton", r.right - 82, r.y + 11, 20, WHITE, "center", shadow=False)
-            text(scr, f"{i + 1}. " + (title if ok else "? ? ?"), r.x + 20, r.y + 6, 27, YELLOW if ok else GREY)
+            judul = f"{i + 1}. " + (title if ok else "? ? ?")
+            maxw = r.w - 40 - (156 if sel and ok else 0)          # jangan menabrak tombol "OK: tonton"
+            if font(27).size(judul)[0] > maxw:
+                while len(judul) > 4 and font(27).size(judul + "...")[0] > maxw:
+                    judul = judul[:-1]
+                judul = judul.rstrip() + "..."
+            text(scr, judul, r.x + 20, r.y + 6, 27, YELLOW if ok else GREY)
             ket = desc if ok else saga.CLUE.get(eid, "Belum terbuka. Coba pilihan lain dalam cerita.")
             for k, line in enumerate(wrap(ket, 20, r.w - 40)[:2]):
                 text(scr, line, r.x + 20, r.y + 34 + k * 16, 17, WHITE if ok else (200, 190, 150))
@@ -1912,3 +1939,8 @@ class GalleryScene(Scene):
         if self.msg:
             text(scr, self.msg, SW // 2, SH - 74, 24, ORANGE, "center")
         text(scr, "Panah: pilih & gulir   Enter: tonton lagi   Esc: kembali", SW // 2, SH - 40, 26, GREY, "center")
+
+
+def gender_tx(s):
+    import gender
+    return gender.tx(s)

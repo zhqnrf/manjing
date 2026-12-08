@@ -4,7 +4,7 @@ import random
 import pygame
 
 from engine import (hilite, W, H, S, SW, SH, WHITE, BLACK, YELLOW, GREY, CREAM, RED, GREEN, ORANGE,
-                    CONFIRM, UP, DOWN, text, wrap, panel, bar, rupiah)
+                    CONFIRM, UP, DOWN, text, wrap, panel, bar, rupiah, font)
 from scenes import Scene, bg_sky, skyline
 import sprites as sp
 import data
@@ -168,12 +168,10 @@ class OjolScene(Scene):
                            55, self.y - 2, "ride", 0, 1)
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 60), alpha=200)
+        from engine import topbar
         secs = max(0, self.time // 60)
-        text(scr, f"Waktu {secs}", 30, 28, 36, YELLOW if secs > 10 else RED)
-        text(scr, f"Orderan {self.orders}", 250, 28, 36, WHITE)
-        text(scr, f"Tabrakan {self.hits}", 480, 28, 36, WHITE)
-        text(scr, rupiah(max(0, self.money)), SW - 40, 28, 36, GREEN, "right")
+        topbar(scr, (f"Waktu {secs}", YELLOW if secs > 10 else RED),
+               [(f"Orderan {self.orders}", WHITE), (f"Tabrakan {self.hits}", WHITE)], [(rupiah(max(0, self.money)), GREEN)])
         for x, y, tm, s, c in self.pops:
             text(scr, s, x * S, y * S, 34, c, "center")
         if self.count > 0:
@@ -471,7 +469,7 @@ class WarungScene(Scene):
             # Ibu berseru menawarkan dagangan (gelembung bicara di bawah timbangan)
             msg = ["Ibu: Sayur, sayur! Seger-seger!", "Ibu: Murah, Bu! Baru metik tadi subuh!",
                    "Ibu: Bayamnya bagus, Bu!", "Ibu: Cabainya pedes, dijamin!"][(self.t // 150) % 4]
-            w = text(scr, msg, 0, -100, 26, WHITE).w
+            w = font(26).size(msg)[0]
             bx_ = SW - 250 - w
             pygame.draw.rect(scr, (30, 20, 20), (bx_ - 4, 116, w + 40, 46), border_radius=23)
             pygame.draw.rect(scr, (60, 150, 80), (bx_, 120, w + 32, 38), border_radius=19)
@@ -552,13 +550,11 @@ class WarungScene(Scene):
             fl.fill((255, 0, 0, 40))
             scr.blit(fl, (0, 0))
         if self.count > 0:
-            panel(scr, (SW // 2 - 380, SH // 2 - 140, 760, 170))
-            text(scr, ("Tekan 1-4 sesuai pesanan!" if self.count > 60 else
-                       ("LAPAK IBU BUKA!" if self.mode == "sayur" else
-                        ((self.menu[0].upper() + " BUKA!") if self.menu else "BUKA!"))),
-                 SW // 2, SH // 2 - 116, 52, YELLOW, "center")
-            text(scr, "Bar merah = pembeli hampir pergi. Layani duluan!", SW // 2, SH // 2 - 46,
-                 30, WHITE, "center")
+            from engine import kotak_teks
+            kotak_teks(scr, [(("Tekan 1-4 sesuai pesanan!" if self.count > 60 else
+                               ("LAPAK IBU BUKA!" if self.mode == "sayur" else
+                                ((self.menu[0].upper() + " BUKA!") if self.menu else "BUKA!"))), 52, YELLOW),
+                             ("Bar merah = pembeli hampir pergi. Layani duluan!", 30, WHITE)], SH // 2 - 140, gap=14)
         if self.time <= 0:
             panel(scr, (SW // 2 - 330, SH // 2 - 140, 660, 240))
             text(scr, "DAGANGAN HABIS!" if self.mode == "sayur" else "WARUNG TUTUP!", SW // 2, SH // 2 - 115, 56,
@@ -849,11 +845,10 @@ class TimingScene(Scene):
                 pygame.draw.rect(low, (210, 190, 140), (92, 70, 22, 14))
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 60), alpha=200)
-        text(scr, self.title, 30, 28, 36, YELLOW)
-        text(scr, f"Ke-{min(self.k + 1, self.ROUNDS)}/{self.ROUNDS}", 420, 28, 36, WHITE)
-        text(scr, f"Sempurna {self.perfect}  Bagus {self.good}  Meleset {self.miss}", 620, 32, 28, CREAM)
-        text(scr, rupiah(self.money), SW - 40, 28, 36, GREEN, "right")
+        from engine import topbar
+        topbar(scr, self.title, [(f"Ke-{min(self.k + 1, self.ROUNDS)}/{self.ROUNDS}", WHITE),
+                                 (f"Sempurna {self.perfect}  Bagus {self.good}  Meleset {self.miss}", CREAM)],
+               [(rupiah(self.money), GREEN)])
         bx, by, bw, bh = 240, 120, SW - 480, 46
         pygame.draw.rect(scr, (30, 30, 40), (bx - 6, by - 6, bw + 12, bh + 12))
         pygame.draw.rect(scr, (200, 70, 60), (bx, by, bw, bh))

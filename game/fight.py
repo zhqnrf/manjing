@@ -463,10 +463,10 @@ class CharSelectScene(Scene):
             x = 80 * S if i == 0 else 240 * S
             col = BLUE if i == 0 else RED
             if self.ready[i]:
-                text(scr, "SIAP!", x, 360, 56, GREEN, "center")
-            text(scr, f"P{i + 1}", x, 412, 36, col, "center")
-            text(scr, f["name"], x, 446, 44, WHITE, "center")
-            text(scr, f["title"], x, 486, 28, CREAM, "center")
+                text(scr, "SIAP!", x, 338, 56, GREEN, "center")
+            text(scr, f"P{i + 1}", x, 400, 36, col, "center")
+            text(scr, f["name"], x, 438, 44, WHITE, "center")
+            text(scr, f["title"], x, 490, 28, CREAM, "center")
         for i in range(2):
             f = data.FIGHTERS[self.sel[i]]
             cx = 80 * S if i == 0 else 240 * S
@@ -821,7 +821,7 @@ class FightScene(Scene):
                 msg = "SERI!"
             else:
                 msg = f"{self.f[self.round_winner].d['name']} menang ronde ini"
-            text(scr, msg, SW // 2, SH // 2, 40, WHITE, "center")
+            text(scr, msg, SW // 2, SH // 2 + 18, 40, WHITE, "center")
         elif self.phase == "match":
             w = self.f[self.match_winner]
             if self.cpu:

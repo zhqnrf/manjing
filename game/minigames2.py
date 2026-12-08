@@ -130,12 +130,10 @@ class SortirScene(Scene):
         pygame.draw.rect(low, col, (int(x) + 2, int(y) + size - 6, size - 4, 4))       # stiker kota
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, "SORTIR PAKET", 30, 28, 36, YELLOW)
-        text(scr, f"Benar {self.ok}   Salah {self.bad}   Jatuh {self.miss}", 380, 32, 28, CREAM)
-        text(scr, rupiah(self.money), SW - 220, 28, 36, GREEN, "right")
+        from engine import topbar
         secs = max(0, self.time // 60)
-        text(scr, f"{secs} dtk", SW - 40, 28, 36, RED if secs < 10 else WHITE, "right")
+        topbar(scr, "SORTIR PAKET", [(f"Benar {self.ok}   Salah {self.bad}   Jatuh {self.miss}", CREAM)],
+               [(rupiah(self.money), GREEN), (f"{secs} dtk", RED if secs < 10 else WHITE)])
         for k, (name, col) in enumerate(BINS):
             bx = (40 + k * 66) * S + 88
             pygame.draw.circle(scr, (20, 20, 30), (bx, 128 * S - 26), 22)
@@ -149,10 +147,10 @@ class SortirScene(Scene):
         for x, y, tm, s_, c in self.pops:
             text(scr, s_, x * S, y * S, 30, c, "center")
         if self.count > 0:
-            panel(scr, (SW // 2 - 360, 250, 720, 170))
-            text(scr, "Lihat stiker warna di paket terdepan (panah kuning).", SW // 2, 272, 30, WHITE, "center")
-            text(scr, "Tekan 1-4 untuk melempar ke keranjang kota yang sama!", SW // 2, 312, 30, YELLOW, "center")
-            text(scr, "Paket yang sampai ujung ban akan jatuh.", SW // 2, 352, 26, CREAM, "center")
+            from engine import kotak_teks
+            kotak_teks(scr, [("Lihat stiker warna di paket terdepan (panah kuning).", 30, WHITE),
+                             ("Tekan 1-4 untuk melempar ke keranjang kota yang sama!", 30, YELLOW),
+                             ("Paket yang sampai ujung ban akan jatuh.", 26, CREAM)], 250)
         if self.time <= 0:
             panel(scr, (SW // 2 - 330, SH // 2 - 100, 660, 220))
             text(scr, "SHIFT SELESAI!", SW // 2, SH // 2 - 80, 56, YELLOW, "center")
@@ -283,11 +281,10 @@ class ParkirScene(Scene):
         pygame.draw.rect(low, (240, 80, 70), (x + 8, y - 25, 5, 2))
 
     def draw_ui(self, scr):
-        panel(scr, (12, 12, SW - 24, 64), alpha=210)
-        text(scr, "TUKANG PARKIR", 30, 28, 36, YELLOW)
-        text(scr, f"Mobil {min(self.n + 1, self.CARS)}/{self.CARS}", 400, 28, 34, WHITE)
-        text(scr, f"Pas {self.perfect}  Rapi {self.good}  Nabrak {self.crash}", 620, 32, 28, CREAM)
-        text(scr, rupiah(self.money), SW - 40, 28, 36, GREEN, "right")
+        from engine import topbar
+        topbar(scr, "TUKANG PARKIR", [(f"Mobil {min(self.n + 1, self.CARS)}/{self.CARS}", WHITE),
+                                      (f"Pas {self.perfect}  Rapi {self.good}  Nabrak {self.crash}", CREAM)],
+               [(rupiah(self.money), GREEN)])
         if self.n < self.CARS and self.car["moving"] and self.count <= 0:
             c = self.car
             gap = (c["y"] - 22) - self.LINE
@@ -299,10 +296,10 @@ class ParkirScene(Scene):
         if self.msg:
             text(scr, self.msg[0], SW // 2, 260, 40, self.msg[1], "center")
         if self.count > 0:
-            panel(scr, (SW // 2 - 380, 250, 760, 170))
-            text(scr, "Arahkan mobil yang mundur ke petak bertanda kuning.", SW // 2, 272, 30, WHITE, "center")
-            text(scr, "Kiri/Kanan: arahkan     Spasi: PRIIIT! (suruh berhenti)", SW // 2, 312, 30, YELLOW, "center")
-            text(scr, "Makin dekat garis putih tanpa nabrak, makin gede tipsnya.", SW // 2, 352, 26, CREAM, "center")
+            from engine import kotak_teks
+            kotak_teks(scr, [("Arahkan mobil yang mundur ke petak bertanda kuning.", 30, WHITE),
+                             ("Kiri/Kanan: arahkan     Spasi: PRIIIT! (suruh berhenti)", 30, YELLOW),
+                             ("Makin dekat garis putih tanpa nabrak, makin gede tipsnya.", 26, CREAM)], 250)
         if self.n >= self.CARS:
             panel(scr, (SW // 2 - 330, SH // 2 - 100, 660, 220))
             text(scr, "SHIFT SELESAI!", SW // 2, SH // 2 - 80, 56, YELLOW, "center")

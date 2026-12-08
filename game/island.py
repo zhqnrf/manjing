@@ -1252,13 +1252,20 @@ class IslandScene(citymod.StreetScene):
             sh.fill((0, 0, 0))
             sh.set_alpha(dark)
             scr.blit(sh, (0, 0))
-        # nama tempat di atas gedung
+        import hud
+        import engine as _eng
+        n0 = len(_eng.TEKS_FRAME)
+        hud.draw(scr, self)
+        tutup = [r.inflate(36, 24) for r in _eng.TEKS_FRAME[n0:]]       # daerah chip HUD
+        # nama tempat di atas gedung (tidak ditampilkan kalau tertutup HUD)
         for b in self.isl.buildings:
             sx, sy = self.to_screen((b["x"] + b["w"] / 2) * T, b["y"] * T)
             if -200 < sx < SW + 200 and -40 < sy < SH:
-                text(scr, b["b"]["name"], sx, max(4, sy - 8), 26, YELLOW, "center")
-        import hud
-        hud.draw(scr, self)
+                nm = b["b"]["name"]
+                lw, lh = font(26).size(nm)
+                if pygame.Rect(sx - lw // 2, max(4, sy - 8), lw, lh).collidelist(tutup) >= 0:
+                    continue
+                text(scr, nm, sx, max(4, sy - 8), 26, YELLOW, "center")
         if not (self.talk or self.menu or self.journal is not None or self.bigmap is not None
                 or self.phone is not None):
             hud.draw_phone_button(scr, self)
@@ -1271,14 +1278,22 @@ class IslandScene(citymod.StreetScene):
             if b:
                 px, py = self.to_screen(self.x, self.y)
                 text(scr, f"[E] {b['name']}", px, py - 240, 30, WHITE, "center")
+        # pesan singkat: di antara tombol HP (kiri bawah) dan radar (kanan bawah), dibungkus kalau kepanjangan
+        x_kiri, x_kanan = 112, SW - 280
+        cx_t, maxw = (x_kiri + x_kanan) // 2, x_kanan - x_kiri - 28
         y = SH - 70
         for msg, tm in reversed(self.toasts):
-            rr = text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
-            bgs = pygame.Surface((rr.w + 28, rr.h + 12), pygame.SRCALPHA)
-            pygame.draw.rect(bgs, (0, 0, 0, 185), (0, 0, rr.w + 28, rr.h + 12), border_radius=(rr.h + 12) // 2)
-            scr.blit(bgs, (rr.x - 14, rr.y - 6))
-            text(scr, msg, SW // 2 - 120, y, 28, WHITE, "center", shadow=False)
-            y -= 40
+            import gender
+            sz = 28 if font(28).size(hp_teks(gender.tx(msg)))[0] <= maxw else 24
+            baris = wrap(gender.tx(msg), sz, maxw)
+            for ln in reversed(baris):
+                lw, lh = font(sz).size(ln)
+                bgs = pygame.Surface((lw + 28, lh + 12), pygame.SRCALPHA)
+                pygame.draw.rect(bgs, (0, 0, 0, 185), (0, 0, lw + 28, lh + 12), border_radius=(lh + 12) // 2)
+                scr.blit(bgs, (cx_t - lw // 2 - 14, y - 6))
+                text(scr, ln, cx_t, y, sz, WHITE, "center", shadow=False)
+                y -= lh + 10
+            y -= 4
         if self.talk:
             self.draw_talk(scr)
         if self.journal is not None:
@@ -1543,8 +1558,15 @@ def draw_gps(scr, scene):
     ey = SH / 2 + math.sin(a) * (SH / 2 - 60)
     ey = max(200, min(SH - 60, ey))       # di bawah deretan chip HUD
     gm.arrow(scr, ex, ey, a, 26 + (scene.t // 15) % 2 * 3, (255, 220, 60))
-    tl = gm.font(26).render(f"{label}  {dist} m", True, YELLOW)
+    import hud as _hud
+    tl = gm.font(26).render(hp_teks(_hud.fit(f"{label}", 26, 560) + f"  {dist} m"), True, YELLOW)
     r = tl.get_rect(center=(ex - math.cos(a) * 120, ey - math.sin(a) * 40))
+    r.x = max(16, min(SW - 16 - r.w, r.x))
+    radar = pygame.Rect(SW - 280, SH - 280, 280, 280)          # radar & tombol HP di pojok bawah
+    if r.colliderect(radar):
+        r.right = radar.left - 10
+    if r.colliderect(pygame.Rect(0, SH - 120, 110, 120)):
+        r.left = 120
     bgs = pygame.Surface((r.w + 12, r.h + 6), pygame.SRCALPHA)
     bgs.fill((0, 0, 0, 170))
     scr.blit(bgs, (r.x - 6, r.y - 3))
@@ -1552,6 +1574,26 @@ def draw_gps(scr, scene):
 
 
 class BigIslandMap:
+    def label_kota(self, mx, my, k):
+        """Posisi nama kota di peta besar: huruf mengecil / bergeser naik supaya tidak saling menabrak."""
+        out, kotak = [], []
+        for cid, (x0, y0, w, h) in DISTRICTS.items():
+            nm = world.CITIES[cid]["name"]
+            lx = mx + (x0 + w / 2) * k
+            for fs in (26, 22, 20):
+                tw = font(fs).size(nm)[0] + 16
+                for dy in (0, -26, 26, -52):
+                    ly_ = my + y0 * k - fs + dy
+                    rr = pygame.Rect(lx - tw // 2, ly_ - 2, tw, fs + 4)
+                    if rr.collidelist(kotak) < 0:
+                        break
+                else:
+                    continue
+                break
+            kotak.append(rr)
+            out.append((nm, lx, ly_, fs, tw))
+        return out
+
     def __init__(self, scene):
         self.scene = scene
         self.list = sorted(scene.isl.buildings, key=lambda b: (world.CITY_ORDER.index(b["city"]), b["x"]))
@@ -1595,8 +1637,22 @@ class BigIslandMap:
         scr.blit(pygame.transform.scale(isl.mini, (mw, mh)), (mx, my))
         pygame.draw.rect(scr, (230, 220, 190), (mx - 2, my - 2, mw + 4, mh + 4), 3, border_radius=8)
         text(scr, "PETA KEPULAUAN", r.x + 20, r.y + 12, 36, YELLOW)
+        dipakai = [pygame.Rect(lx - tw // 2, ly_ - 2, tw, fs + 4)      # nama pulau tidak boleh menabrak nama kota
+                   for nm, lx, ly_, fs, tw in self.label_kota(mx, my, k)]
         for iid, (icx, icy, irx, iry) in ISLANDS.items():
-            text(scr, ISLAND_NAME[iid], mx + icx * k, my + (icy + iry) * k - 6, 24, (200, 230, 255), "center")
+            nm = ISLAND_NAME[iid]
+            tw, th = font(24).size(nm)
+            calon = [(mx + (icx + dx * irx) * k, yy) for yy in
+                     (my + (icy + iry) * k - 6, my + (icy + iry) * k + 8, my + (icy - iry) * k - 30,
+                      my + (icy - iry) * k - 6, my + (icy + iry) * k - 30) for dx in (0, 0.5, -0.5)]
+            pos = next(((cx_, yy) for cx_, yy in calon if my - 4 <= yy and yy + th <= my + mh + 2 and
+                        mx <= cx_ - tw // 2 and cx_ + tw // 2 <= mx + mw and
+                        pygame.Rect(cx_ - tw // 2 - 4, yy, tw + 8, th).collidelist(dipakai) < 0), None)
+            if pos is None:                                 # tidak ada tempat kosong: nama kota sudah cukup
+                continue
+            cx_, ly = pos
+            dipakai.append(pygame.Rect(cx_ - tw // 2 - 4, ly, tw + 8, th))
+            text(scr, nm, cx_, ly, 24, (200, 230, 255), "center")
         tb, label = target_info(sc)
         wp = st.get("waypoint")
         for i, b in enumerate(self.list):
@@ -1607,14 +1663,11 @@ class BigIslandMap:
                 gm.star(scr, x, y - 18, 11)
             if wp and wp[1] == b["b"]["id"]:
                 pygame.draw.circle(scr, (255, 80, 200), (int(x + 12), int(y - 12)), 6)
-        for cid, (x0, y0, w, h) in DISTRICTS.items():        # nama kota di atas ikon, berlatar gelap
-            nm = world.CITIES[cid]["name"]
-            tw = font(26).size(nm)[0] + 16
-            lx, ly_ = mx + (x0 + w / 2) * k, my + y0 * k - 26
-            bg = pygame.Surface((tw, 30), pygame.SRCALPHA)
+        for nm, lx, ly_, fs, tw in self.label_kota(mx, my, k):   # nama kota di atas ikon, berlatar gelap
+            bg = pygame.Surface((tw, fs + 4), pygame.SRCALPHA)
             pygame.draw.rect(bg, (10, 14, 26, 200), bg.get_rect(), border_radius=10)
             scr.blit(bg, (lx - tw // 2, ly_ - 2))
-            text(scr, nm, lx, ly_, 26, WHITE, "center", shadow=False)
+            text(scr, nm, lx, ly_, fs, WHITE, "center", shadow=False)
         ang = {"kanan": 0, "bawah": math.pi / 2, "kiri": math.pi, "atas": -math.pi / 2}[sc.dir]
         gm.arrow(scr, mx + sc.x / T * k, my + sc.y / T * k, ang, 13, (90, 200, 255))
         # info di bawah peta: tempat terpilih | tujuan | legenda (2 kolom)
@@ -1630,7 +1683,7 @@ class BigIslandMap:
             text(scr, "Tanda GPS: " + (wb["b"]["name"] if wb else "-"), ix, iy + 64, 24, (255, 120, 220))
         tx = r.x + 420
         text(scr, "Tujuan sekarang:", tx, iy, 24, YELLOW)
-        for k2, line in enumerate(wrap(label or "-", 24, 360)[:4]):
+        for k2, line in enumerate(wrap(label or "-", 24, (r.right - 470) - tx - 24)[:4]):
             text(scr, line, tx, iy + 28 + k2 * 26, 24, YELLOW)
         lx0 = r.right - 470
         for n, (ch, name) in enumerate(gm.LEGEND):

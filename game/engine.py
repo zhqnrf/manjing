@@ -111,6 +111,9 @@ def hp_teks(s):
     return t
 
 
+TEKS_FRAME = []          # kotak teks layar penuh yang digambar frame ini (agar spanduk lagu tidak menimpanya)
+
+
 def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
     import gender
     s = hp_teks(gender.tx(s))
@@ -132,6 +135,8 @@ def text(surf, s, x, y, size=28, color=WHITE, align="left", shadow=True):
         off = 1 if small else 2
         surf.blit(sh, r.move(off, off))
     surf.blit(img, r)
+    if len(TEKS_FRAME) < 400 and surf.get_width() == SW:
+        TEKS_FRAME.append(r.copy())
     return r
 
 
@@ -235,9 +240,18 @@ def draw_now_playing(scr, sfx):
         return
     b[1] -= 1
     k = min(1.0, b[1] / 30, (200 - b[1]) / 15)
-    w = 70 + len(b[0]) * 15
-    x = 108 - int((1 - k) * 60)
-    y = SH - 70
+    w = 64 + font(26).size(b[0])[0]
+    calon = [(108, SH - 70), (108, SH - 130), (SW // 2 - w // 2, SH - 70), (SW // 2 - w // 2, 130),
+             (SW - w - 20, 130), (20, 180)]
+
+    def kosong(c):
+        return pygame.Rect(c[0] - 6, c[1] - 6, w + 12, 58).collidelist(TEKS_FRAME) < 0
+    if len(b) < 3:                    # posisi dipilih saat muncul: tempat kosong tanpa teks
+        b.append(next((c for c in calon if kosong(c)), calon[0]))
+    elif not kosong(b[2]):            # ada teks baru (mis. menu dibuka): pindah ke tempat kosong lain
+        b[2] = next((c for c in calon if kosong(c)), b[2])
+    x = b[2][0] - int((1 - k) * 60)
+    y = b[2][1]
     s = pygame.Surface((w, 46), pygame.SRCALPHA)
     pygame.draw.rect(s, (14, 18, 34, int(220 * k)), (0, 0, w, 46), border_radius=23)
     pygame.draw.rect(s, (255, 214, 110, int(255 * k)), (0, 0, w, 46), 2, border_radius=23)
@@ -854,3 +868,72 @@ def hilite(surf, rect):
     pygame.draw.rect(g, (255, 196, 60, 46), (0, 0, r.w, r.h), border_radius=rad)
     surf.blit(g, r.topleft)
     pygame.draw.rect(surf, (255, 206, 90), r, 2, border_radius=rad)
+
+
+def topbar(surf, title, mid=(), right=(), h=64):
+    """Bilah atas minigame yang tidak pernah bertabrakan.
+    title: str atau (str, warna). mid: [(str, warna)] di kiri-tengah. right: [(str, warna)] rata kanan.
+    Huruf dikecilkan bertahap sampai semuanya muat; tetap kepanjangan -> teks tengah dipotong '...'."""
+    import gender
+    panel(surf, (12, 12, SW - 24, h), alpha=210)
+    if isinstance(title, str):
+        title = (title, YELLOW)
+    mid = [m for m in mid if m and m[0]]
+    right = [r for r in right if r and r[0]]
+    gap = 28
+    left0, right0 = 30, SW - 40
+
+    def w(s, sz):
+        return font(sz).size(hp_teks(gender.tx(s)))[0]
+    for big in (36, 34, 32, 30, 28, 26, 24, 22):
+        small = min(28, big - 4) if big > 28 else big - 2
+        tw = w(title[0], big)
+        mw = sum(w(s, small) for s, _ in mid) + gap * len(mid)
+        rw = sum(w(s, big) for s, _ in right) + gap * max(0, len(right) - 1)
+        if left0 + tw + mw + gap + rw <= right0:
+            break
+    y_big = 12 + (h - font(big).get_height()) // 2 + 2
+    y_small = 12 + (h - font(small).get_height()) // 2 + 2
+    text(surf, title[0], left0, y_big, big, title[1])
+    x = left0 + tw + gap
+    xr = right0
+    for s, c in reversed(right):
+        text(surf, s, xr, y_big, big, c, "right")
+        xr -= w(s, big) + gap
+    for s, c in mid:
+        sw_ = w(s, small)
+        if x + sw_ > xr:                          # benar-benar tidak muat: potong
+            while s and x + w(s + "...", small) > xr:
+                s = s[:-1]
+            if not s:
+                break
+            s += "..."
+            sw_ = w(s, small)
+        text(surf, s, x, y_small, small, c)
+        x += sw_ + gap
+
+
+def kotak_teks(surf, lines, y, gap=8, pad=22, minw=560):
+    """Panel di tengah layar yang lebarnya mengikuti baris terpanjang (tidak pernah ada teks keluar kotak).
+    lines: [(teks, ukuran, warna)]. Baris kepanjangan mengecil dulu, lalu dibungkus."""
+    import gender
+    maxw = SW - 120
+    rows = []
+    for s, size, col in lines:
+        s2 = hp_teks(gender.tx(s))
+        sz = size
+        while sz > 20 and font(sz).size(s2)[0] > maxw:
+            sz -= 2
+        if font(sz).size(s2)[0] > maxw:
+            for ln in wrap(s2, sz, maxw):
+                rows.append((ln, ln, sz, col))
+        else:
+            rows.append((s, s2, sz, col))           # teks asli: text() yang mengubahnya (sekali)
+    w = max([minw] + [font(sz).size(m)[0] + 2 * pad + 20 for _, m, sz, _ in rows])
+    h = pad * 2 + sum(font(sz).get_height() + gap for _, _, sz, _ in rows) - gap
+    panel(surf, (SW // 2 - w // 2, y, w, h))
+    yy = y + pad
+    for ln, _, sz, col in rows:
+        text(surf, ln, SW // 2, yy, sz, col, "center")
+        yy += font(sz).get_height() + gap
+    return pygame.Rect(SW // 2 - w // 2, y, w, h)
