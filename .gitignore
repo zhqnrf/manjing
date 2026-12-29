@@ -10,3 +10,4 @@ dist_rel/
 tests/main_sendiri.py
 android/bin/
 android/**/__pycache__/
+web3d/node_modules/

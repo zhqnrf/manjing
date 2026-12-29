@@ -67,3 +67,20 @@ Kode ada di folder `game/` (Python + pygame-ce, semua gambar & suara dibuat dari
 - **Bangunan baru**: Tambang Batu Bara (kerja paling berat & paling mahal), Kebun Sawit, Bengkel Bang Udin, Klinik/Puskesmas (energi +60), BLK Migas, dll. Lowongan baru: Operator Alat Berat, Teknisi Kilang, Mandor Kebun.
 - **Sahabat di kampung**: Bayu (tokoh cewek: Wulan) di Rumah Bayu, Desa Rejoso. Obrolan bersambung, mancing bareng, patungan ongkos, dan ikut mengantar di dermaga.
 - **Layar penuh** jadi bawaan (F11 / Alt+Enter untuk ganti).
+
+## Versi 3D (three.js)
+Folder `web3d/` berisi versi 3D: satu berkas `dist/Manjing3D.html` yang bisa dibuka tanpa internet.
+
+- PC: klik dua kali `Main Manjing 3D.bat` (atau buka `web3d/dist/Manjing3D.html` di browser).
+- Tablet/HP Android: pasang `web3d/dist/Manjing3D.apk`. Aplikasinya terpisah dari versi 2D.
+- Simpanan 3D terpisah dari simpanan 2D.
+
+```powershell
+cd web3d
+npm install
+node build.mjs      # hasil: dist/Manjing3D.html
+node serve.mjs      # main dari perangkat lain di Wi-Fi yang sama
+wsl -d Ubuntu -- bash apk/build.sh   # hasil: dist/Manjing3D.apk
+```
+
+Data dunia (peta, misi, dialog) diekspor dari versi 2D dengan `tools/ekspor_3d.py`.

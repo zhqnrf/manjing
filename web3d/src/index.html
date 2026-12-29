@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#14312a">
+<title>Manjing 3D</title>
+<link rel="icon" href="/*IKON*/">
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="dunia" aria-label="Dunia Manjing"></canvas>
+<header id="hud" hidden>
+  <section id="status" aria-label="Status">
+    <div class="uang" id="uang">Rp 0</div>
+    <div class="hari"><span id="hari">Hari 1</span><span id="slot" class="slot"></span></div>
+    <div class="bar" title="Energi"><span>Energi</span><i><b id="bEnergi"></b></i><em id="tEnergi"></em></div>
+    <div class="bar sehat" title="Kesehatan"><span>Sehat</span><i><b id="bSehat"></b></i><em id="tSehat"></em></div>
+    <div class="bar mandi" title="Kebersihan"><span>Bersih</span><i><b id="bBersih"></b></i><em id="tBersih"></em></div>
+    <div class="angka">Skill <b id="tSkill">0</b> · Reputasi <b id="tRep">0</b></div>
+  </section>
+  <section id="tujuan" aria-live="polite"><small id="bab"></small><p id="teksTujuan"></p><span id="jarak"></span></section>
+  <nav id="alat" aria-label="Menu permainan">
+    <button data-k="peta" aria-label="Peta (P)"><svg viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5M15 6.5V20"/></svg><span>Peta</span></button>
+    <button data-k="catatan" aria-label="Buku catatan (Tab)"><svg viewBox="0 0 24 24"><path d="M6 3h12v18H6zM9.5 8h5M9.5 12h5M9.5 16h3M4 7h3M4 12h3M4 17h3"/></svg><span>Misi</span></button>
+    <button data-k="hp" aria-label="HP (H)"><svg viewBox="0 0 24 24"><path d="M7 2.5h10v19H7zM10.5 18.5h3"/></svg><span>HP</span></button>
+    <button data-k="kendaraan" id="tKend" hidden aria-label="Naik atau turun kendaraan (V)"><svg viewBox="0 0 24 24"><path d="M5 17a3 3 0 1 0 0-.1M19 17a3 3 0 1 0 0-.1M8 17h7l2-7h3M6 12h7l3 5M9 9h4"/></svg><span>Naik</span></button>
+    <button data-k="jeda" aria-label="Jeda (Esc)"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg><span>Jeda</span></button>
+  </nav>
+  <canvas id="petaKecil" width="176" height="176" aria-hidden="true"></canvas>
+</header>
+<button id="aksi" hidden><kbd>E</kbd><span id="teksAksi"></span></button>
+<div id="tuas" hidden aria-hidden="true"><i></i></div><button id="lari" hidden aria-label="Lari">Lari</button>
+<div id="toast" role="status"></div>
+<section id="dialog" hidden aria-live="polite"><img id="wajah" alt=""><div><strong id="nama"></strong><p id="kata"></p></div><button id="lanjut" aria-label="Lanjut">Lanjut</button><button id="lewati">Lewati</button></section>
+<div id="lapis" hidden></div>
+<div id="tirai"><div class="muat"><h1>Manjing</h1><p id="ketMuat">Menyiapkan dunia</p><i><b id="barMuat"></b></i></div></div>
+<script>/*MUSIK*/</script>
+<script>/*JS*/</script>
+</body>
+</html>
