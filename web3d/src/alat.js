@@ -42,8 +42,11 @@ const UV = { dinding: 3, bata: 2, genteng: 1.6, kayu: 2, seng: 2, cat: 1, kaca: 
 
 class Isi { constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.i = []; } }
 
+// simpan normal & warna lebih ringkas (hemat memori tablet); warna > 1 tetap pecahan
+function padat(a, J, k) { const n = a.length, b = new J(n); for (let i = 0; i < n; i++) { if (a[i] > 1.0001) return new THREE.Float32BufferAttribute(a, 3); b[i] = Math.round(a[i] * k); } return new THREE.BufferAttribute(b, 3, true); }
+
 export class Tukang {
-  constructor() { this.b = {}; this.m = new THREE.Matrix4(); this.tumpuk = []; this.v = new THREE.Vector3(); this.nm = new THREE.Vector3(); }
+  constructor() { this.halus = 1; this.b = {}; this.m = new THREE.Matrix4(); this.tumpuk = []; this.v = new THREE.Vector3(); this.nm = new THREE.Vector3(); }
   isi(m) { return this.b[m] || (this.b[m] = new Isi()); }
   di(x, y, z, ry = 0, s = 1, fn) {
     this.tumpuk.push(this.m.clone());
@@ -72,7 +75,7 @@ export class Tukang {
     const R = op.rect;                    // [u0,v0,u1,v1] untuk atlas
     const uv = R ? [[R[0], R[1]], [R[2], R[1]], [R[2], R[3]], [R[0], R[3]]]
       : op.pas ? [[0, 0], [op.pas[0], 0], [op.pas[0], op.pas[1]], [0, op.pas[1]]]
-        : [[0, 0], [lu / k, 0], [lu / k, lv / k], [0, lv / k]];
+        : m === 'kayu' && lv > lu * 1.6 ? [[0, 0], [0, lu / k], [lv / k, lu / k], [lv / k, 0]] : [[0, 0], [lu / k, 0], [lu / k, lv / k], [0, lv / k]];
     const s = [a, b, c, d].map((p, i) => this.titik(o, p[0], p[1], p[2], nx, ny, nz, uv[i][0], uv[i][1], i < 2 ? low : col));
     o.i.push(s[0], s[1], s[2], s[0], s[2], s[3]);
     if (op.dua) this.segi(m, b, a, d, c, w, { ...op, dua: false });
@@ -97,7 +100,7 @@ export class Tukang {
     if (op.alas) this.segi(m, [x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1], c, { uv: op.uv });
   }
   // badan putar: daftar [jari-jari, tinggi]
-  putar(m, x, y, z, prof, seg, c, op = {}) {
+  putar(m, x, y, z, prof, seg, c, op = {}) { if (this.halus < 1 && seg > 6) seg = Math.max(6, Math.round(seg * this.halus));
     const o = this.isi(m), n = prof.length, sx = op.sx || 1, sz = op.sz || 1;
     const cs = Array.isArray(c) && typeof c[0] === 'string' ? c.map(warna) : null, c1 = cs ? null : warna(c);
     const awal = [];
@@ -114,6 +117,25 @@ export class Tukang {
       const a = awal[i][j], b = awal[i][j + 1], d = awal[i + 1][j], e = awal[i + 1][j + 1];
       if (prof[i][0] > 1e-5) o.i.push(a, b, d); if (prof[i + 1][0] > 1e-5) o.i.push(b, e, d);
     }
+  }
+  // permukaan licin dari jaring titik P[baris][kolom]=[x,y,z,warna?]; normal dihaluskan
+  kisi(m, P, c, op = {}) {
+    const o = this.isi(m), C = warna(c), n = P.length, k = P[0].length, q = UV[m] || 1, id = [], tutup = op.tutup, B = op.balik ? -1 : 1;
+    for (let i = 0; i < n; i++) { const R = []; for (let j = 0; j < k; j++) {
+      const jl = j ? j - 1 : tutup ? k - 2 : 0, jr = j < k - 1 ? j + 1 : tutup ? 1 : j; let a = P[i][jl], b = P[i][jr]; const d = P[Math.max(0, i - 1)][j], e = P[Math.min(n - 1, i + 1)][j];
+      let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2]; if (ux * ux + uy * uy + uz * uz < 1e-9) { const I = i ? i - 1 : 1; a = P[I][jl]; b = P[I][jr]; ux = b[0] - a[0]; uy = b[1] - a[1]; uz = b[2] - a[2]; } const vx = e[0] - d[0], vy = e[1] - d[1], vz = e[2] - d[2];
+      let nx = (uy * vz - uz * vy) * B, ny = (uz * vx - ux * vz) * B, nz = (ux * vy - uy * vx) * B; const L = Math.hypot(nx, ny, nz) || 1, p = P[i][j];
+      R.push(this.titik(o, p[0], p[1], p[2], nx / L, ny / L, nz / L, op.uv ? op.uv[0] * j / (k - 1) : p[2] / q, op.uv ? op.uv[1] * i / (n - 1) : p[1] / q, p[3] ? warna(p[3]) : C)); } id.push(R); }
+    for (let i = 0; i < n - 1; i++) for (let j = 0; j < k - 1; j++) { const a = id[i][j], b = id[i][j + 1], d = id[i + 1][j], e = id[i + 1][j + 1]; B > 0 ? o.i.push(a, b, d, b, e, d) : o.i.push(a, d, b, b, d, e); }
+  }
+  // badan lonjong sepanjang z: ruas [z, y, setengah lebar, setengah tinggi, pangkat?]
+  lonjong(m, R, c, seg = 14) { if (this.halus < 1) seg = Math.max(6, Math.round(seg * this.halus));
+    this.kisi(m, R.map(([z, y, a, b, e = 2]) => Array.from({ length: seg + 1 }, (_, j) => { const t = j / seg * Math.PI * 2, S = Math.sin(t), K = Math.cos(t), q = 1 / Math.pow(Math.pow(Math.abs(S), e) + Math.pow(Math.abs(K), e), 1 / e); return [S * a * q, y + K * b * q, z]; })), c, { tutup: true, balik: R[0][0] < R[R.length - 1][0] });
+  }
+  // bayangan lembut di kaki bangunan, w x d berpusat x,z
+  teduhKaki(x, y, z, w, d, e = 1.3) {
+    const a = x - w / 2, b = x + w / 2, f = z - d / 2, g = z + d / 2, p = { pas: [1, 1] }, S = (A, B, C, D) => this.segi('teduh', A, B, C, D, '#ffffff', { rect: [0, 1, 1, 0] });
+    S([b, y, g], [a, y, g], [a - e, y, g + e], [b + e, y, g + e]); S([a, y, f], [b, y, f], [b + e, y, f - e], [a - e, y, f - e]); S([a, y, g], [a, y, f], [a - e, y, f - e], [a - e, y, g + e]); S([b, y, f], [b, y, g], [b + e, y, g + e], [b + e, y, f - e]);
   }
   tabung(m, x, y, z, r, h, seg, c, op = {}) {
     const r2 = op.r2 ?? r;
@@ -164,8 +186,8 @@ export class Tukang {
   geo(m) {
     const o = this.b[m]; if (!o || !o.i.length) return null;
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3));
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', padat(o.n, Int8Array, 127));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(o.u, 2)); g.setAttribute('color', padat(o.c, Uint16Array, 65535));
     g.setIndex(o.i); return g;
   }
   // semua bahan jadi satu Group
@@ -174,7 +196,7 @@ export class Tukang {
     for (const m in this.b) {
       const ge = this.geo(m); if (!ge) continue;
       const me = new THREE.Mesh(ge, bahan[m]); if (!bahan[m]) throw new Error('bahan ' + m);
-      me.castShadow = op.bayang !== false && !['lampu', 'cahaya', 'tanda'].includes(m); me.receiveShadow = m !== 'lampu' && m !== 'cahaya';
+      me.castShadow = op.bayang !== false && !['lampu', 'cahaya', 'tanda', 'teduh', 'noda'].includes(m); me.receiveShadow = !['lampu', 'cahaya', 'teduh', 'noda'].includes(m);
       me.matrixAutoUpdate = !op.diam; g.add(me);
     }
     return g;

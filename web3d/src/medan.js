@@ -78,6 +78,11 @@ export function bangunMedan(grup, bahan, PET) {
       if (up > .01 || k === JALAN || k === SETAPAK) for (const [i, j, p1, p2] of [[0, 1, [0, 1], [1, 1]], [0, -1, [1, 0], [0, 0]], [1, 0, [1, 1], [1, 0]], [-1, 0, [0, 0], [0, 1]]]) {
         const kk = jenis(x + i, y + j); if (kk === k || (angkat[kk] >= up && kk !== AIR)) continue;
         const dalam = kk === AIR ? 1.6 : up + .1, A = [(x + p1[0]) * T, up, (y + p1[1]) * T], Bq = [(x + p2[0]) * T, up, (y + p2[1]) * T];
+        if (k === TROTOAR && kk === JALAN) {     // kanstin belang + bibir atas
+          for (let e = 0; e < 3; e++) { const f = e / 3, h = (e + 1) / 3, P = u => [lerp(A[0], Bq[0], u), lerp(A[2], Bq[2], u)], [ax, az] = P(f), [bx, bz] = P(h), w = (Math.round(x * 3 + y * 3) + e) % 2 ? '#e8e5db' : '#34363a', dx = i * .06, dz = j * .06, mx = -i * .2, mz = -j * .2; t.segi('cat', [ax + dx, up - dalam, az + dz], [bx + dx, up - dalam, bz + dz], [bx, up + .035, bz], [ax, up + .035, az], w); t.segi('cat', [ax, up + .035, az], [bx, up + .035, bz], [bx + mx, up + .035, bz + mz], [ax + mx, up + .035, az + mz], w); t.segi('cat', [bx + mx, up, bz + mz], [ax + mx, up, az + mz], [ax + mx, up + .035, az + mz], [bx + mx, up + .035, bz + mz], '#8f8b82'); }
+          if (hashXY(x * 3, y * 7) < .16) { const X0 = (x + .5) * T + i * 1.72, Z0 = (y + .5) * T + j * 1.72; t.kotak('cat', X0, .008, Z0, i ? .34 : 1, .014, i ? 1 : .34, '#26282b'); for (let e = 0; e < 7; e++) t.kotak('besi', X0 + (i ? 0 : -.42 + e * .14), .02, Z0 + (i ? -.42 + e * .14 : 0), i ? .32 : .05, .014, i ? .05 : .32, '#6d7277'); }
+          continue;
+        }
         t.segi(k === DERMAGA ? 'kayu' : 'cat', [A[0], up - dalam, A[2]], [Bq[0], up - dalam, Bq[2]], Bq, A, k === DERMAGA ? '#8a6a48' : kk === AIR ? '#8d9488' : '#cfcac0');
       }
       if (k === DERMAGA && (x + y) % 2 === 0) t.tabung('kayu', (x + .5) * T, -4, (y + .5) * T, .22, 4.2, 6, '#6a4c33');
@@ -86,6 +91,7 @@ export function bangunMedan(grup, bahan, PET) {
       if (k === JALAN) {
         const datar = jenis(x - 1, y) === JALAN && jenis(x + 1, y) === JALAN, tegak = jenis(x, y - 1) === JALAN && jenis(x, y + 1) === JALAN;
         const marka = (x0, z0, w, d, c = '#e9e4d2') => t.segi('cat', [x0, .03, z0 + d], [x0 + w, .03, z0 + d], [x0 + w, .03, z0], [x0, .03, z0], c);
+        if (hashXY(x * 11 + 2, y * 5 + 8) < .045) { const X0 = (x + .5) * T, Z0 = (y + .35) * T; t.putar('besi', X0, .012, Z0, [[.46, 0], [.46, .016], [.4, .018], [.39, .01], [0, .012]], 20, '#565a5e'); for (let e = -2; e <= 2; e++) t.kotak('besi', X0 + e * .13, .02, Z0, .05, .01, .6 - Math.abs(e) * .1, '#777c80'); }
         if (datar && jenis(x, y + 1) === JALAN && jenis(x, y - 1) !== JALAN) { marka(x * T + .5, (y + 1) * T - .07, 1.7, .14, '#f1dc8a'); }
         if (datar && jenis(x, y - 1) !== JALAN) marka(x * T, y * T + .16, T, .1);
         if (datar && jenis(x, y + 1) !== JALAN) marka(x * T, (y + 1) * T - .26, T, .1);
@@ -127,10 +133,10 @@ export function buatLaut(U) {
 
 // ------------------------------------------------------------------ langit & waktu
 const K = [
-  { jam: 0, atas: '#5fa6dc', cak: '#ffe3bd', surya: '#ffd9a6', kuat: 2.7, langit: '#dcebf8', bumi: '#b8a884', hemi: 2.5, tinggi: 36, arah: 38, malam: 0, awan: 1 },
-  { jam: 1, atas: '#2f86d6', cak: '#cfe9f6', surya: '#fff3dd', kuat: 2.7, langit: '#dcecfb', bumi: '#b5ac8c', hemi: 2.7, tinggi: 58, arah: 20, malam: 0, awan: 1 },
-  { jam: 2, atas: '#4a78b4', cak: '#ffb67c', surya: '#ffa85e', kuat: 2.7, langit: '#ecd5cf', bumi: '#a88a6e', hemi: 2.2, tinggi: 20, arah: -58, malam: .3, awan: .95 },
-  { jam: 3, atas: '#0a1533', cak: '#26406b', surya: '#9dbcff', kuat: 1.1, langit: '#5b7cc0', bumi: '#39405c', hemi: 1.35, tinggi: 48, arah: -30, malam: 1, awan: .22 },
+  { jam: 0, atas: '#5fa6dc', cak: '#ffe3bd', surya: '#ffd6a0', kuat: 3.7, langit: '#cfe3f6', bumi: '#c2b8a4', hemi: 2.05, tinggi: 36, arah: 38, malam: 0, awan: 1 },
+  { jam: 1, atas: '#2f86d6', cak: '#cfe9f6', surya: '#fff0d6', kuat: 3.9, langit: '#cfe5fb', bumi: '#c0b9a6', hemi: 2.15, tinggi: 58, arah: 20, malam: 0, awan: 1 },
+  { jam: 2, atas: '#4a78b4', cak: '#ffb67c', surya: '#ffa257', kuat: 3.6, langit: '#dccbd8', bumi: '#b89c86', hemi: 1.85, tinggi: 20, arah: -58, malam: .3, awan: .95 },
+  { jam: 3, atas: '#0a1533', cak: '#26406b', surya: '#9dbcff', kuat: 1.1, langit: '#7f9ad2', bumi: '#5a5f7a', hemi: 1.75, tinggi: 48, arah: -30, malam: 1, awan: .22 },
 ];
 export class Langit {
   constructor(scene, tinggiKualitas) {

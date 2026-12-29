@@ -1,7 +1,12 @@
 // Bentuk kendaraan (dirakit dari Tukang). Depan = +z. Dipakai untuk parkir, lalu lintas, dan pemain.
-import { gelap } from './alat.js';
+import { gelap, lerp, clamp } from './alat.js';
 const HITAM = '#1d1f23', KROM = '#c9ced3', KACA = '#22323c';
-export function roda(t, x, y, z, r, l, c = '#b9bec4') { t.miring(x, y, z, 0, 0, Math.PI / 2, t => { t.putar('besi', 0, -l / 2, 0, [[r * .5, 0], [r * .93, 0], [r, l * .2], [r, l * .8], [r * .93, l], [r * .5, l]], 14, HITAM); t.putar('besi', 0, -l / 2 - .012, 0, [[0, 0], [r * .55, .01], [r * .62, .03]], 10, c); t.putar('besi', 0, l / 2 - .018, 0, [[r * .62, 0], [r * .55, .02], [0, .03]], 10, c); }); }
+export function roda(t, x, y, z, r, l, c = '#b9bec4') {
+  t.miring(x, y, z, 0, 0, Math.PI / 2, t => {
+    t.putar('cat', 0, -l / 2, 0, [[r * .64, .004], [r * .9, 0], [r * .985, l * .14], [r, l * .3], [r, l * .7], [r * .985, l * .86], [r * .9, l], [r * .64, l - .004]], 26, '#191a1d');
+    for (const s of x > .01 ? [-1] : x < -.01 ? [1] : [-1, 1]) { const f = s * l / 2, np = Math.round(24 * t.halus), P = (rr, d) => Array.from({ length: np + 1 }, (_, j) => { const a = j / np * Math.PI * 2; return [Math.sin(a) * rr * r, f - s * d, Math.cos(a) * rr * r]; }); t.kisi('besi', [P(.68, -.004), P(.62, .006), P(.58, .035)], c, { tutup: true, balik: s < 0 }); t.kisi('cat', [P(.6, .034), P(.02, .036)], '#26282c', { tutup: true, balik: s < 0 }); t.kisi('besi', [P(.17, -.002), P(.12, -.012), P(.002, -.013)], c, { tutup: true, balik: s < 0 }); for (let i = 0; i < 5; i++) { const a = i * 1.2566, S = Math.sin(a), K = Math.cos(a), w = r * .062; const q = (rr, e, d) => [S * rr * r + K * e, f - s * d, K * rr * r - S * e]; t.kisi('besi', [[q(.1, -w * 1.2, .01), q(.1, 0, -.004), q(.1, w * 1.2, .01)], [q(.62, -w, .016), q(.62, 0, .002), q(.62, w, .016)]], c, { balik: s < 0 }); } }
+  });
+}
 // badan dari penampang samping: profil [[z,y]...] diekstrusi selebar w, sisi atas menyempit
 function badan(t, m, prof, w, c, sempit = 0, y0 = 0, y1 = 1) {
   const n = prof.length, W = y => w / 2 - sempit * Math.max(0, (y - y0) / (y1 - y0));
@@ -10,34 +15,60 @@ function badan(t, m, prof, w, c, sempit = 0, y0 = 0, y1 = 1) {
   for (let i = 0; i < n; i++) { const a = prof[i], b = prof[(i + 1) % n]; t.tiga(m, [W(my), my, mz], [W(a[1]), a[1], a[0]], [W(b[1]), b[1], b[0]], c); t.tiga(m, [-W(my), my, mz], [-W(b[1]), b[1], b[0]], [-W(a[1]), a[1], a[0]], c); }
 }
 export function mobil(t, c = '#c8483c', jenis = 'mpv') {
-  const L = jenis === 'sedan' ? 4 : 3.9, w = 1.62, z = L / 2;
-  badan(t, 'besi', [[z, .34], [z + .03, .62], [z - .12, .84], [z - .95, .98], [-z + .05, 1.0], [-z, .7], [-z + .03, .34]], w, c);
-  const atap = jenis === 'sedan' ? [[z - 1.05, .97], [z - 1.75, 1.42], [-z + 1.25, 1.44], [-z + .55, .99]] : jenis === 'angkot' ? [[z - .45, .97], [z - .95, 1.68], [-z + .1, 1.7], [-z + .06, .98]] : [[z - .9, .97], [z - 1.55, 1.56], [-z + .35, 1.58], [-z + .08, .99]];
-  badan(t, 'kaca', atap, w - .1, KACA, .1, .97, 1.6);
-  const [a, b] = [atap[1], atap[2]]; t.kotak('besi', 0, a[1] - .035, (a[0] + b[0]) / 2, w - .26, .07, a[0] - b[0] + .06, c);
+  const L = jenis === 'sedan' ? 4.2 : 3.95, w = 1.66, z = L / 2, ang = jenis === 'angkot', sed = jenis === 'sedan', gp = gelap(c, .55), sabuk = .94;
+  t.segi('noda', [-w * .82, .04, z * 1.22], [w * .82, .04, z * 1.22], [w * .82, .04, -z * 1.22], [-w * .82, .04, -z * 1.22], '#ffffff', { pas: [1, 1] });
+  // badan bawah: penampang membulat, kap turun ke depan
+  const kap = ang ? .86 : sed ? .8 : .84, st = [[z + .015, .64, .4, .62], [z, .72, .345, .7], [z - .06, .77, .31, .76], [z - .2, .8, .29, kap - .02], [z - .55, .815, .28, kap + .035], [z - (ang ? .75 : 1.05), .825, .27, sabuk - .005], [0, .83, .26, sabuk], [-z + .7, .825, .27, sabuk + .005], [-z + .22, .81, .3, sed ? .92 : sabuk + .005], [-z + .06, .775, .33, .88], [-z, .72, .38, .78]];
+  const pn = [[0, 0], [.55, 0], [.9, .02], [.985, .14], [1, .42], [.985, .72], [.95, .9], [.86, .985], [.45, 1.02], [0, 1.03]], pr = [...pn.map(([a, b]) => [a, b]), ...pn.slice(0, -1).reverse().map(([a, b]) => [-a, b])];
+  t.kisi('besi', st.map(([zz, hw, y0, y1]) => pr.map(([a, b]) => [a * hw, y0 + b * (y1 - y0), zz])), c, { balik: true }); for (const [k, sg] of [[0, 1], [st.length - 1, -1]]) { const [zz, hw, y0, y1] = st[k]; t.kisi('besi', [pr.map(([a, b]) => [a * hw, y0 + b * (y1 - y0), zz]), pr.map(() => [0, (y0 + y1) / 2, zz + sg * .012])], c, { balik: sg < 0 }); }
+  // kabin: cincin membulat, kaca lalu atap
+  const zf = z - (ang ? .42 : sed ? 1.12 : .92), zb = -z + (sed ? .62 : .1), tf = z - (ang ? .86 : sed ? 1.82 : 1.62), tb = -z + (sed ? 1.3 : ang ? .16 : .42), at = ang ? 1.7 : sed ? 1.42 : 1.58, ya = sabuk - .02;
+  const cin = (k, luar = 0) => { const y = ya + k * (at - ya), hw = .775 - .115 * k + luar, a = lerp(zf, tf, k) + luar, b = lerp(zb, tb, k) - luar; return (t0) => { const S = Math.sin(t0), K = Math.cos(t0), q = 1 / Math.pow(Math.pow(Math.abs(S), 5) + Math.pow(Math.abs(K), 5), .2); return [S * q * hw, y, (a + b) / 2 + K * q * (a - b) / 2]; }; }; const ns = t.halus < 1 ? 24 : 40, cc = (f) => Array.from({ length: ns + 1 }, (_, j) => f(j / ns * Math.PI * 2));
+  t.kisi('kaca', [0, .3, .6, .9].map(k => cc(cin(k))), KACA, { tutup: true }); const A = cc(cin(.86, .004)), cap = [[1, 0], [1, .5], [.97, .82], [.86, .97], [.5, 1.04], [.02, 1.06]], mz = (tf + tb) / 2; t.kisi('besi', cap.map(([q, h]) => A.map(p => [p[0] * q, p[1] + h * (at - A[0][1]), mz + (p[2] - mz) * q])), c, { tutup: true });
+  for (const [a, d] of [[.785, .045], [Math.PI / 2 + (sed ? .06 : -.02), .03], ...(sed ? [] : [[2.06, .03]]), [2.356, .055]]) for (const s of [1, -1]) t.kisi('besi', [0, .3, .6, .9].map(k => { const f = cin(k, .006); return s > 0 ? [f(a - d), f(a), f(a + d)] : [f(-a - d), f(-a), f(-a + d)]; }), c);
+  const hitam = '#15161a', sisi = zz => { let i = 0; while (i < st.length - 2 && zz < st[i + 1][0]) i++; return lerp(st[i][1], st[i + 1][1], clamp((st[i][0] - zz) / (st[i][0] - st[i + 1][0]), 0, 1)); };
   for (const s of [-1, 1]) {
-    for (const k of [.12, .5, .86]) { const zz = a[0] + (b[0] - a[0]) * k + (k < .2 ? .12 : 0); t.miring(s * (w / 2 - .1), .97, zz, 0, 0, s * .16, t => t.kotak('besi', 0, 0, 0, .05, a[1] - .99, k === .5 ? .1 : .08, c)); }
-    t.batang('besi', [s * (w / 2 - .08), .97, atap[0][0]], [s * (w / 2 - .17), a[1] - .02, a[0]], .035, 4, c);
-    t.kotak('lampu', s * .58, .62, z - .01, .34, .16, .08, '#fff3cf'); t.kotak('lampu', s * .64, .68, -z + .0, .22, .2, .06, '#e0402f');
-    t.kotak('besi', s * (w / 2 + .1), 1.0, z - 1.12, .16, .13, .08, c); t.kotak('cat', s * (w / 2 + .005), .8, -.1, .02, .035, .2, KROM); t.kotak('cat', s * (w / 2 + .004), .42, 0, .02, .06, L * .55, gelap(c, .6));
-    roda(t, s * (w / 2 - .06), .33, z - .78, .33, .2); roda(t, s * (w / 2 - .06), .33, -z + .72, .33, .2);
+    for (const zz of [z - .78, -z + .74]) { const X0 = sisi(zz) + .006, lk = (rr, x) => Array.from({ length: 17 }, (_, j) => { const a = -.25 + (Math.PI + .5) * j / 16; return [s * x, .33 + Math.sin(a) * rr, zz + Math.cos(a) * rr]; }); t.kisi('cat', [lk(.395, X0), lk(.02, X0 - .02)], hitam, { balik: s > 0 }); t.kisi('besi', [lk(.43, X0 - .012), lk(.415, X0 + .014), lk(.39, X0 + .006)], c, { balik: s > 0 }); roda(t, s * (X0 - .052), .33, zz, .33, .2); }
+    // sambungan pintu, gagang, lis, spion
+    for (const zz of [zf - .28, -.1, -z + 1.12]) { const X = sisi(zz) + .003; t.kotak('cat', s * (X - .004), .4, zz, .014, .5, .012, gp); } t.kotak('cat', s * (sisi(0) - .006), .4, (zf - z + .84) / 2, .014, .012, zf + z - 1.4, gp);
+    for (const zz of [.12, -.78]) { t.kotak('besi', s * (sisi(zz) + .012), .775, zz, .026, .026, .17, KROM); } t.kotak('cat', s * (sisi(0) - .004), .3, -.02, .03, .075, L - 2.35, '#22242a'); t.kotak('besi', s * .762, sabuk - .012, (zf + zb) / 2, .03, .016, zf - zb - .3, '#8b9096');
+    t.batang('cat', [s * .74, .98, zf - .32], [s * .9, 1.02, zf - .34], .018, 5, hitam); t.di(s * .94, 0, 0, 0, 1, t => t.lonjong('besi', [[zf - .4, 1.05, .001, .001], [zf - .39, 1.05, .1, .072], [zf - .33, 1.05, .095, .07], [zf - .28, 1.05, .05, .04], [zf - .265, 1.05, .001, .001]], c, 12));
   }
-  t.kotak('cat', 0, .32, z + .0, w - .1, .16, .12, HITAM); t.kotak('cat', 0, .32, -z, w - .1, .18, .12, HITAM); t.kotak('cat', 0, .56, z + .02, .62, .14, .04, '#2a2c30'); t.kotak('cat', 0, .4, z + .065, .42, .12, .02, '#f5f5f0'); t.kotak('cat', 0, .56, -z - .02, .42, .12, .02, '#f5f5f0');
-  t.kotak('cat', 0, .22, 0, w - .3, .16, L - .7, '#17181b');
-  if (jenis === 'taksi') t.kotak('lampu', 0, a[1] + .03, (a[0] + b[0]) / 2, .5, .15, .18, '#ffe9a8');
-  if (jenis === 'angkot') t.kotak('cat', 0, .8, 0, w + .015, .1, L - .3, '#f3e7c6');
+  // muka: gril, lampu, bumper, plat
+  t.kotak('cat', 0, .5, z - .005, .82, .13, .05, hitam); for (let i = 0; i < 4; i++) t.kotak('besi', 0, .515 + i * .03, z + .018, .8, .008, .014, KROM); t.kotak('besi', 0, .565, z + .02, .1, .05, .03, KROM); t.kotak('cat', 0, .33, z - .02, 1.16, .1, .06, hitam);
+  return muka(t, z, w, c, { at, mz, jenis, sisi, st });
+}
+function muka(t, z, w, c, o) {
+  for (const s of [-1, 1]) { const ov = (m, x, y, zz, a, b, warna, sg) => t.kisi(m, [[1, 0], [.85, .014], [.02, .022]].map(([q, d]) => Array.from({ length: 19 }, (_, j) => { const u = j / 18 * Math.PI * 2, S = Math.sin(u), K = Math.cos(u), e = 1 / Math.pow(S ** 4 + K ** 4, .25); return [x + S * a * q * e, y + K * b * q * e, zz + sg * d]; })), warna, { tutup: true, balik: sg > 0 });
+    ov('besi', s * .52, .62, z + .004, .2, .09, KROM, 1); ov('lampu', s * .5, .62, z + .012, .15, .066, '#fff6dc', 1); ov('cat', s * .655, .62, z + .014, .035, .06, '#e88a2a', 1); ov('lampu', s * .54, .39, z + .01, .06, .045, '#fff0c4', 1);
+    const by = o.jenis === 'sedan' ? .7 : .72; ov('cat', s * .6, by, -z + .012, .115, o.jenis === 'sedan' ? .075 : .13, '#5c1512', -1); ov('lampu', s * .6, by + .02, -z + .003, .09, o.jenis === 'sedan' ? .04 : .07, '#e0402f', -1); }
+  t.kotak('cat', 0, .36, -z + .02, 1.24, .12, .07, '#1d1f23'); for (const e of [1, -1]) { t.kotak('cat', 0, e > 0 ? .4 : .56, e * (z + .03), .44, .13, .016, '#17181b'); t.kotak('cat', 0, e > 0 ? .41 : .57, e * (z + .037), .42, .11, .012, '#f1f1ec'); for (let i = 0; i < 6; i++) t.kotak('cat', -.15 + i * .06 + (i > 0 ? .008 : 0), e > 0 ? .435 : .595, e * (z + .044), .034, .058, .004, '#1b1c1f'); }
+  t.batang('besi', [.45, .3, -z + .25], [.45, .3, -z - .04], .032, 9, KROM); t.kotak('cat', 0, .2, 0, w - .35, .14, z * 2 - .8, '#141518');
+  t.batang('cat', [-.3, .955, z - 1.0], [.12, 1.0, z - 1.14], .009, 4, '#15161a'); t.batang('cat', [.2, .955, z - 1.0], [.6, 1.0, z - 1.14], .009, 4, '#15161a');
+  if (o.jenis === 'mpv') for (const s of [-1, 1]) t.batang('besi', [s * .56, o.at + .035, o.mz + .75], [s * .56, o.at + .035, o.mz - .85], .018, 6, KROM);
+  if (o.jenis === 'taksi') { t.lonjong('lampu', [[o.mz - .1, o.at + .1, .001, .001, 4], [o.mz - .09, o.at + .1, .24, .075, 4], [o.mz + .09, o.at + .1, .24, .075, 4], [o.mz + .1, o.at + .1, .001, .001, 4]], '#ffe9a8', 16); }
+  if (o.jenis === 'angkot') for (const s of [-1, 1]) t.kisi('cat', o.st.slice(3, 9).map(([zz, hw]) => [[s * (hw + .006), .58, zz], [s * (hw + .008), .7, zz]]), '#f3e7c6', { balik: s > 0 });
 }
 export function motor(t, c = '#c8483c', jaket = false) {
-  roda(t, 0, .29, .62, .29, .09, KROM); roda(t, 0, .29, -.58, .29, .1, KROM);
-  t.batang('besi', [.07, .3, .62], [.07, .86, .42], .025, 5, KROM); t.batang('besi', [-.07, .3, .62], [-.07, .86, .42], .025, 5, KROM);
-  badan(t, 'besi', [[.5, .52], [.5, .92], [.36, 1.0], [.26, .62], [.05, .36], [-.3, .36], [-.3, .5], [.0, .5], [.2, .66], [.34, .5]], .28, c, .02, .4, 1);
-  badan(t, 'besi', [[.1, .46], [.02, .68], [-.72, .78], [-.86, .7], [-.5, .46]], .26, c, .03, .46, .8);
-  badan(t, 'cat', [[.08, .68], [.02, .75], [-.35, .78], [-.7, .85], [-.72, .77]], .27, '#26262a');
-  t.kotak('besi', 0, .3, -.05, .2, .2, .36, '#5a5e64'); t.batang('besi', [.15, .3, -.05], [.17, .36, -.78], .045, 6, KROM);
-  t.batang('besi', [-.33, 1.02, .28], [.33, 1.02, .28], .022, 5, HITAM); t.kotak('lampu', 0, .93, .49, .17, .13, .07, '#fff3cf'); t.kotak('lampu', 0, .72, -.87, .15, .08, .05, '#e0402f');
-  for (const s of [-1, 1]) { t.batang('besi', [s * .28, 1.03, .28], [s * .34, 1.2, .3], .01, 4, KROM); t.kotak('besi', s * .36, 1.18, .3, .13, .08, .02, HITAM); t.kotak('cat', s * .17, .3, .02, .16, .03, .07, HITAM); }
-  badan(t, 'besi', [[.92, .5], [.72, .62], [.45, .58], [.45, .54], [.72, .58]], .13, c); t.kotak('cat', 0, .5, -.9, .16, .14, .02, '#f5f5f0');
-  if (jaket) t.kotak('cat', 0, .84, -.72, .42, .4, .38, '#1f9d55');
+  const g = '#22242a', L = (m, R, w, n) => t.lonjong(m, R, w, n || 14);
+  t.segi('noda', [-.5, .04, 1.1], [.5, .04, 1.1], [.5, .04, -1.1], [-.5, .04, -1.1], '#ffffff', { pas: [1, 1] });
+  roda(t, 0, .29, .62, .29, .085, KROM); roda(t, 0, .29, -.58, .29, .1, KROM);
+  for (const s of [-1, 1]) { t.batang('besi', [s * .072, .29, .62], [s * .072, .62, .5], .024, 8, KROM); t.batang('cat', [s * .072, .5, .545], [s * .072, .9, .4], .03, 8, g); t.tabung('besi', s * .1, .19, -.6 + .02, .001, .001, 3, g); t.batang('besi', [s * .1, .3, -.58], [s * .11, .66, -.5], .017, 7, KROM); for (let i = 0; i < 6; i++) t.batang('cat', [s * .1, .36 + i * .045, -.57 + i * .01], [s * .102, .375 + i * .045, -.568 + i * .01], .032, 8, g); }
+  const lengk = (cz, a0, a1, r, hw, cl) => t.kisi('besi', Array.from({ length: 11 }, (_, i) => { const a = a0 + (a1 - a0) * i / 10; return [-1, -.7, 0, .7, 1].map(e => [e * hw, .29 + Math.sin(a) * (r - Math.abs(e) ** 3 * .045), cz + Math.cos(a) * (r - Math.abs(e) ** 3 * .045)]); }), cl); lengk(.62, .15, 2.5, .335, .07, c); lengk(-.58, 1.2, 3.2, .34, .075, g);
+  // tameng depan, dek, bodi belakang, jok
+  t.kisi('besi', [[.34, .1, .25], [.44, .2, .37], [.62, .23, .43], [.82, .205, .42], [.96, .13, .37], [1.0, .08, .34]].map(([y, w, z]) => [-1, -.7, -.3, 0, .3, .7, 1].map(e => [e * w, y, z + .07 * (1 - e * e)])), c, {}); t.kisi('cat', [[.34, .1, .24], [.62, .215, .39], [.96, .12, .345]].map(([y, w, z]) => [-1, 0, 1].map(e => [e * w, y, z + .02 * (1 - e * e)])), g, { balik: true });
+  t.kotak('cat', 0, .3, .08, .3, .05, .42, g); for (let i = 0; i < 5; i++) t.kotak('cat', 0, .35, -.05 + i * .065, .24, .008, .02, '#3a3d44');
+  L('besi', [[.02, .44, .04, .08], [-.04, .5, .115, .15], [-.3, .58, .135, .13], [-.62, .69, .125, .085], [-.86, .76, .07, .045], [-.92, .77, .01, .01]], c, 18); L('cat', [[.06, .68, .02, .02, 3], [.02, .7, .1, .05, 3], [-.2, .725, .135, .052, 3], [-.36, .745, .135, .055, 3], [-.44, .785, .125, .05, 3], [-.7, .82, .1, .04, 3], [-.74, .82, .01, .01, 3]], '#1c1d21', 18);
+  for (const s of [-1, 1]) { t.kisi('cat', [[-.08, .54, .131], [-.35, .62, .137], [-.7, .735, .105]].map(([z, y, x]) => [[s * (x + .004), y - .012, z], [s * (x + .004), y + .016, z]]), '#f2efe6', { balik: s > 0 }); t.batang('besi', [s * .12, .84, -.6], [s * .1, .87, -.86], .012, 6, KROM); }
+  t.batang('besi', [.1, .87, -.86], [-.1, .87, -.86], .012, 6, KROM);
+  // mesin, knalpot, standar, pijakan
+  L('besi', [[.16, .3, .03, .03], [.12, .3, .09, .1], [-.1, .31, .105, .11], [-.2, .31, .06, .07]], '#6c7178', 14); for (let i = 0; i < 6; i++) t.kotak('besi', 0, .36 + i * .018, .06, .2, .007, .15, '#8d9298'); t.batang('besi', [.11, .24, .1], [.14, .22, -.3], .02, 8, KROM); t.batang('besi', [.14, .23, -.3], [.165, .34, -.82], .05, 12, '#33363c'); t.batang('besi', [.15, .3, -.42], [.167, .335, -.72], .056, 12, KROM); t.kotak('cat', -.125, .2, -.28, .03, .13, .58, g);
+  for (const s of [-1, 1]) { t.batang('cat', [s * .1, .27, .0], [s * .27, .27, .0], .018, 6, g); t.batang('cat', [s * .1, .33, -.45], [s * .23, .33, -.45], .015, 6, g); }
+  // stang, lampu, spion, spidometer
+  t.batang('besi', [-.3, 1.01, .27], [.3, 1.01, .27], .014, 7, KROM); L('besi', [[.24, .98, .02, .02], [.28, .97, .13, .07], [.4, .93, .125, .085], [.47, .92, .09, .07]], c, 16); L('lampu', [[.45, .92, .085, .062], [.49, .92, .07, .05], [.505, .92, .002, .002]], '#fff6dc', 16); t.kotak('cat', 0, 1.02, .31, .14, .02, .09, '#101114');
+  for (const s of [-1, 1]) { t.batang('cat', [s * .24, 1.01, .27], [s * .37, 1.02, .24], .021, 8, '#17181b'); t.batang('besi', [s * .25, 1.02, .32], [s * .37, 1.025, .3], .006, 4, KROM); t.batang('cat', [s * .22, 1.02, .28], [s * .3, 1.2, .3], .008, 5, g); t.di(s * .32, 0, 0, 0, 1, t => t.lonjong('cat', [[.285, 1.23, .001, .001], [.29, 1.23, .056, .037], [.32, 1.23, .055, .036], [.325, 1.23, .001, .001]], g, 12)); t.kotak('besi', s * .19, .72, .47, .055, .03, .03, '#e88a2a'); }
+  t.miring(0, 0, 0, 0, 0, 0, t => { t.kotak('cat', 0, .665, -.93, .13, .06, .05, '#5c1512'); t.kotak('lampu', 0, .675, -.955, .1, .04, .02, '#e0402f'); t.kotak('cat', 0, .5, -.93, .19, .11, .012, '#17181b'); t.kotak('cat', 0, .512, -.938, .17, .085, .01, '#f1f1ec'); });
+  if (jaket) { t.lonjong('cat', [[-.96, 1.05, .19, .19, 7], [-.95, 1.05, .22, .22, 7], [-.55, 1.05, .22, .22, 7], [-.54, 1.05, .19, .19, 7]], '#1f9d55', 20); t.kotak('cat', 0, 1.22, -.745, .455, .03, .43, '#17753f'); t.kotak('cat', 0, 1.0, -.965, .3, .1, .01, '#f4f1e8'); }
 }
 export function bus(t, c = '#2d6fa8', c2 = '#f3efe4') {
   const L = 9, w = 2.4, z = L / 2;

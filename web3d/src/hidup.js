@@ -40,7 +40,7 @@ export class Warga {
     this.dekat = null; let dk = 4.2; if (this.sembunyi) { for (const w of this.tetap) if (w.o) w.o.visible = false; } else if (this.tadiSembunyi) for (const w of this.tetap) if (w.o) w.o.visible = true; this.tadiSembunyi = this.sembunyi; if (this.sembunyi && p.z < -900) return;
     for (const w of this.tetap) {
       const d = Math.hypot(w.x - p.x, w.z - p.z), ada = d < 62 && (!w.b.boss || slot === 3); if (ada && !w.o) { w.o = new Orang(D.looks[w.nama]); w.o.position.set(w.x, tinggiTanah(w.x, w.z), w.z); w.o.visible = !this.sembunyi; this.m.S.add(w.o); } if (!ada) { if (w.o) { this.m.S.remove(w.o); w.o = null; } continue; }
-      if (this.bicara !== w) { w.o.rotation.y = redamSudut(w.o.rotation.y, d < 7 ? Math.atan2(p.x - w.x, p.z - w.z) : 0, 4, dt); if (d < 5 && !w.sapa) { w.sapa = 1; w.o.mainkan('lambai', 1.2); } if (d > 14) w.sapa = 0; } if (d < 40) w.o.animasi(dt); if (d < dk) { dk = d; this.dekat = w; }
+      if (this.bicara !== w) { w.o.rotation.y = redamSudut(w.o.rotation.y, d < 7 ? Math.atan2(p.x - w.x, p.z - w.z) : 0, 4, dt); if (d < 5 && !w.sapa) { w.sapa = 1; w.o.mainkan('lambai', 1.2); } if (d > 14) w.sapa = 0; } w.o.rinci(d); if (d < 40) w.o.animasi(dt); if (d < dk) { dk = d; this.dekat = w; }
     }
     const banyak = slot === 3 ? this.nOrang * .45 : this.nOrang, jalanK = k => k === TROTOAR || k === SETAPAK || k === DERMAGA;
     this.jalan.forEach((w, i) => {
@@ -50,7 +50,7 @@ export class Warga {
         const v = w.v, X = w.x + Math.sin(w.a) * v * dt, Z = w.z + Math.cos(w.a) * v * dt, tx = Math.floor((X + Math.sin(w.a) * .8) / T), tz = Math.floor((Z + Math.cos(w.a) * .8) / T);
         if (tertutup(tx, tz) || !jalanK(jenis(tx, tz))) { w.a += r.pilih([Math.PI, Math.PI / 2, -Math.PI / 2]); w.henti = r.antara(.2, 1.4); } else if (Math.hypot(X - p.x, Z - p.z) < .8) w.henti = .8; else { w.x = X; w.z = Z; } if (r() < dt * .03) w.henti = r.antara(1, 4); w.o.gaya = 'jalan'; w.o.v = v;
       }
-      w.o.position.set(w.x, tinggiTanah(w.x, w.z), w.z); w.o.visible = !((this.sembunyi && d < 6.5) || (this.bicara && d < 4.5)); w.o.rotation.y = redamSudut(w.o.rotation.y, w.a, 7, dt); if (d < 45) w.o.animasi(d < 20 ? dt : dt);
+      w.o.position.set(w.x, tinggiTanah(w.x, w.z), w.z); w.o.visible = !((this.sembunyi && d < 6.5) || (this.bicara && d < 4.5)); w.o.rotation.y = redamSudut(w.o.rotation.y, w.a, 7, dt); w.o.rinci(d); if (d < 45) w.o.animasi(dt);
     });
     for (const c of this.mobil) {
       const d = Math.hypot(c.x - p.x, c.z - p.z); if (!c.s || d > 105) { const pil = D.jalan.filter(s => Math.abs(s[2] * T - p.z) < 75 && p.x > s[1] * T - 80 && p.x < (s[1] + s[3]) * T + 80); if (!pil.length) { c.g.visible = false; c.s = null; continue; } c.s = r.pilih(pil); const a = c.s[1] * T + 6, b = (c.s[1] + c.s[3]) * T - 6; c.d = r() < .5 ? 1 : -1; c.x = clamp(p.x + r.pilih([-1, 1]) * r.antara(35, 95), a, b); c.z = this.lajur(c); if (Math.abs(c.x - p.x) < 25 || !this.lega(c, c.x)) { c.s = null; c.g.visible = false; continue; } c.v = c.vm * .6; c.g.visible = true; c.g.rotation.y = c.d * Math.PI / 2; }
